@@ -1,0 +1,137 @@
+import React, {useEffect, useState} from 'react';
+import {Modal, Platform, Pressable, StyleSheet, Text, View} from 'react-native';
+import DateTimePicker from '@react-native-community/datetimepicker';
+import {colors} from '../theme/theme';
+
+type Props = {
+  label: string;
+  value: string;
+  mode: 'date' | 'time';
+  onChange: (value: string) => void;
+  placeholder?: string;
+};
+
+function parseDate(value: string) {
+  const [year, month, day] = value.split('-').map(Number);
+  if (!year || !month || !day) {
+    return new Date();
+  }
+
+  return new Date(year, month - 1, day);
+}
+
+function parseTime(value: string) {
+  const [hours, minutes] = value.split(':').map(Number);
+  const date = new Date();
+  date.setHours(Number.isFinite(hours) ? hours : 0, Number.isFinite(minutes) ? minutes : 0, 0, 0);
+  return date;
+}
+
+function formatDate(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function formatTime(date: Date) {
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${hours}:${minutes}`;
+}
+
+export function DateTimeField({label, value, mode, onChange, placeholder}: Props) {
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState<Date>(mode === 'date' ? parseDate(value) : parseTime(value));
+
+  useEffect(() => {
+    if (!open) {
+      setDraft(mode === 'date' ? parseDate(value) : parseTime(value));
+    }
+  }, [mode, open, value]);
+
+  function openPicker() {
+    setDraft(mode === 'date' ? parseDate(value) : parseTime(value));
+    setOpen(true);
+  }
+
+  function closePicker() {
+    setOpen(false);
+  }
+
+  return (
+    <View style={styles.wrap}>
+      <Text style={styles.label}>{label}</Text>
+      <Pressable onPress={openPicker} style={styles.control}>
+        <Text style={[styles.value, !value && styles.placeholder]}>{value || placeholder || 'Select value'}</Text>
+      </Pressable>
+
+      <Modal visible={open} transparent animationType="fade" onRequestClose={closePicker}>
+        <Pressable style={styles.backdrop} onPress={closePicker}>
+          <Pressable style={styles.sheet} onPress={() => undefined}>
+
+            <DateTimePicker
+              value={draft}
+              mode={mode}
+              display={Platform.OS === 'ios' ? 'spinner' : mode === 'date' ? 'calendar' : 'clock'}
+              onChange={(_, selectedDate) => {
+                if (!selectedDate) {
+                  return;
+                }
+
+                setDraft(selectedDate);
+                onChange(mode === 'date' ? formatDate(selectedDate) : formatTime(selectedDate));
+              }}
+            />
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: {
+    gap: 7,
+    marginBottom: 14,
+  },
+  label: {
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  control: {
+    minHeight: 50,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    backgroundColor: '#FFFFFF',
+    justifyContent: 'center',
+  },
+  value: {
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  placeholder: {
+    color: '#94A3B8',
+  },
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.44)',
+    justifyContent: 'flex-end',
+    padding: 14,
+  },
+  sheet: {
+    borderRadius: 18,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 14,
+  },
+});
+
+
+

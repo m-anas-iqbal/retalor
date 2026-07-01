@@ -1,0 +1,3 @@
+category,name,sku,description,purchase_price,sale_price,stock_quantity,status,note
+Beverages,Milk Pack,MILK-001,Family pack,120,150,10,active,Opening stock
+Snacks,Potato Chips,CHIPS-101,Salted chips,60,90,25,active,Imported opening stock
