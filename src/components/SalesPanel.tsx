@@ -229,7 +229,7 @@ export function SalesPanel({token, shop}: Props) {
           <View style={styles.summaryGrid}>
             <SummaryCard label="Today" value={money(summary.today_total)} />
             <SummaryCard label="This Month" value={money(summary.month_total)} />
-            <SummaryCard label="Filtered" value={money(summary.filtered_total)} />
+            <SummaryCard label="Filtered" value={money(summary.filtered_total ?? summary.overall_total)} />
             <SummaryCard label="Entries" value={String(summary.total_entries)} />
           </View>
 

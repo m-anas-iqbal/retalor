@@ -117,6 +117,7 @@ export type SaleSummary = {
   today_total: number;
   month_total: number;
   overall_total: number;
+  filtered_total?: number;
   total_entries: number;
 };
 

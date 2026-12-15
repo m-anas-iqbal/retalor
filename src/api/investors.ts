@@ -32,12 +32,12 @@ export function updateInvestorApi(
   investorId: number,
   input: Partial<{
     name: string;
-    email: string;
+    email: string | null;
     user_id: number | null;
     payout_type: 'percentage' | 'fixed_amount';
     payout_value: string;
     status: 'active' | 'inactive';
-    notes: string;
+    notes: string | null;
   }>,
 ) {
   return apiRequest<{investor: Investor}>(`/shops/${shopId}/investors/${investorId}`, 'PUT', {
