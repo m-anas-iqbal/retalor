@@ -1,7 +1,7 @@
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
-import {Modal, Platform, Pressable, StyleSheet, Text, View} from 'react-native';
-import DateTimePicker, {DateTimePickerEvent} from '@react-native-community/datetimepicker';
-import {createSaleApi, listSalesApi} from '../api/sales';
+import {Alert, Pressable, StyleSheet, Text, View} from 'react-native';
+import {createSaleApi, deleteSaleApi, listSalesApi, updateSaleApi} from '../api/sales';
+import {DateTimeField} from './DateTimeField';
 import {Button, Field, Message} from './FormControls';
 import {LoadingOverlay} from './Loader';
 import {colors} from '../theme/theme';
@@ -13,9 +13,6 @@ type Props = {
 };
 
 type SalesView = 'list' | 'form';
-type PickerTarget = 'saleDate' | 'startTime' | 'endTime' | 'dateFrom' | 'dateTo' | null;
-
-type PickerMode = 'date' | 'time';
 
 const emptySummary: SaleSummary = {
   today_total: 0,
@@ -25,184 +22,209 @@ const emptySummary: SaleSummary = {
   total_entries: 0,
 };
 
-function formatDate(date: Date) {
+function formatLocalDate(date: Date) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
 }
 
-function parseDate(value: string) {
-  const [year, month, day] = value.split('-').map(Number);
-  if (!year || !month || !day) {
-    return new Date();
-  }
-
-  return new Date(year, month - 1, day);
-}
-
-function formatTime(date: Date) {
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  return `${hours}:${minutes}`;
-}
-
-function parseTime(value: string) {
-  const [hours, minutes] = value.split(':').map(Number);
+function shiftDays(days: number) {
   const date = new Date();
-  date.setHours(Number.isFinite(hours) ? hours : 0, Number.isFinite(minutes) ? minutes : 0, 0, 0);
-  return date;
+  date.setDate(date.getDate() + days);
+  return formatLocalDate(date);
+}
+
+function startOfMonth() {
+  const date = new Date();
+  date.setDate(1);
+  return formatLocalDate(date);
+}
+
+function money(value: number | string) {
+  return `Rs ${Number(value || 0).toLocaleString('en-US', {maximumFractionDigits: 0})}`;
 }
 
 export function SalesPanel({token, shop}: Props) {
   const [view, setView] = useState<SalesView>('list');
   const [salesItems, setSalesItems] = useState<Sale[]>([]);
   const [summary, setSummary] = useState<SaleSummary>(emptySummary);
-  const [saleDate, setSaleDate] = useState(formatDate(new Date()));
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [saleDate, setSaleDate] = useState(formatLocalDate(new Date()));
+  const [showShiftTime, setShowShiftTime] = useState(false);
   const [startTime, setStartTime] = useState('09:00');
-  const [endTime, setEndTime] = useState('10:00');
-  const [sales, setSales] = useState('');
+  const [endTime, setEndTime] = useState('21:00');
+  const [salesAmount, setSalesAmount] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-  const [pickerTarget, setPickerTarget] = useState<PickerTarget>(null);
-  const [pickerMode, setPickerMode] = useState<PickerMode>('date');
-  const [androidPickerVisible, setAndroidPickerVisible] = useState(false);
 
   const hasFilters = useMemo(() => Boolean(dateFrom || dateTo), [dateFrom, dateTo]);
 
-  const refresh = useCallback(async (filters?: {date_from?: string; date_to?: string}) => {
-    setLoading(true);
-    setError('');
+  const refresh = useCallback(
+    async (filters?: {date_from?: string; date_to?: string}) => {
+      setLoading(true);
+      setError('');
 
-    try {
-      const response = await listSalesApi(token, shop.id, filters);
-      setSalesItems(response.data?.sales.data || []);
-      setSummary(response.data?.summary || emptySummary);
-    } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Sales load failed.');
-    } finally {
-      setLoading(false);
-    }
-  }, [shop.id, token]);
+      try {
+        const response = await listSalesApi(token, shop.id, filters);
+        setSalesItems(response.data?.sales.data || []);
+        setSummary(response.data?.summary || emptySummary);
+      } catch (exception) {
+        setError(exception instanceof Error ? exception.message : 'Sales load failed.');
+      } finally {
+        setLoading(false);
+      }
+    },
+    [shop.id, token],
+  );
 
   useEffect(() => {
     refresh();
   }, [refresh]);
 
-  function openPicker(target: PickerTarget, mode: PickerMode) {
-    setPickerTarget(target);
-    setPickerMode(mode);
-
-    if (Platform.OS === 'android') {
-      setAndroidPickerVisible(true);
-    }
-  }
-
-  function closePicker() {
-    setAndroidPickerVisible(false);
-    setPickerTarget(null);
-  }
-
-  function handlePickedDate(nextDate: Date) {
-    if (pickerTarget === 'saleDate') {
-      setSaleDate(formatDate(nextDate));
-    }
-
-    if (pickerTarget === 'dateFrom') {
-      setDateFrom(formatDate(nextDate));
-    }
-
-    if (pickerTarget === 'dateTo') {
-      setDateTo(formatDate(nextDate));
-    }
-  }
-
-  function handlePickedTime(nextTime: Date) {
-    if (pickerTarget === 'startTime') {
-      setStartTime(formatTime(nextTime));
-    }
-
-    if (pickerTarget === 'endTime') {
-      setEndTime(formatTime(nextTime));
-    }
-  }
-
-  function onPickerChange(_event: DateTimePickerEvent, selectedDate?: Date) {
-    if (!selectedDate) {
-      if (Platform.OS === 'android') {
-        closePicker();
-      }
-      return;
-    }
-
-    if (pickerMode === 'date') {
-      handlePickedDate(selectedDate);
-    } else {
-      handlePickedTime(selectedDate);
-    }
-
-    if (Platform.OS === 'android') {
-      closePicker();
-    }
-  }
-
-  async function addSale() {
-    setLoading(true);
+  function openAddForm() {
+    setEditingId(null);
+    setSaleDate(formatLocalDate(new Date()));
+    setSalesAmount('');
+    setShowShiftTime(false);
+    setStartTime('09:00');
+    setEndTime('21:00');
     setError('');
     setMessage('');
-
-    try {
-      await createSaleApi(token, shop.id, {
-        sale_date: saleDate,
-        start_time: startTime,
-        end_time: endTime,
-        sales: Number(sales),
-      });
-      setSales('');
-      setMessage('Sale added.');
-      setView('list');
-      await refresh({
-        date_from: dateFrom || undefined,
-        date_to: dateTo || undefined,
-      });
-    } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Sale create failed.');
-    } finally {
-      setLoading(false);
-    }
+    setView('form');
   }
 
-  async function applyFilters() {
-    setMessage('');
-    await refresh({
-      date_from: dateFrom || undefined,
-      date_to: dateTo || undefined,
-    });
-  }
-
-  async function clearFilters() {
-    setDateFrom('');
-    setDateTo('');
-    setMessage('');
-    await refresh();
-  }
-
-  function openAddForm() {
+  function openEditForm(item: Sale) {
+    setEditingId(item.id);
+    setSaleDate(item.sale_date || formatLocalDate(new Date()));
+    setSalesAmount(String(item.sales || ''));
+    const hasShift = Boolean(item.start_time || item.end_time);
+    setShowShiftTime(hasShift);
+    setStartTime(item.start_time || '09:00');
+    setEndTime(item.end_time || '21:00');
     setError('');
     setMessage('');
     setView('form');
   }
 
   function backToList() {
+    setEditingId(null);
     setView('list');
   }
 
-  const pickerValue = pickerMode === 'date'
-    ? parseDate(pickerTarget === 'dateFrom' ? (dateFrom || saleDate) : pickerTarget === 'dateTo' ? (dateTo || saleDate) : saleDate)
-    : parseTime(pickerTarget === 'startTime' ? startTime : endTime);
+  async function saveSale() {
+    const amountNum = Number(salesAmount);
+    if (!salesAmount.trim() || !Number.isFinite(amountNum) || amountNum <= 0) {
+      setError('Enter a valid sale amount.');
+      return;
+    }
+
+    setSaving(true);
+    setError('');
+    setMessage('');
+
+    try {
+      const payload = {
+        sale_date: saleDate,
+        sales: amountNum,
+        ...(showShiftTime ? {start_time: startTime, end_time: endTime} : {}),
+      };
+
+      if (editingId) {
+        await updateSaleApi(token, shop.id, editingId, payload);
+        setMessage('Sale updated.');
+      } else {
+        await createSaleApi(token, shop.id, payload);
+        setMessage('Sale saved.');
+      }
+
+      setEditingId(null);
+      setSalesAmount('');
+      setView('list');
+      await refresh({
+        date_from: dateFrom || undefined,
+        date_to: dateTo || undefined,
+      });
+    } catch (exception) {
+      setError(exception instanceof Error ? exception.message : 'Could not save sale.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function confirmDelete(item: Sale) {
+    Alert.alert(
+      'Delete Sale',
+      `Delete sale of ${money(item.sales)} on ${item.sale_date}?`,
+      [
+        {text: 'Cancel', style: 'cancel'},
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            setSaving(true);
+            setError('');
+            setMessage('');
+            try {
+              await deleteSaleApi(token, shop.id, item.id);
+              setMessage('Sale deleted.');
+              await refresh({
+                date_from: dateFrom || undefined,
+                date_to: dateTo || undefined,
+              });
+            } catch (exception) {
+              setError(exception instanceof Error ? exception.message : 'Could not delete sale.');
+            } finally {
+              setSaving(false);
+            }
+          },
+        },
+      ],
+    );
+  }
+
+  async function applyQuickFilter(preset: 'today' | '7d' | 'month' | 'all') {
+    setMessage('');
+    if (preset === 'today') {
+      const today = formatLocalDate(new Date());
+      setDateFrom(today);
+      setDateTo(today);
+      await refresh({date_from: today, date_to: today});
+      return;
+    }
+    if (preset === '7d') {
+      const from = shiftDays(-6);
+      const to = formatLocalDate(new Date());
+      setDateFrom(from);
+      setDateTo(to);
+      await refresh({date_from: from, date_to: to});
+      return;
+    }
+    if (preset === 'month') {
+      const from = startOfMonth();
+      const to = formatLocalDate(new Date());
+      setDateFrom(from);
+      setDateTo(to);
+      await refresh({date_from: from, date_to: to});
+      return;
+    }
+    setDateFrom('');
+    setDateTo('');
+    await refresh();
+  }
+
+  async function applyCustomFilters() {
+    setMessage('');
+    await refresh({
+      date_from: dateFrom || undefined,
+      date_to: dateTo || undefined,
+    });
+  }
 
   return (
     <View style={styles.container}>
@@ -213,122 +235,186 @@ export function SalesPanel({token, shop}: Props) {
       {view === 'form' ? (
         <View style={styles.panel}>
           <View style={styles.panelHeaderRow}>
-            <Text style={styles.panelTitle}>Add Sale</Text>
+            <Text style={styles.panelTitle}>{editingId ? 'Edit Sale' : 'Add Sale'}</Text>
             <Pressable onPress={backToList} style={styles.linkButton}>
-              <Text style={styles.linkText}>Back</Text>
+              <Text style={styles.linkText}>Cancel</Text>
             </Pressable>
           </View>
-          <PickerField label="Date" value={saleDate} onPress={() => openPicker('saleDate', 'date')} />
-          <PickerField label="Start time" value={startTime} onPress={() => openPicker('startTime', 'time')} />
-          <PickerField label="End time" value={endTime} onPress={() => openPicker('endTime', 'time')} />
-          <Field label="Sales" value={sales} onChangeText={setSales} placeholder="5000" keyboardType="decimal-pad" />
-          <Button title="Save Sale" onPress={addSale} loading={loading} />
+
+          <Field
+            label="Sale Amount (Rs)"
+            value={salesAmount}
+            onChangeText={setSalesAmount}
+            placeholder="e.g. 5000"
+            keyboardType="decimal-pad"
+            autoFocus={!editingId}
+          />
+
+          <DateTimeField label="Date" value={saleDate} mode="date" onChange={setSaleDate} placeholder="YYYY-MM-DD" />
+
+          <Pressable
+            onPress={() => setShowShiftTime(prev => !prev)}
+            style={styles.toggleLink}>
+            <Text style={styles.toggleLinkText}>
+              {showShiftTime ? '− Hide shift time' : '+ Add shift time (optional)'}
+            </Text>
+          </Pressable>
+
+          {showShiftTime ? (
+            <View style={styles.timeRow}>
+              <View style={styles.timeCell}>
+                <DateTimeField label="Start time" value={startTime} mode="time" onChange={setStartTime} />
+              </View>
+              <View style={styles.timeCell}>
+                <DateTimeField label="End time" value={endTime} mode="time" onChange={setEndTime} />
+              </View>
+            </View>
+          ) : null}
+
+          <Button title={editingId ? 'Update Sale' : 'Save Sale'} onPress={saveSale} loading={saving} />
         </View>
       ) : (
         <>
+          <View style={styles.topActionRow}>
+            <Pressable onPress={openAddForm} style={styles.addMainBtn}>
+              <Text style={styles.addMainText}>+ Add Sale</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setFiltersOpen(prev => !prev)}
+              style={[styles.filterToggleBtn, (filtersOpen || hasFilters) && styles.filterToggleActive]}>
+              <Text style={[styles.filterToggleText, (filtersOpen || hasFilters) && styles.filterToggleTextActive]}>
+                {hasFilters ? 'Filters ●' : 'Filters'}
+              </Text>
+            </Pressable>
+          </View>
+
           <View style={styles.summaryGrid}>
-            <SummaryCard label="Today" value={money(summary.today_total)} />
+            <SummaryCard label="Today’s Sales" value={money(summary.today_total)} highlight />
             <SummaryCard label="This Month" value={money(summary.month_total)} />
-            <SummaryCard label="Filtered" value={money(summary.filtered_total ?? summary.overall_total)} />
+            <SummaryCard label={hasFilters ? 'Filtered Total' : 'Overall Total'} value={money(summary.filtered_total ?? summary.overall_total)} />
             <SummaryCard label="Entries" value={String(summary.total_entries)} />
           </View>
 
-          <View style={styles.panel}>
-            <View style={styles.panelHeaderRow}>
-              <Text style={styles.panelTitle}>Sale Report Filters</Text>
-              <Pressable onPress={openAddForm} style={styles.primarySmallButton}>
-                <Text style={styles.primarySmallText}>Add</Text>
-              </Pressable>
-            </View>
-            <PickerField label="Date from" value={dateFrom || 'Select date'} onPress={() => openPicker('dateFrom', 'date')} />
-            <PickerField label="Date to" value={dateTo || 'Select date'} onPress={() => openPicker('dateTo', 'date')} />
-            <View style={styles.buttonRow}>
-              <View style={styles.buttonCell}>
-                <Button title="Apply Filters" onPress={applyFilters} loading={loading} />
+          {filtersOpen ? (
+            <View style={styles.panel}>
+              <Text style={styles.sectionTitle}>Filter by Date</Text>
+              <View style={styles.chipRow}>
+                <QuickChip label="Today" onPress={() => applyQuickFilter('today')} />
+                <QuickChip label="7 Days" onPress={() => applyQuickFilter('7d')} />
+                <QuickChip label="This Month" onPress={() => applyQuickFilter('month')} />
+                <QuickChip label="All" onPress={() => applyQuickFilter('all')} />
               </View>
-              <View style={styles.buttonCell}>
-                <Button title="Clear" onPress={clearFilters} loading={loading} variant="secondary" />
+              <DateTimeField label="From" value={dateFrom} mode="date" onChange={setDateFrom} placeholder="Select start date" />
+              <DateTimeField label="To" value={dateTo} mode="date" onChange={setDateTo} placeholder="Select end date" />
+              <View style={styles.buttonRow}>
+                <View style={styles.buttonCell}>
+                  <Button title="Apply" onPress={applyCustomFilters} loading={loading} />
+                </View>
+                <View style={styles.buttonCell}>
+                  <Button title="Clear" onPress={() => applyQuickFilter('all')} loading={loading} variant="secondary" />
+                </View>
               </View>
             </View>
-            {hasFilters ? <Text style={styles.helper}>Filtered results are active.</Text> : null}
-          </View>
+          ) : null}
 
           <View style={styles.panel}>
-            <Text style={styles.panelTitle}>Daily / Hourly Sales</Text>
+            <Text style={styles.panelTitle}>Recent Sales</Text>
             {salesItems.length === 0 ? (
-              <Text style={styles.helper}>No sales found for the selected range.</Text>
+              <Text style={styles.helper}>No sales recorded yet. Tap “+ Add Sale” above to start.</Text>
             ) : (
               salesItems.map(item => (
                 <View key={item.id} style={styles.card}>
                   <View style={styles.rowBetween}>
-                    <Text style={styles.name}>{item.sale_date}</Text>
-                    <Text style={styles.amount}>{money(item.sales)}</Text>
+                    <View style={styles.cardMain}>
+                      <Text style={styles.amount}>{money(item.sales)}</Text>
+                      <Text style={styles.dateText}>{item.sale_date}</Text>
+                    </View>
+                    <View style={styles.cardActions}>
+                      <Pressable onPress={() => openEditForm(item)} style={styles.editBtn}>
+                        <Text style={styles.editBtnText}>Edit</Text>
+                      </Pressable>
+                      <Pressable onPress={() => confirmDelete(item)} style={styles.deleteBtn}>
+                        <Text style={styles.deleteBtnText}>Delete</Text>
+                      </Pressable>
+                    </View>
                   </View>
-                  <Text style={styles.meta}>Time {item.start_time} - {item.end_time}</Text>
-                  <Text style={styles.meta}>Added by {item.user?.name || 'User'}</Text>
+                  {item.start_time || item.end_time ? (
+                    <Text style={styles.meta}>Shift: {item.start_time || '-'} – {item.end_time || '-'}</Text>
+                  ) : null}
+                  {item.user?.name ? <Text style={styles.meta}>Added by {item.user.name}</Text> : null}
                 </View>
               ))
             )}
           </View>
         </>
       )}
-
-      {Platform.OS === 'android' ? (
-        <Modal visible={androidPickerVisible && pickerTarget !== null} transparent animationType="fade" onRequestClose={closePicker}>
-          <Pressable style={styles.pickerBackdrop} onPress={closePicker}>
-            <Pressable style={styles.pickerSheet} onPress={() => undefined}>
-              <Text style={styles.pickerTitle}>{pickerTarget === 'saleDate' || pickerTarget === 'dateFrom' || pickerTarget === 'dateTo' ? 'Select date' : 'Select time'}</Text>
-              <DateTimePicker
-                value={pickerValue}
-                mode={pickerMode}
-                display={pickerMode === 'date' ? 'calendar' : 'clock'}
-                onChange={onPickerChange}
-              />
-              <Pressable onPress={closePicker} style={styles.pickerClose}>
-                <Text style={styles.pickerCloseText}>Close</Text>
-              </Pressable>
-            </Pressable>
-          </Pressable>
-        </Modal>
-      ) : pickerTarget !== null ? (
-        <DateTimePicker
-          value={pickerValue}
-          mode={pickerMode}
-          display="default"
-          onChange={onPickerChange}
-        />
-      ) : null}
     </View>
   );
 }
 
-function SummaryCard({label, value}: {label: string; value: string}) {
+function SummaryCard({label, value, highlight = false}: {label: string; value: string; highlight?: boolean}) {
   return (
-    <View style={styles.summaryCard}>
+    <View style={[styles.summaryCard, highlight && styles.summaryCardHighlight]}>
       <Text style={styles.summaryLabel}>{label}</Text>
-      <Text style={styles.summaryValue}>{value}</Text>
+      <Text style={[styles.summaryValue, highlight && styles.summaryValueHighlight]} numberOfLines={1}>
+        {value}
+      </Text>
     </View>
   );
 }
 
-function PickerField({label, value, onPress}: {label: string; value: string; onPress: () => void}) {
+function QuickChip({label, onPress}: {label: string; onPress: () => void}) {
   return (
-    <Pressable onPress={onPress} style={styles.pickerField}>
-      <Text style={styles.pickerLabel}>{label}</Text>
-      <Text style={[styles.pickerValue, !value && styles.pickerPlaceholder]}>{value}</Text>
+    <Pressable onPress={onPress} style={styles.chip}>
+      <Text style={styles.chipText}>{label}</Text>
     </Pressable>
   );
 }
 
-function money(value: number | string) {
-  return Number(value || 0).toLocaleString('en-US', {maximumFractionDigits: 0});
-}
-
 const styles = StyleSheet.create({
   container: {
-    gap: 14,
-    minHeight: 220,
+    gap: 12,
+    minHeight: 200,
     position: 'relative',
+  },
+  topActionRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  addMainBtn: {
+    flex: 1,
+    minHeight: 50,
+    borderRadius: 14,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addMainText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '900',
+  },
+  filterToggleBtn: {
+    minHeight: 50,
+    paddingHorizontal: 16,
+    borderRadius: 14,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  filterToggleActive: {
+    backgroundColor: colors.successSoft,
+    borderColor: '#86EFAC',
+  },
+  filterToggleText: {
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  filterToggleTextActive: {
+    color: colors.primary,
   },
   summaryGrid: {
     flexDirection: 'row',
@@ -337,11 +423,15 @@ const styles = StyleSheet.create({
   },
   summaryCard: {
     width: '48%',
-    borderRadius: 16,
-    padding: 14,
+    borderRadius: 14,
+    padding: 12,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: colors.border,
+  },
+  summaryCardHighlight: {
+    backgroundColor: '#ECFDF5',
+    borderColor: '#A7F3D0',
   },
   summaryLabel: {
     color: colors.muted,
@@ -350,13 +440,16 @@ const styles = StyleSheet.create({
   },
   summaryValue: {
     color: colors.text,
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '900',
     marginTop: 4,
   },
+  summaryValueHighlight: {
+    color: '#047857',
+  },
   panel: {
-    borderRadius: 18,
-    padding: 16,
+    borderRadius: 16,
+    padding: 14,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
@@ -366,37 +459,69 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
+    marginBottom: 10,
   },
   panelTitle: {
     color: colors.text,
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '900',
-    marginBottom: 10,
+    marginBottom: 8,
+  },
+  sectionTitle: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '900',
+    marginBottom: 8,
   },
   helper: {
     color: colors.muted,
-    marginBottom: 12,
     lineHeight: 20,
   },
   linkButton: {
     borderRadius: 10,
-    paddingHorizontal: 10,
+    paddingHorizontal: 12,
     paddingVertical: 7,
-    backgroundColor: colors.successSoft,
+    backgroundColor: '#F1F5F9',
   },
   linkText: {
+    color: colors.text,
+    fontWeight: '800',
+    fontSize: 13,
+  },
+  toggleLink: {
+    paddingVertical: 8,
+    marginBottom: 10,
+  },
+  toggleLinkText: {
     color: colors.primary,
-    fontWeight: '900',
+    fontWeight: '800',
+    fontSize: 13,
   },
-  primarySmallButton: {
-    borderRadius: 10,
-    paddingHorizontal: 14,
+  timeRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  timeCell: {
+    flex: 1,
+  },
+  chipRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 12,
+  },
+  chip: {
+    borderRadius: 999,
+    paddingHorizontal: 12,
     paddingVertical: 7,
-    backgroundColor: colors.primary,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  primarySmallText: {
-    color: '#FFFFFF',
-    fontWeight: '900',
+  chipText: {
+    color: colors.text,
+    fontSize: 12,
+    fontWeight: '800',
   },
   buttonRow: {
     flexDirection: 'row',
@@ -419,74 +544,51 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
-  name: {
-    color: colors.text,
+  cardMain: {
     flex: 1,
-    fontSize: 16,
-    fontWeight: '900',
   },
   amount: {
+    color: '#047857',
+    fontSize: 18,
+    fontWeight: '900',
+  },
+  dateText: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: '700',
+    marginTop: 2,
+  },
+  cardActions: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  editBtn: {
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    backgroundColor: colors.successSoft,
+  },
+  editBtnText: {
     color: colors.primary,
+    fontSize: 12,
+    fontWeight: '900',
+  },
+  deleteBtn: {
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+  },
+  deleteBtnText: {
+    color: '#B91C1C',
+    fontSize: 12,
     fontWeight: '900',
   },
   meta: {
     color: colors.muted,
-    marginTop: 6,
-    lineHeight: 19,
-  },
-  pickerField: {
-    minHeight: 50,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    backgroundColor: '#FFFFFF',
-    marginBottom: 14,
-  },
-  pickerLabel: {
-    color: colors.text,
-    fontSize: 14,
-    fontWeight: '800',
-    marginBottom: 4,
-  },
-  pickerValue: {
-    color: colors.text,
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  pickerPlaceholder: {
-    color: '#94A3B8',
-  },
-  pickerBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.44)',
-    justifyContent: 'flex-end',
-    padding: 14,
-  },
-  pickerSheet: {
-    borderRadius: 18,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 14,
-  },
-  pickerTitle: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: '900',
-    marginBottom: 10,
-  },
-  pickerClose: {
-    minHeight: 46,
-    borderRadius: 14,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 10,
-  },
-  pickerCloseText: {
-    color: '#FFFFFF',
-    fontWeight: '900',
+    fontSize: 12,
+    marginTop: 4,
   },
 });

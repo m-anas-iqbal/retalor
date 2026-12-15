@@ -1,14 +1,17 @@
-import React from 'react';
+import React, {useMemo} from 'react';
 import {Modal, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {ModuleBadge} from './ModuleBadge';
 import type {AppPage} from '../types/navigation';
 import {colors} from '../theme/theme';
 
-type MenuItem = {
+export type MenuSectionKey = 'daily' | 'team' | 'account';
+
+export type MenuItem = {
   key: AppPage;
   label: string;
   hint: string;
   icon: string;
+  section: MenuSectionKey;
 };
 
 type Props = {
@@ -23,38 +26,72 @@ type Props = {
   onClose: () => void;
 };
 
+const sectionTitles: Array<{key: MenuSectionKey; title: string}> = [
+  {key: 'daily', title: 'Daily Business'},
+  {key: 'team', title: 'Team & Partners'},
+  {key: 'account', title: 'Shop & Account'},
+];
+
 export function AppMenu({visible, items, activePage, shopName, userName, role, onSelect, onLogout, onClose}: Props) {
+  const groupedSections = useMemo(
+    () =>
+      sectionTitles
+        .map(section => ({
+          ...section,
+          items: items.filter(item => item.section === section.key),
+        }))
+        .filter(section => section.items.length > 0),
+    [items],
+  );
+
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose}>
         <Pressable style={styles.drawer} onPress={() => undefined}>
           <View style={styles.header}>
-            <Text style={styles.eyebrow}>Navigation</Text>
-            <Text style={styles.title}>{shopName || userName}</Text>
-            <Text style={styles.copy}>{shopName ? `${role} access` : 'No shop assigned'}</Text>
+            <View style={styles.headerTop}>
+              <View style={styles.headerInfo}>
+                <Text style={styles.title} numberOfLines={1}>
+                  {shopName || userName}
+                </Text>
+                <Text style={styles.copy}>
+                  {shopName ? `${userName} · ${role}` : 'No shop assigned'}
+                </Text>
+              </View>
+              <Pressable onPress={onClose} style={styles.closeIconButton} accessibilityLabel="Close menu">
+                <Text style={styles.closeIconText}>✕</Text>
+              </Pressable>
+            </View>
           </View>
 
           <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
-            {items.map(item => {
-              const active = item.key === activePage;
-              return (
-                <Pressable key={item.key} onPress={() => onSelect(item.key)} style={[styles.item, active && styles.itemActive]}>
-                  <ModuleBadge icon={item.icon} active={active} compact />
-                  <View style={styles.textWrap}>
-                    <Text style={[styles.itemLabel, active && styles.itemLabelActive]}>{item.label}</Text>
-                    <Text style={[styles.itemHint, active && styles.itemHintActive]}>{item.hint}</Text>
-                  </View>
-                </Pressable>
-              );
-            })}
+            {groupedSections.map(section => (
+              <View key={section.key} style={styles.sectionBlock}>
+                <Text style={styles.sectionTitle}>{section.title}</Text>
+                <View style={styles.sectionItems}>
+                  {section.items.map(item => {
+                    const active = item.key === activePage;
+                    return (
+                      <Pressable
+                        key={item.key}
+                        onPress={() => onSelect(item.key)}
+                        style={[styles.item, active && styles.itemActive]}>
+                        <ModuleBadge icon={item.icon} active={active} compact />
+                        <View style={styles.textWrap}>
+                          <Text style={[styles.itemLabel, active && styles.itemLabelActive]}>{item.label}</Text>
+                          <Text style={[styles.itemHint, active && styles.itemHintActive]}>{item.hint}</Text>
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            ))}
           </ScrollView>
 
           <View style={styles.footer}>
             <Pressable onPress={onLogout} style={styles.logoutButton}>
-              <Text style={styles.logoutText}>Logout</Text>
-            </Pressable>
-            <Pressable onPress={onClose} style={styles.closeButton}>
-              <Text style={styles.closeText}>Close</Text>
+              <Text style={styles.logoutText}>Sign Out</Text>
             </Pressable>
           </View>
         </Pressable>
@@ -66,7 +103,7 @@ export function AppMenu({visible, items, activePage, shopName, userName, role, o
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.44)',
+    backgroundColor: 'rgba(15, 23, 42, 0.48)',
     justifyContent: 'flex-start',
   },
   drawer: {
@@ -74,7 +111,7 @@ const styles = StyleSheet.create({
     maxWidth: 340,
     height: '100%',
     backgroundColor: '#FFFFFF',
-    paddingTop: 54,
+    paddingTop: 48,
     paddingHorizontal: 16,
     paddingBottom: 18,
   },
@@ -84,36 +121,66 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
     marginBottom: 12,
   },
-  eyebrow: {
-    color: colors.amber,
-    fontSize: 12,
-    fontWeight: '900',
-    letterSpacing: 1.4,
-    textTransform: 'uppercase',
+  headerTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  headerInfo: {
+    flex: 1,
   },
   title: {
     color: colors.text,
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: '900',
-    marginTop: 8,
   },
   copy: {
     color: colors.muted,
-    marginTop: 4,
-    lineHeight: 19,
+    marginTop: 3,
+    fontSize: 13,
+    fontWeight: '700',
+    textTransform: 'capitalize',
+  },
+  closeIconButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  closeIconText: {
+    color: colors.text,
+    fontSize: 16,
+    fontWeight: '900',
   },
   list: {
+    gap: 16,
+    paddingBottom: 16,
+  },
+  sectionBlock: {
     gap: 8,
-    paddingBottom: 12,
+  },
+  sectionTitle: {
+    color: colors.muted,
+    fontSize: 11,
+    fontWeight: '900',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    paddingHorizontal: 4,
+  },
+  sectionItems: {
+    gap: 6,
   },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    borderRadius: 16,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.border,
-    paddingVertical: 12,
+    paddingVertical: 10,
     paddingHorizontal: 12,
     backgroundColor: '#FFFFFF',
   },
@@ -126,7 +193,7 @@ const styles = StyleSheet.create({
   },
   itemLabel: {
     color: colors.text,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '900',
   },
   itemLabelActive: {
@@ -134,21 +201,20 @@ const styles = StyleSheet.create({
   },
   itemHint: {
     color: colors.muted,
-    marginTop: 3,
+    marginTop: 2,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   itemHintActive: {
     color: colors.primary,
   },
   footer: {
-    gap: 10,
     paddingTop: 12,
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
   logoutButton: {
-    minHeight: 48,
+    minHeight: 46,
     borderRadius: 14,
     backgroundColor: '#FEF2F2',
     alignItems: 'center',
@@ -159,16 +225,6 @@ const styles = StyleSheet.create({
   logoutText: {
     color: colors.danger,
     fontWeight: '900',
-  },
-  closeButton: {
-    minHeight: 48,
-    borderRadius: 14,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  closeText: {
-    color: '#FFFFFF',
-    fontWeight: '900',
+    fontSize: 14,
   },
 });

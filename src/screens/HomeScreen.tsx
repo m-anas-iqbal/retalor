@@ -1,8 +1,7 @@
-import React, {useMemo, useState} from 'react';
-import {Pressable, SafeAreaView, StyleSheet, Text, View} from 'react-native';
+import React, {useEffect, useMemo, useState} from 'react';
+import {BackHandler, Pressable, SafeAreaView, StyleSheet, Text, View} from 'react-native';
 import {logoutApi} from '../api/auth';
-import {AppMenu} from '../components/AppMenu';
-import {Brand} from '../components/Brand';
+import {AppMenu, type MenuItem} from '../components/AppMenu';
 import {LoadingOverlay} from '../components/Loader';
 import {Message} from '../components/FormControls';
 import {ModuleBadge} from '../components/ModuleBadge';
@@ -30,40 +29,36 @@ type Props = {
   onLogout: () => void;
 };
 
-type MenuItem = {
-  key: AppPage;
-  label: string;
-  hint: string;
-  icon: string;
-};
-
 type QuickTab = {
-  key: AppPage;
+  key: AppPage | 'more';
   label: string;
   icon: string;
 };
 
-const menuItems: MenuItem[] = [
-  {key: 'dashboard', label: 'Dashboard', hint: 'Overview and quick status', icon: 'view-dashboard-outline'},
-  {key: 'profile', label: 'Profile', hint: 'Edit your account', icon: 'account-outline'},
-  {key: 'shop', label: 'Shop', hint: 'Edit shop details', icon: 'storefront-outline'},
-  {key: 'investors', label: 'Investors', hint: 'Manage investor setup', icon: 'handshake-outline'},
-  {key: 'investorReports', label: 'Investor Reports', hint: 'Daily payout reports', icon: 'file-chart-outline'},
-  {key: 'subscription', label: 'Subscription', hint: 'Plans and payments', icon: 'credit-card-outline'},
-  {key: 'employees', label: 'Employees', hint: 'Manage staff access', icon: 'account-group-outline'},
-  {key: 'expenses', label: 'Expenses', hint: 'Daily expense entries', icon: 'receipt-text-outline'},
-  {key: 'sales', label: 'Sales', hint: 'Daily and hourly sales', icon: 'chart-bar'},
-  {key: 'products', label: 'Products', hint: 'Add and edit products', icon: 'cube-outline'},
-  {key: 'stockReport', label: 'Stock Report', hint: 'Totals and stock history', icon: 'chart-box-outline'},
-  {key: 'categories', label: 'Categories', hint: 'Manage product categories', icon: 'tag-outline'},
-  {key: 'stockHistory', label: 'Stock History', hint: 'Stock plus and minus log', icon: 'history'},
+const allMenuItems: MenuItem[] = [
+  {key: 'dashboard', label: 'Home', hint: 'Aaj ka Hisaab & overview', icon: 'view-dashboard-outline', section: 'daily'},
+  {key: 'sales', label: 'Sales', hint: 'Daily cash & sales entries', icon: 'chart-bar', section: 'daily'},
+  {key: 'expenses', label: 'Expenses', hint: 'Daily shop expenses', icon: 'receipt-text-outline', section: 'daily'},
+  {key: 'products', label: 'Products & Stock', hint: 'Items & quick stock +/-', icon: 'cube-outline', section: 'daily'},
+  {key: 'categories', label: 'Categories', hint: 'Organize product groups', icon: 'tag-outline', section: 'daily'},
+  {key: 'stockReport', label: 'Stock Report', hint: 'Total stock value & alerts', icon: 'chart-box-outline', section: 'daily'},
+  {key: 'stockHistory', label: 'Stock History', hint: 'Stock add & remove log', icon: 'history', section: 'daily'},
+  {key: 'employees', label: 'Staff / Employees', hint: 'Manage team access', icon: 'account-group-outline', section: 'team'},
+  {key: 'investors', label: 'Investors', hint: 'Manage partner shares', icon: 'handshake-outline', section: 'team'},
+  {key: 'investorReports', label: 'Investor Reports', hint: 'Daily partner payouts', icon: 'file-chart-outline', section: 'team'},
+  {key: 'shop', label: 'Shop Settings', hint: 'Edit shop name & address', icon: 'storefront-outline', section: 'account'},
+  {key: 'subscription', label: 'Subscription', hint: 'Plan & payment proof', icon: 'credit-card-outline', section: 'account'},
+  {key: 'profile', label: 'My Profile', hint: 'Edit your account', icon: 'account-outline', section: 'account'},
 ];
 
+const ownerOnlyPages: AppPage[] = ['investors', 'investorReports', 'subscription', 'employees'];
+
 const quickTabs: QuickTab[] = [
-  {key: 'expenses', label: 'Expense', icon: 'receipt-text-outline'},
-  {key: 'products', label: 'Product', icon: 'cube-outline'},
+  {key: 'dashboard', label: 'Home', icon: 'view-dashboard-outline'},
   {key: 'sales', label: 'Sales', icon: 'chart-bar'},
-  {key: 'dashboard', label: 'Dashboard', icon: 'view-dashboard-outline'},
+  {key: 'products', label: 'Stock', icon: 'cube-outline'},
+  {key: 'expenses', label: 'Expenses', icon: 'receipt-text-outline'},
+  {key: 'more', label: 'More', icon: 'menu'},
 ];
 
 export function HomeScreen({token, user, shop, onLogout}: Props) {
@@ -76,7 +71,30 @@ export function HomeScreen({token, user, shop, onLogout}: Props) {
 
   const activeShop = currentUser.shops?.find(item => item.id === currentShop?.id) || currentShop;
   const currentRole = activeShop?.pivot?.role || (activeShop ? 'staff' : 'user');
-  const pageLabel = useMemo(() => menuItems.find(item => item.key === activePage)?.label || 'Dashboard', [activePage]);
+  const isStaff = currentRole === 'staff';
+
+  const visibleMenuItems = useMemo(
+    () => (isStaff ? allMenuItems.filter(item => !ownerOnlyPages.includes(item.key)) : allMenuItems),
+    [isStaff],
+  );
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (menuVisible) {
+        setMenuVisible(false);
+        return true;
+      }
+
+      if (activePage !== 'dashboard') {
+        setActivePage('dashboard');
+        return true;
+      }
+
+      return false;
+    });
+
+    return () => subscription.remove();
+  }, [activePage, menuVisible]);
 
   async function logout() {
     setLoading(true);
@@ -84,17 +102,26 @@ export function HomeScreen({token, user, shop, onLogout}: Props) {
 
     try {
       await logoutApi(token);
-      onLogout();
-    } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Logout failed.');
+    } catch {
+      // Clear local session even if device is offline or token expired
     } finally {
       setLoading(false);
+      setMenuVisible(false);
+      onLogout();
     }
   }
 
   function renderPage() {
     if (activePage === 'dashboard') {
-      return <DashboardPage user={currentUser} shop={activeShop} role={String(currentRole)} />;
+      return (
+        <DashboardPage
+          token={token}
+          user={currentUser}
+          shop={activeShop}
+          role={String(currentRole)}
+          onNavigate={setActivePage}
+        />
+      );
     }
 
     if (activePage === 'profile') {
@@ -158,42 +185,55 @@ export function HomeScreen({token, user, shop, onLogout}: Props) {
       return <ProductStockHistoryPage token={token} shop={activeShop} />;
     }
 
-    return <DashboardPage user={currentUser} shop={activeShop} role={String(currentRole)} />;
+    return (
+      <DashboardPage
+        token={token}
+        user={currentUser}
+        shop={activeShop}
+        role={String(currentRole)}
+        onNavigate={setActivePage}
+      />
+    );
   }
 
   return (
     <SafeAreaView style={styles.screen}>
+      <View style={styles.topBar}>
+        <Pressable onPress={() => setActivePage('dashboard')} style={styles.shopWrap}>
+          <Text style={styles.shopName} numberOfLines={1}>
+            {activeShop?.name || currentUser.name}
+          </Text>
+          <View style={styles.rolePill}>
+            <Text style={styles.roleText}>{String(currentRole)}</Text>
+          </View>
+        </Pressable>
+
+        <Pressable onPress={() => setMenuVisible(true)} style={styles.menuButton} accessibilityLabel="Open menu">
+          <Text style={styles.menuButtonText}>☰ Menu</Text>
+        </Pressable>
+      </View>
+
       <View style={styles.shell}>
-        <View style={styles.hero}>
-          <View style={styles.heroTop}>
-            <View style={styles.brandWrap}>
-              <Brand size="lg" tone="light" />
-              <Text style={styles.pageLabel}>{pageLabel}</Text>
-            </View>
-            <Pressable onPress={() => setMenuVisible(true)} style={styles.menuButton} accessibilityLabel="Open menu">
-              <Text style={styles.menuButtonText}>Menu</Text>
-            </Pressable>
-          </View>
-
-          <View style={styles.heroContent}>
-            <View style={styles.heroText}>
-              <Text style={styles.heroKicker}>Retail control center</Text>
-              <Text style={styles.heroTitle}>{activeShop?.name || currentUser.name}</Text>
-            </View>
-          </View>
-        </View>
-
         {error ? <Message type="error" text={error} /> : null}
         <View style={styles.pageWrap}>{renderPage()}</View>
       </View>
 
       <View style={styles.bottomBar}>
         {quickTabs.map(item => {
-          const active = item.key === activePage;
+          const isMore = item.key === 'more';
+          const active = isMore
+            ? menuVisible || !['dashboard', 'sales', 'products', 'expenses'].includes(activePage)
+            : item.key === activePage;
           return (
             <Pressable
               key={item.key}
-              onPress={() => setActivePage(item.key)}
+              onPress={() => {
+                if (isMore) {
+                  setMenuVisible(true);
+                } else {
+                  setActivePage(item.key as AppPage);
+                }
+              }}
               style={[styles.tabItem, active && styles.tabItemActive]}>
               {active ? <View style={styles.tabAccent} /> : null}
               <ModuleBadge icon={item.icon} active={active} compact />
@@ -207,7 +247,7 @@ export function HomeScreen({token, user, shop, onLogout}: Props) {
 
       <AppMenu
         visible={menuVisible}
-        items={menuItems}
+        items={visibleMenuItems}
         activePage={activePage}
         shopName={activeShop?.name}
         userName={currentUser.name}
@@ -230,82 +270,71 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
-  shell: {
-    flex: 1,
+  topBar: {
+    minHeight: 56,
     paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 10,
-    gap: 14,
-  },
-  hero: {
-    borderRadius: 24,
-    padding: 18,
+    paddingVertical: 10,
     backgroundColor: '#166A4F',
-    overflow: 'hidden',
-    minHeight: 158,
-  },
-  heroTop: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
-    marginBottom: 14,
+    gap: 10,
   },
-  brandWrap: {
+  shopWrap: {
     flex: 1,
-    gap: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     minWidth: 0,
   },
-  pageLabel: {
+  shopName: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '900',
+    flexShrink: 1,
+  },
+  rolePill: {
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+  },
+  roleText: {
     color: '#E8FFF4',
-    fontSize: 11,
-    fontWeight: '800',
+    fontSize: 10,
+    fontWeight: '900',
     textTransform: 'uppercase',
   },
   menuButton: {
-    minWidth: 64,
     minHeight: 36,
-    borderRadius: 12,
-    paddingHorizontal: 14,
+    borderRadius: 10,
+    paddingHorizontal: 12,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(255, 255, 255, 0.16)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.18)',
+    borderColor: 'rgba(255, 255, 255, 0.2)',
   },
   menuButtonText: {
     color: '#FFFFFF',
     fontSize: 12,
-    fontWeight: '800',
-  },
-  heroContent: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  heroText: {
-    gap: 6,
-  },
-  heroKicker: {
-    color: '#D8F5E7',
-    fontSize: 12,
-    fontWeight: '800',
-    textTransform: 'uppercase',
-  },
-  heroTitle: {
-    color: '#FFFFFF',
-    fontSize: 28,
     fontWeight: '900',
-    lineHeight: 33,
+  },
+  shell: {
+    flex: 1,
+    paddingHorizontal: 14,
+    paddingTop: 12,
+    gap: 10,
   },
   pageWrap: {
     flex: 1,
   },
   bottomBar: {
     flexDirection: 'row',
-    gap: 8,
-    paddingHorizontal: 12,
-    paddingTop: 10,
-    paddingBottom: 12,
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingTop: 8,
+    paddingBottom: 10,
     backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
     borderTopColor: colors.border,
@@ -314,9 +343,9 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    borderRadius: 14,
-    paddingVertical: 8,
+    gap: 4,
+    borderRadius: 12,
+    paddingVertical: 6,
   },
   tabItemActive: {
     backgroundColor: '#F0FDF4',
@@ -324,8 +353,8 @@ const styles = StyleSheet.create({
   tabAccent: {
     position: 'absolute',
     top: 0,
-    left: 14,
-    right: 14,
+    left: 12,
+    right: 12,
     height: 3,
     borderRadius: 999,
     backgroundColor: colors.primary,

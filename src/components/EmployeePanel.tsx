@@ -1,5 +1,5 @@
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
-import {Pressable, StyleSheet, Text, View} from 'react-native';
+import {Alert, Pressable, StyleSheet, Text, View} from 'react-native';
 import {createEmployeeApi, deleteEmployeeApi, listEmployeesApi, updateEmployeeApi} from '../api/employees';
 import {Button, Field, Message} from './FormControls';
 import {LoadingOverlay} from './Loader';
@@ -63,8 +63,8 @@ export function EmployeePanel({token, shop, user}: Props) {
 
     try {
       await createEmployeeApi(token, shop.id, {
-        name,
-        email,
+        name: name.trim(),
+        email: email.trim(),
         password: password || undefined,
         password_confirmation: password || undefined,
         role,
@@ -74,10 +74,10 @@ export function EmployeePanel({token, shop, user}: Props) {
       setEmail('');
       setPassword('');
       setRole('staff');
-      setMessage('Employee added to shop.');
+      setMessage('Staff member added to shop.');
       await refresh();
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Employee create failed.');
+      setError(exception instanceof Error ? exception.message : 'Could not add staff member.');
     } finally {
       setLoading(false);
     }
@@ -90,51 +90,66 @@ export function EmployeePanel({token, shop, user}: Props) {
 
     try {
       await updateEmployeeApi(token, shop.id, employee.id, next);
-      setMessage('Employee updated.');
+      setMessage('Staff member updated.');
       await refresh();
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Employee update failed.');
+      setError(exception instanceof Error ? exception.message : 'Could not update staff member.');
     } finally {
       setLoading(false);
     }
   }
 
-  async function removeEmployee(employee: Employee) {
-    setLoading(true);
-    setError('');
-    setMessage('');
+  function confirmRemoveEmployee(employee: Employee) {
+    Alert.alert(
+      'Remove Staff Member',
+      `Remove ${employee.name} from ${shop.name}? They will lose access immediately.`,
+      [
+        {text: 'Cancel', style: 'cancel'},
+        {
+          text: 'Remove',
+          style: 'destructive',
+          onPress: async () => {
+            setLoading(true);
+            setError('');
+            setMessage('');
 
-    try {
-      await deleteEmployeeApi(token, shop.id, employee.id);
-      setMessage('Employee removed from shop.');
-      await refresh();
-    } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Employee remove failed.');
-    } finally {
-      setLoading(false);
-    }
+            try {
+              await deleteEmployeeApi(token, shop.id, employee.id);
+              setMessage('Staff member removed from shop.');
+              await refresh();
+            } catch (exception) {
+              setError(exception instanceof Error ? exception.message : 'Could not remove staff member.');
+            } finally {
+              setLoading(false);
+            }
+          },
+        },
+      ],
+    );
   }
 
   return (
     <View style={styles.container}>
-      {loading && employees.length === 0 ? <LoadingOverlay text="Loading employees" /> : null}
+      {loading && employees.length === 0 ? <LoadingOverlay text="Loading staff" /> : null}
       {error ? <Message type="error" text={error} /> : null}
       {message ? <Message type="success" text={message} /> : null}
 
       <View style={styles.summaryGrid}>
-        <SummaryCard label="Total Users" value={String(summary.total_users)} />
-        <SummaryCard label="Active Users" value={String(summary.active_users)} />
-        <SummaryCard label="Seat Limit" value={summary.seat_limit ? String(summary.seat_limit) : 'Unlimited'} />
-        <SummaryCard label="Seats Left" value={summary.seats_remaining === null ? 'Unlimited' : String(summary.seats_remaining)} />
+        <SummaryCard label="Total Staff" value={String(summary.total_users)} />
+        <SummaryCard label="Active Staff" value={String(summary.active_users)} />
+        <SummaryCard label="Staff Limit" value={summary.seat_limit ? String(summary.seat_limit) : 'Unlimited'} />
+        <SummaryCard label="Staff Left" value={summary.seats_remaining === null ? 'Unlimited' : String(summary.seats_remaining)} />
       </View>
 
       {canManage ? (
         <View style={styles.panel}>
-          <Text style={styles.panelTitle}>Add Employee</Text>
-          <Field label="Full name" value={name} onChangeText={setName} placeholder="Ali Raza" />
+          <Text style={styles.panelTitle}>Add Staff Member</Text>
+          <Field label="Full Name" value={name} onChangeText={setName} placeholder="e.g. Ali Raza" />
           <Field label="Email" value={email} onChangeText={setEmail} placeholder="staff@shop.com" keyboardType="email-address" />
           <Field label="Password" value={password} onChangeText={setPassword} placeholder="Minimum 8 characters" secureTextEntry />
-          <Text style={styles.helper}>Password only new account ke liye required hai. Existing user email ho to usko direct shop me attach kar diya jayega.</Text>
+          <Text style={styles.helper}>
+            Password is only needed for a new user. Existing accounts are linked to your shop automatically.
+          </Text>
           <View style={styles.segmentRow}>
             <Pressable onPress={() => setRole('staff')} style={[styles.segment, role === 'staff' && styles.segmentActive]}>
               <Text style={[styles.segmentText, role === 'staff' && styles.segmentTextActive]}>Staff</Text>
@@ -143,19 +158,21 @@ export function EmployeePanel({token, shop, user}: Props) {
               <Text style={[styles.segmentText, role === 'manager' && styles.segmentTextActive]}>Manager</Text>
             </Pressable>
           </View>
-          <Button title="Add Employee" onPress={addEmployee} loading={loading} />
+          <Button title="Add Staff Member" onPress={addEmployee} loading={loading} />
         </View>
       ) : (
         <View style={styles.panel}>
-          <Text style={styles.panelTitle}>Employee Access</Text>
-          <Text style={styles.helper}>Aapka current shop role `{currentRole}` hai. Employee management sirf owner ke liye available hai.</Text>
+          <Text style={styles.panelTitle}>Staff Access</Text>
+          <Text style={styles.helper}>
+            Your current role is {currentRole}. Only the shop owner can add or remove staff members.
+          </Text>
         </View>
       )}
 
       <View style={styles.panel}>
         <Text style={styles.panelTitle}>Shop Team</Text>
         {employees.length === 0 ? (
-          <Text style={styles.helper}>No employees added yet.</Text>
+          <Text style={styles.helper}>No staff members added yet.</Text>
         ) : (
           employees.map(employee => {
             const employeeRole = employee.pivot?.role || (employee.is_owner ? 'owner' : 'staff');
@@ -170,7 +187,9 @@ export function EmployeePanel({token, shop, user}: Props) {
                   </View>
                   <View style={styles.badges}>
                     <Text style={[styles.badge, styles.roleBadge]}>{employeeRole}</Text>
-                    <Text style={[styles.badge, employeeStatus === 'active' ? styles.activeBadge : styles.inactiveBadge]}>{employeeStatus}</Text>
+                    <Text style={[styles.badge, employeeStatus === 'active' ? styles.activeBadge : styles.inactiveBadge]}>
+                      {employeeStatus}
+                    </Text>
                   </View>
                 </View>
 
@@ -184,7 +203,7 @@ export function EmployeePanel({token, shop, user}: Props) {
                       title={employeeStatus === 'active' ? 'Deactivate' : 'Activate'}
                       onPress={() => updateEmployee(employee, {status: employeeStatus === 'active' ? 'inactive' : 'active'})}
                     />
-                    <MiniButton title="Remove" onPress={() => removeEmployee(employee)} tone="danger" />
+                    <MiniButton title="Remove" onPress={() => confirmRemoveEmployee(employee)} tone="danger" />
                   </View>
                 ) : null}
               </View>
@@ -215,8 +234,8 @@ function MiniButton({title, onPress, tone = 'neutral'}: {title: string; onPress:
 
 const styles = StyleSheet.create({
   container: {
-    gap: 14,
-    minHeight: 220,
+    gap: 12,
+    minHeight: 200,
     position: 'relative',
   },
   summaryGrid: {
@@ -226,8 +245,8 @@ const styles = StyleSheet.create({
   },
   summaryCard: {
     width: '48%',
-    borderRadius: 16,
-    padding: 14,
+    borderRadius: 14,
+    padding: 12,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: colors.border,
@@ -239,27 +258,27 @@ const styles = StyleSheet.create({
   },
   summaryValue: {
     color: colors.text,
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '900',
     marginTop: 4,
   },
   panel: {
-    borderRadius: 18,
-    padding: 16,
+    borderRadius: 16,
+    padding: 14,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
   },
   panelTitle: {
     color: colors.text,
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '900',
     marginBottom: 10,
   },
   helper: {
     color: colors.muted,
     marginBottom: 12,
-    lineHeight: 20,
+    lineHeight: 19,
   },
   segmentRow: {
     flexDirection: 'row',
@@ -269,7 +288,7 @@ const styles = StyleSheet.create({
   segment: {
     flex: 1,
     borderRadius: 12,
-    paddingVertical: 12,
+    paddingVertical: 11,
     alignItems: 'center',
     borderWidth: 1,
     borderColor: colors.border,
@@ -305,23 +324,24 @@ const styles = StyleSheet.create({
   },
   name: {
     color: colors.text,
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '900',
   },
   meta: {
     color: colors.muted,
-    marginTop: 4,
+    fontSize: 12,
+    marginTop: 3,
   },
   badges: {
     alignItems: 'flex-end',
-    gap: 6,
+    gap: 5,
   },
   badge: {
     overflow: 'hidden',
     borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    fontSize: 11,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    fontSize: 10,
     fontWeight: '900',
     textTransform: 'uppercase',
   },
@@ -341,12 +361,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
-    marginTop: 12,
+    marginTop: 10,
   },
   miniButton: {
     borderRadius: 10,
     paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingVertical: 9,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: colors.border,
@@ -357,6 +377,7 @@ const styles = StyleSheet.create({
   },
   miniButtonText: {
     color: colors.text,
+    fontSize: 12,
     fontWeight: '800',
   },
   miniButtonTextDanger: {

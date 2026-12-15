@@ -1,9 +1,15 @@
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
-import {StyleSheet, Text, View} from 'react-native';
-import {createExpenseApi, createExpenseTypeApi, listExpensesApi, listExpenseTypesApi} from '../api/expenses';
+import {Alert, Pressable, StyleSheet, Text, View} from 'react-native';
+import {
+  createExpenseApi,
+  createExpenseTypeApi,
+  deleteExpenseApi,
+  listExpensesApi,
+  listExpenseTypesApi,
+  updateExpenseApi,
+} from '../api/expenses';
 import {Button, Field, Message} from './FormControls';
 import {DateTimeField} from './DateTimeField';
-import {FormTabs} from './FormTabs';
 import {LoadingOverlay} from './Loader';
 import {SelectField} from './SelectField';
 import {colors} from '../theme/theme';
@@ -14,6 +20,8 @@ type Props = {
   shop: Shop;
 };
 
+type ExpenseView = 'list' | 'form' | 'type';
+
 const emptySummary: ExpenseSummary = {
   today_total: 0,
   month_total: 0,
@@ -21,33 +29,37 @@ const emptySummary: ExpenseSummary = {
   total_entries: 0,
 };
 
-function formatDate(date: Date) {
-  return date.toISOString().slice(0, 10);
+function formatLocalDate(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function money(value: number | string) {
+  return `Rs ${Number(value || 0).toLocaleString('en-US', {maximumFractionDigits: 0})}`;
 }
 
 export function ExpensePanel({token, shop}: Props) {
+  const [view, setView] = useState<ExpenseView>('list');
   const [types, setTypes] = useState<ExpenseType[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [summary, setSummary] = useState<ExpenseSummary>(emptySummary);
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [typeName, setTypeName] = useState('');
   const [selectedTypeId, setSelectedTypeId] = useState('');
   const [amount, setAmount] = useState('');
-  const [expenseDate, setExpenseDate] = useState(formatDate(new Date()));
+  const [expenseDate, setExpenseDate] = useState(formatLocalDate(new Date()));
   const [description, setDescription] = useState('');
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-  const [activeTab, setActiveTab] = useState<'type' | 'expense'>('expense');
-
-  const selectedType = useMemo(
-    () => types.find(type => String(type.id) === selectedTypeId) || null,
-    [selectedTypeId, types],
-  );
 
   const typeOptions = useMemo(
     () => [
-      {label: 'General', value: '', hint: 'No expense type'},
-      ...types.map(type => ({label: type.name, value: String(type.id), hint: `ID ${type.id}`})),
+      {label: 'General Expense', value: ''},
+      ...types.map(type => ({label: type.name, value: String(type.id)})),
     ],
     [types],
   );
@@ -65,7 +77,6 @@ export function ExpensePanel({token, shop}: Props) {
       setTypes(nextTypes);
       setExpenses(expensesResponse.data?.expenses.data || []);
       setSummary(expensesResponse.data?.summary || emptySummary);
-      setSelectedTypeId(prev => prev || (nextTypes[0] ? String(nextTypes[0].id) : ''));
     } catch (exception) {
       setError(exception instanceof Error ? exception.message : 'Expense load failed.');
     } finally {
@@ -77,58 +88,126 @@ export function ExpensePanel({token, shop}: Props) {
     refresh();
   }, [refresh]);
 
-  async function addType() {
+  function openAddExpense() {
+    setEditingId(null);
+    setSelectedTypeId('');
+    setAmount('');
+    setExpenseDate(formatLocalDate(new Date()));
+    setDescription('');
+    setError('');
+    setMessage('');
+    setView('form');
+  }
+
+  function openEditExpense(expense: Expense) {
+    setEditingId(expense.id);
+    setSelectedTypeId(expense.expense_type_id ? String(expense.expense_type_id) : '');
+    setAmount(String(expense.amount || ''));
+    setExpenseDate(expense.expense_date || formatLocalDate(new Date()));
+    setDescription(expense.description || '');
+    setError('');
+    setMessage('');
+    setView('form');
+  }
+
+  function openAddType() {
+    setTypeName('');
+    setError('');
+    setMessage('');
+    setView('type');
+  }
+
+  async function saveType() {
     if (!typeName.trim()) {
-      setError('Expense type name is required.');
+      setError('Enter an expense category name.');
       return;
     }
 
-    setLoading(true);
+    setSaving(true);
     setError('');
     setMessage('');
 
     try {
-      const response = await createExpenseTypeApi(token, shop.id, {name: typeName});
+      const response = await createExpenseTypeApi(token, shop.id, {name: typeName.trim()});
       const createdType = response.data!.expense_type;
       setTypeName('');
       setSelectedTypeId(String(createdType.id));
-      setActiveTab('expense');
-      setMessage('Expense type added.');
+      setMessage(`Category "${createdType.name}" added.`);
+      setView('form');
       await refresh();
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Expense type create failed.');
+      setError(exception instanceof Error ? exception.message : 'Could not save category.');
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   }
 
-  async function addExpense() {
-    if (!amount || Number(amount) <= 0) {
-      setError('Amount is required.');
+  async function saveExpense() {
+    const amountNum = Number(amount);
+    if (!amount.trim() || !Number.isFinite(amountNum) || amountNum <= 0) {
+      setError('Enter a valid expense amount.');
       return;
     }
 
-    setLoading(true);
+    setSaving(true);
     setError('');
     setMessage('');
 
     try {
-      await createExpenseApi(token, shop.id, {
+      const payload = {
         expense_type_id: selectedTypeId ? Number(selectedTypeId) : undefined,
-        amount: Number(amount),
+        amount: amountNum,
         expense_date: expenseDate,
-        description: description || undefined,
-      });
+        description: description.trim() || undefined,
+      };
+
+      if (editingId) {
+        await updateExpenseApi(token, shop.id, editingId, payload);
+        setMessage('Expense updated.');
+      } else {
+        await createExpenseApi(token, shop.id, payload);
+        setMessage('Expense saved.');
+      }
+
+      setEditingId(null);
       setAmount('');
-      setExpenseDate(formatDate(new Date()));
       setDescription('');
-      setMessage('Expense added.');
+      setExpenseDate(formatLocalDate(new Date()));
+      setView('list');
       await refresh();
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Expense create failed.');
+      setError(exception instanceof Error ? exception.message : 'Could not save expense.');
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
+  }
+
+  function confirmDelete(expense: Expense) {
+    Alert.alert(
+      'Delete Expense',
+      `Delete ${expense.type?.name || 'General Expense'} of ${money(expense.amount)}?`,
+      [
+        {text: 'Cancel', style: 'cancel'},
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            setSaving(true);
+            setError('');
+            setMessage('');
+            try {
+              await deleteExpenseApi(token, shop.id, expense.id);
+              setMessage('Expense deleted.');
+              await refresh();
+            } catch (exception) {
+              setError(exception instanceof Error ? exception.message : 'Could not delete expense.');
+            } finally {
+              setSaving(false);
+            }
+          },
+        },
+      ],
+    );
   }
 
   return (
@@ -137,101 +216,175 @@ export function ExpensePanel({token, shop}: Props) {
       {error ? <Message type="error" text={error} /> : null}
       {message ? <Message type="success" text={message} /> : null}
 
-      <View style={styles.summaryGrid}>
-        <SummaryCard label="Today" value={money(summary.today_total)} />
-        <SummaryCard label="This Month" value={money(summary.month_total)} />
-        <SummaryCard label="Overall" value={money(summary.overall_total)} />
-        <SummaryCard label="Entries" value={String(summary.total_entries)} />
-      </View>
-
-      <View style={styles.panel}>
-        <Text style={styles.panelTitle}>Expense Setup</Text>
-        <Text style={styles.helper}>Switch between type creation and daily expense entry.</Text>
-        <FormTabs
-          items={[
-            {key: 'expense', label: 'Add Expense', hint: 'Daily entry'},
-            {key: 'type', label: 'Expense Type', hint: 'Create type'},
-          ]}
-          activeKey={activeTab}
-          onChange={key => setActiveTab(key as 'type' | 'expense')}
-        />
-
-        {activeTab === 'type' ? (
-          <View style={styles.formBlock}>
-            <Field label="New type" value={typeName} onChangeText={setTypeName} placeholder="Electricity Bill" />
-            <Button title="Save Expense Type" onPress={addType} loading={loading} />
+      {view === 'type' ? (
+        <View style={styles.panel}>
+          <View style={styles.panelHeaderRow}>
+            <Text style={styles.panelTitle}>New Expense Category</Text>
+            <Pressable onPress={() => setView('form')} style={styles.linkButton}>
+              <Text style={styles.linkText}>Back</Text>
+            </Pressable>
           </View>
-        ) : null}
-
-        {activeTab === 'expense' ? (
-          <View style={styles.formBlock}>
-            <View style={styles.panelHeader}>
-              <View>
-                <Text style={styles.sectionTitle}>Selected Type</Text>
-                <Text style={styles.helperSmall}>{selectedType ? selectedType.name : 'General'}</Text>
-              </View>
-              <View style={styles.typeBadge}>
-                <Text style={styles.typeBadgeText}>{selectedType ? selectedType.name : 'General'}</Text>
-              </View>
-            </View>
-
-            <SelectField
-              label="Expense Type"
-              placeholder="Choose expense type"
-              value={selectedTypeId}
-              options={typeOptions}
-              onChange={setSelectedTypeId}
-              emptyLabel="No expense types available"
-            />
-
-            <Field label="Amount" value={amount} onChangeText={setAmount} placeholder="2500" keyboardType="decimal-pad" />
-            <DateTimeField label="Expense date" value={expenseDate} mode="date" onChange={setExpenseDate} placeholder="YYYY-MM-DD" />
-            <Field label="Description" value={description} onChangeText={setDescription} placeholder="Optional note" />
-            <Button title="Save Expense" onPress={addExpense} loading={loading} />
+          <Field
+            label="Category Name"
+            value={typeName}
+            onChangeText={setTypeName}
+            placeholder="e.g. Electricity Bill, Rent, Tea"
+            autoFocus
+          />
+          <Button title="Save Category" onPress={saveType} loading={saving} />
+        </View>
+      ) : view === 'form' ? (
+        <View style={styles.panel}>
+          <View style={styles.panelHeaderRow}>
+            <Text style={styles.panelTitle}>{editingId ? 'Edit Expense' : 'Add Expense'}</Text>
+            <Pressable onPress={() => setView('list')} style={styles.linkButton}>
+              <Text style={styles.linkText}>Cancel</Text>
+            </Pressable>
           </View>
-        ) : null}
-      </View>
 
-      <View style={styles.panel}>
-        <Text style={styles.panelTitle}>Expense Report</Text>
-        {expenses.length === 0 ? (
-          <Text style={styles.helper}>No expenses added yet.</Text>
-        ) : (
-          expenses.map(expense => (
-            <View key={expense.id} style={styles.card}>
-              <View style={styles.rowBetween}>
-                <Text style={styles.name}>{expense.type?.name || 'General Expense'}</Text>
-                <Text style={styles.amount}>{money(expense.amount)}</Text>
-              </View>
-              <Text style={styles.meta}>Date {expense.expense_date}</Text>
-              <Text style={styles.meta}>Added by {expense.user?.name || 'User'}</Text>
-              {expense.description ? <Text style={styles.meta}>Note {expense.description}</Text> : null}
-            </View>
-          ))
-        )}
-      </View>
+          <Field
+            label="Amount (Rs)"
+            value={amount}
+            onChangeText={setAmount}
+            placeholder="e.g. 2500"
+            keyboardType="decimal-pad"
+            autoFocus={!editingId}
+          />
+
+          <View style={styles.categoryHeader}>
+            <Text style={styles.fieldLabel}>Category</Text>
+            <Pressable onPress={openAddType}>
+              <Text style={styles.newCategoryLink}>+ New Category</Text>
+            </Pressable>
+          </View>
+          <SelectField
+            label=""
+            placeholder="Choose category"
+            value={selectedTypeId}
+            options={typeOptions}
+            onChange={setSelectedTypeId}
+            emptyLabel="No categories yet"
+          />
+
+          <DateTimeField
+            label="Date"
+            value={expenseDate}
+            mode="date"
+            onChange={setExpenseDate}
+            placeholder="YYYY-MM-DD"
+          />
+
+          <Field
+            label="Note (Optional)"
+            value={description}
+            onChangeText={setDescription}
+            placeholder="e.g. Shop electricity bill"
+          />
+
+          <Button title={editingId ? 'Update Expense' : 'Save Expense'} onPress={saveExpense} loading={saving} />
+        </View>
+      ) : (
+        <>
+          <View style={styles.topActionRow}>
+            <Pressable onPress={openAddExpense} style={styles.addExpenseBtn}>
+              <Text style={styles.addExpenseText}>+ Add Expense</Text>
+            </Pressable>
+            <Pressable onPress={openAddType} style={styles.newTypeBtn}>
+              <Text style={styles.newTypeText}>+ Category</Text>
+            </Pressable>
+          </View>
+
+          <View style={styles.summaryGrid}>
+            <SummaryCard label="Today’s Expenses" value={money(summary.today_total)} danger />
+            <SummaryCard label="This Month" value={money(summary.month_total)} danger />
+            <SummaryCard label="Overall" value={money(summary.overall_total)} />
+            <SummaryCard label="Entries" value={String(summary.total_entries)} />
+          </View>
+
+          <View style={styles.panel}>
+            <Text style={styles.panelTitle}>Recent Expenses</Text>
+            {expenses.length === 0 ? (
+              <Text style={styles.helper}>No expenses recorded yet. Tap “+ Add Expense” above to start.</Text>
+            ) : (
+              expenses.map(expense => (
+                <View key={expense.id} style={styles.card}>
+                  <View style={styles.rowBetween}>
+                    <View style={styles.cardMain}>
+                      <Text style={styles.amount}>{money(expense.amount)}</Text>
+                      <Text style={styles.name}>{expense.type?.name || 'General Expense'}</Text>
+                    </View>
+                    <View style={styles.cardActions}>
+                      <Pressable onPress={() => openEditExpense(expense)} style={styles.editBtn}>
+                        <Text style={styles.editBtnText}>Edit</Text>
+                      </Pressable>
+                      <Pressable onPress={() => confirmDelete(expense)} style={styles.deleteBtn}>
+                        <Text style={styles.deleteBtnText}>Delete</Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                  <Text style={styles.meta}>
+                    {expense.expense_date}
+                    {expense.user?.name ? ` · ${expense.user.name}` : ''}
+                  </Text>
+                  {expense.description ? <Text style={styles.noteText}>{expense.description}</Text> : null}
+                </View>
+              ))
+            )}
+          </View>
+        </>
+      )}
     </View>
   );
 }
 
-function SummaryCard({label, value}: {label: string; value: string}) {
+function SummaryCard({label, value, danger = false}: {label: string; value: string; danger?: boolean}) {
   return (
-    <View style={styles.summaryCard}>
+    <View style={[styles.summaryCard, danger && styles.summaryCardDanger]}>
       <Text style={styles.summaryLabel}>{label}</Text>
-      <Text style={styles.summaryValue}>{value}</Text>
+      <Text style={[styles.summaryValue, danger && styles.summaryValueDanger]} numberOfLines={1}>
+        {value}
+      </Text>
     </View>
   );
-}
-
-function money(value: number | string) {
-  return Number(value || 0).toLocaleString('en-US', {maximumFractionDigits: 0});
 }
 
 const styles = StyleSheet.create({
   container: {
-    gap: 14,
-    minHeight: 220,
+    gap: 12,
+    minHeight: 200,
     position: 'relative',
+  },
+  topActionRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  addExpenseBtn: {
+    flex: 1,
+    minHeight: 50,
+    borderRadius: 14,
+    backgroundColor: '#B91C1C',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addExpenseText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '900',
+  },
+  newTypeBtn: {
+    minHeight: 50,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  newTypeText: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: '800',
   },
   summaryGrid: {
     flexDirection: 'row',
@@ -240,11 +393,15 @@ const styles = StyleSheet.create({
   },
   summaryCard: {
     width: '48%',
-    borderRadius: 16,
-    padding: 14,
+    borderRadius: 14,
+    padding: 12,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: colors.border,
+  },
+  summaryCardDanger: {
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FECACA',
   },
   summaryLabel: {
     color: colors.muted,
@@ -253,61 +410,63 @@ const styles = StyleSheet.create({
   },
   summaryValue: {
     color: colors.text,
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '900',
     marginTop: 4,
   },
+  summaryValueDanger: {
+    color: '#B91C1C',
+  },
   panel: {
-    borderRadius: 18,
-    padding: 16,
+    borderRadius: 16,
+    padding: 14,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  panelHeader: {
+  panelHeaderRow: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
-    alignItems: 'flex-start',
+    gap: 10,
     marginBottom: 10,
   },
   panelTitle: {
     color: colors.text,
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '900',
-    marginBottom: 6,
+    marginBottom: 8,
   },
-  sectionTitle: {
+  linkButton: {
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    backgroundColor: '#F1F5F9',
+  },
+  linkText: {
+    color: colors.text,
+    fontWeight: '800',
+    fontSize: 13,
+  },
+  categoryHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: -4,
+  },
+  fieldLabel: {
     color: colors.text,
     fontSize: 14,
+    fontWeight: '800',
+  },
+  newCategoryLink: {
+    color: colors.primary,
+    fontSize: 13,
     fontWeight: '900',
-    marginBottom: 4,
   },
   helper: {
     color: colors.muted,
-    marginBottom: 12,
     lineHeight: 20,
-  },
-  helperSmall: {
-    color: colors.muted,
-    lineHeight: 18,
-  },
-  formBlock: {
-    marginTop: 12,
-  },
-  typeBadge: {
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    backgroundColor: colors.successSoft,
-    borderWidth: 1,
-    borderColor: '#A7F3D0',
-  },
-  typeBadgeText: {
-    color: colors.primary,
-    fontSize: 11,
-    fontWeight: '900',
-    textTransform: 'uppercase',
   },
   card: {
     borderRadius: 14,
@@ -323,19 +482,56 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
-  name: {
-    color: colors.text,
+  cardMain: {
     flex: 1,
-    fontSize: 16,
-    fontWeight: '900',
   },
   amount: {
+    color: '#B91C1C',
+    fontSize: 18,
+    fontWeight: '900',
+  },
+  name: {
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: '800',
+    marginTop: 2,
+  },
+  cardActions: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  editBtn: {
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    backgroundColor: colors.successSoft,
+  },
+  editBtnText: {
     color: colors.primary,
+    fontSize: 12,
+    fontWeight: '900',
+  },
+  deleteBtn: {
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+  },
+  deleteBtnText: {
+    color: '#B91C1C',
+    fontSize: 12,
     fontWeight: '900',
   },
   meta: {
     color: colors.muted,
-    marginTop: 6,
-    lineHeight: 19,
+    fontSize: 12,
+    marginTop: 4,
+  },
+  noteText: {
+    color: colors.text,
+    fontSize: 13,
+    marginTop: 4,
   },
 });

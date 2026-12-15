@@ -35,8 +35,20 @@ export function updateCategoryApi(
   });
 }
 
-export function listProductsApi(token: string, shopId: number) {
-  return apiRequest<{products: Paginated<Product>}>(`/shops/${shopId}/products`, 'GET', {
+export function listProductsApi(
+  token: string,
+  shopId: number,
+  filters?: {search?: string; category_id?: number; page?: number},
+) {
+  const query = new URLSearchParams();
+
+  if (filters?.search) query.append('search', filters.search);
+  if (filters?.category_id) query.append('category_id', String(filters.category_id));
+  if (filters?.page) query.append('page', String(filters.page));
+
+  const suffix = query.toString() ? `?${query.toString()}` : '';
+
+  return apiRequest<{products: Paginated<Product>}>(`/shops/${shopId}/products${suffix}`, 'GET', {
     token,
   });
 }

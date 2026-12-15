@@ -8,27 +8,45 @@ type Props = {
   compact?: boolean;
 };
 
-const badgeMap: Record<string, {label: string; wrap: any; text: any}> = {
-  'view-dashboard-outline': {label: 'DB', wrap: null, text: null},
-  'account-outline': {label: 'AC', wrap: null, text: null},
-  'storefront-outline': {label: 'SH', wrap: null, text: null},
-  'handshake-outline': {label: 'IN', wrap: null, text: null},
-  'file-chart-outline': {label: 'RP', wrap: null, text: null},
-  'credit-card-outline': {label: 'PL', wrap: null, text: null},
-  'account-group-outline': {label: 'EM', wrap: null, text: null},
-  'receipt-text-outline': {label: 'EX', wrap: null, text: null},
-  'chart-bar': {label: 'SA', wrap: null, text: null},
-  'cube-outline': {label: 'PR', wrap: null, text: null},
-  'chart-box-outline': {label: 'SR', wrap: null, text: null},
-  menu: {label: 'ME', wrap: null, text: null},
+type BadgeConfig = {
+  glyph: string;
+  bg: string;
+  border: string;
+  fg: string;
+};
+
+const badgeMap: Record<string, BadgeConfig> = {
+  'view-dashboard-outline': {glyph: '⌂', bg: '#ECFDF5', border: '#A7F3D0', fg: '#047857'},
+  'chart-bar': {glyph: '↗', bg: '#ECFDF5', border: '#A7F3D0', fg: '#047857'},
+  'receipt-text-outline': {glyph: '↘', bg: '#FEF2F2', border: '#FECACA', fg: '#B91C1C'},
+  'cube-outline': {glyph: '◫', bg: '#FFFBEB', border: '#FDE68A', fg: '#B45309'},
+  'tag-outline': {glyph: '#', bg: '#F0F9FF', border: '#BAE6FD', fg: '#0369A1'},
+  'chart-box-outline': {glyph: '▤', bg: '#F0FDF4', border: '#BBF7D0', fg: '#15803D'},
+  history: {glyph: '↺', bg: '#F5F3FF', border: '#DDD6FE', fg: '#6D28D9'},
+  'account-group-outline': {glyph: '◎', bg: '#EFF6FF', border: '#BFDBFE', fg: '#1D4ED8'},
+  'handshake-outline': {glyph: '◈', bg: '#FEF3C7', border: '#FDE68A', fg: '#B45309'},
+  'file-chart-outline': {glyph: '◷', bg: '#ECFEFF', border: '#A5F3FC', fg: '#0E7490'},
+  'credit-card-outline': {glyph: '★', bg: '#FFF7ED', border: '#FED7AA', fg: '#C2410C'},
+  'storefront-outline': {glyph: '⛨', bg: '#ECFDF5', border: '#A7F3D0', fg: '#0F6B4B'},
+  'account-outline': {glyph: '◉', bg: '#F1F5F9', border: '#CBD5E1', fg: '#334155'},
+  menu: {glyph: '☰', bg: '#F1F5F9', border: '#CBD5E1', fg: '#334155'},
 };
 
 export function ModuleBadge({icon, active = false, compact = false}: Props) {
   const entry = badgeMap[icon] || badgeMap.menu;
 
   return (
-    <View style={[styles.wrap, compact ? styles.compact : styles.large, active ? styles.active : styles.inactive]}>
-      <Text style={[styles.text, active ? styles.textActive : styles.textInactive]}>{entry.label}</Text>
+    <View
+      style={[
+        styles.wrap,
+        compact ? styles.compact : styles.large,
+        active
+          ? styles.active
+          : {backgroundColor: entry.bg, borderColor: entry.border},
+      ]}>
+      <Text style={[styles.text, compact && styles.textCompact, active ? styles.textActive : {color: entry.fg}]}>
+        {entry.glyph}
+      </Text>
     </View>
   );
 }
@@ -41,8 +59,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   compact: {
-    width: 34,
-    height: 34,
+    width: 32,
+    height: 32,
+    borderRadius: 10,
   },
   large: {
     width: 40,
@@ -52,19 +71,16 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     borderColor: colors.primary,
   },
-  inactive: {
-    backgroundColor: '#F0FDF4',
-    borderColor: '#86EFAC',
-  },
   text: {
-    fontSize: 11,
+    fontSize: 17,
     fontWeight: '900',
-    letterSpacing: 0.6,
+    lineHeight: 20,
+  },
+  textCompact: {
+    fontSize: 15,
+    lineHeight: 18,
   },
   textActive: {
     color: '#FFFFFF',
-  },
-  textInactive: {
-    color: colors.primaryDark,
   },
 });

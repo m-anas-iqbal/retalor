@@ -35,7 +35,7 @@ export function registerShopApi(input: {
     password_confirmation: string;
   };
   plan_id: number;
-  payment_method: 'cash' | 'ibft';
+  payment_method?: 'cash' | 'ibft';
   payment_reference?: string;
   payment_notes?: string;
   payment_screenshot?: UploadAsset;
@@ -53,7 +53,7 @@ export function registerShopApi(input: {
   form.append('owner[password]', input.owner.password);
   form.append('owner[password_confirmation]', input.owner.password_confirmation);
   form.append('plan_id', String(input.plan_id));
-  form.append('payment_method', input.payment_method);
+  if (input.payment_method) form.append('payment_method', input.payment_method);
   if (input.payment_reference) form.append('payment_reference', input.payment_reference);
   if (input.payment_notes) form.append('payment_notes', input.payment_notes);
   form.append('device_name', deviceName);

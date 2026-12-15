@@ -1,35 +1,27 @@
-import React, {useCallback, useEffect, useMemo, useState} from 'react';
-import {StyleSheet, Text, View} from 'react-native';
+import React, {useCallback, useEffect, useState} from 'react';
+import {ActivityIndicator, Pressable, StyleSheet, Text, View} from 'react-native';
 import {getProductDetailsApi, productReportApi} from '../../api/products';
 import {Button, Message} from '../../components/FormControls';
+import {LoadingOverlay} from '../../components/Loader';
 import {PageShell} from '../../components/PageShell';
 import {ShopRequiredCard} from '../../components/ShopRequiredCard';
-import {LoadingOverlay} from '../../components/Loader';
 import {colors} from '../../theme/theme';
 import type {Product, ProductReportSummary, ProductStockLog, Shop} from '../../types/api';
+import {formatPKR} from '../../utils/format';
 
 type Props = {
   token: string;
   shop?: Shop;
 };
 
-type ProductHistory = {
-  product: Product;
-  logs: ProductStockLog[];
-};
-
-function currency(value: number | string) {
-  return Number(value || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-}
-
 export function StockReportPage({token, shop}: Props) {
   const [summary, setSummary] = useState<ProductReportSummary | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
-  const [history, setHistory] = useState<ProductHistory[]>([]);
+  const [expandedProductId, setExpandedProductId] = useState<number | null>(null);
+  const [logsByProduct, setLogsByProduct] = useState<Record<number, ProductStockLog[]>>({});
+  const [loadingLogsId, setLoadingLogsId] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-
-  const historyCount = useMemo(() => history.reduce((total, item) => total + item.logs.length, 0), [history]);
 
   const loadReport = useCallback(async () => {
     if (!shop) {
@@ -41,33 +33,15 @@ export function StockReportPage({token, shop}: Props) {
 
     try {
       const response = await productReportApi(token, shop.id);
-      const nextProducts = response.data?.products.data || [];
       setSummary(response.data?.summary || null);
-      setProducts(nextProducts);
-
-      const nextHistory = await Promise.all(
-        nextProducts.map(async product => {
-          try {
-            const details = await getProductDetailsApi(token, shop.id, product.id);
-            return {
-              product: details.data?.product || product,
-              logs: details.data?.stock_logs.data || [],
-            };
-          } catch {
-            return {
-              product,
-              logs: [],
-            };
-          }
-        }),
-      );
-
-      setHistory(nextHistory);
+      setProducts(response.data?.products.data || []);
+      setExpandedProductId(null);
+      setLogsByProduct({});
     } catch (exception) {
       setError(exception instanceof Error ? exception.message : 'Stock report load failed.');
       setSummary(null);
       setProducts([]);
-      setHistory([]);
+      setLogsByProduct({});
     } finally {
       setLoading(false);
     }
@@ -77,16 +51,37 @@ export function StockReportPage({token, shop}: Props) {
     loadReport();
   }, [loadReport]);
 
-  const historyRows = useMemo(
-    () =>
-      history.flatMap(item =>
-        item.logs.map(log => ({
-          product: item.product,
-          log,
-        })),
-      ),
-    [history],
-  );
+  async function toggleProductHistory(product: Product) {
+    if (!shop) {
+      return;
+    }
+
+    if (expandedProductId === product.id) {
+      setExpandedProductId(null);
+      return;
+    }
+
+    setExpandedProductId(product.id);
+
+    if (logsByProduct[product.id]) {
+      return;
+    }
+
+    setLoadingLogsId(product.id);
+    setError('');
+
+    try {
+      const details = await getProductDetailsApi(token, shop.id, product.id);
+      setLogsByProduct(prev => ({
+        ...prev,
+        [product.id]: details.data?.stock_logs.data || [],
+      }));
+    } catch (exception) {
+      setError(exception instanceof Error ? exception.message : 'Stock history load failed.');
+    } finally {
+      setLoadingLogsId(current => (current === product.id ? null : current));
+    }
+  }
 
   if (!shop) {
     return (
@@ -97,81 +92,93 @@ export function StockReportPage({token, shop}: Props) {
   }
 
   return (
-    <PageShell title="Stock Report" copy="Current stock, purchase/sale price, and full stock movement history.">
+    <PageShell title="Stock Report" copy="Tap any product to load its stock movement history on demand.">
       {loading ? <LoadingOverlay text="Loading stock report" /> : null}
       {error ? <Message type="error" text={error} /> : null}
 
       <View style={styles.toolbar}>
         <Button title="Refresh Report" onPress={loadReport} variant="secondary" loading={loading} />
-        <View style={styles.countPill}>
-          <Text style={styles.countLabel}>History rows</Text>
-          <Text style={styles.countValue}>{historyCount}</Text>
-        </View>
       </View>
 
       {summary ? (
         <View style={styles.summaryGrid}>
           <SummaryCard label="Products" value={String(summary.total_products)} />
           <SummaryCard label="Remaining Qty" value={String(summary.total_stock_quantity)} />
-          <SummaryCard label="Purchase Value" value={`Rs ${currency(summary.total_purchase_value)}`} />
-          <SummaryCard label="Sale Value" value={`Rs ${currency(summary.total_sale_value)}`} />
+          <SummaryCard label="Purchase Value" value={formatPKR(summary.total_purchase_value)} />
+          <SummaryCard label="Sale Value" value={formatPKR(summary.total_sale_value)} />
           <SummaryCard label="Low Stock" value={String(summary.low_stock_products)} />
         </View>
       ) : null}
 
       <View style={styles.panel}>
         <Text style={styles.panelTitle}>All Products</Text>
+        <Text style={styles.helperText}>Tap a product card to view its stock history.</Text>
+
         {products.length === 0 ? (
           <Text style={styles.emptyText}>No products found.</Text>
         ) : (
-          products.map(product => (
-            <View key={product.id} style={styles.productCard}>
-              <View style={styles.rowBetween}>
-                <View style={styles.productHeader}>
-                  <Text style={styles.productName}>{product.name}</Text>
-                  <Text style={styles.productMeta}>{product.category?.name || 'Uncategorized'} · {product.status}</Text>
-                </View>
-                <Text style={styles.stockBadge}>Qty {product.stock_quantity}</Text>
-              </View>
-              <Text style={styles.productMeta}>Purchase {product.purchase_price} | Sale {product.sale_price}</Text>
-              <Text style={styles.productMeta}>Last purchase {product.last_purchase_price ?? '-'} | Last sale {product.last_sale_price ?? '-'}</Text>
-              <Text style={styles.productMeta}>Last stock {product.last_stock_quantity ?? '-'}</Text>
-            </View>
-          ))
-        )}
-      </View>
+          products.map(product => {
+            const expanded = expandedProductId === product.id;
+            const productLogs = logsByProduct[product.id];
+            const isLoadingLogs = loadingLogsId === product.id;
 
-      <View style={styles.panel}>
-        <Text style={styles.panelTitle}>Stock History</Text>
-        {historyRows.length === 0 ? (
-          <Text style={styles.emptyText}>No stock history found.</Text>
-        ) : (
-          history.map(item => (
-            <View key={item.product.id} style={styles.historyGroup}>
-              <View style={styles.groupHeader}>
-                <Text style={styles.groupTitle}>{item.product.name}</Text>
-                <Text style={styles.groupMeta}>Current qty {item.product.stock_quantity}</Text>
-              </View>
-
-              {item.logs.length === 0 ? (
-                <Text style={styles.emptyText}>No logs for this product.</Text>
-              ) : (
-                item.logs.map(log => (
-                  <View key={log.id} style={styles.logCard}>
-                    <View style={styles.rowBetween}>
-                      <Text style={styles.logTitle}>{log.type}</Text>
-                      <Text style={styles.logDelta}>{log.quantity_delta >= 0 ? `+${log.quantity_delta}` : log.quantity_delta}</Text>
-                    </View>
-                    <Text style={styles.logMeta}>{log.previous_stock_quantity} to {log.new_stock_quantity}</Text>
-                    <Text style={styles.logMeta}>Purchase {log.previous_purchase_price ?? '-'} to {log.new_purchase_price ?? '-'}</Text>
-                    <Text style={styles.logMeta}>Sale {log.previous_sale_price ?? '-'} to {log.new_sale_price ?? '-'}</Text>
-                    {log.note ? <Text style={styles.logNote}>{log.note}</Text> : null}
-                    <Text style={styles.logMeta}>{log.user?.name || 'System'}</Text>
+            return (
+              <Pressable
+                key={product.id}
+                onPress={() => toggleProductHistory(product)}
+                style={[styles.productCard, expanded && styles.productCardExpanded]}>
+                <View style={styles.rowBetween}>
+                  <View style={styles.productHeader}>
+                    <Text style={styles.productName}>{product.name}</Text>
+                    <Text style={styles.productMeta}>
+                      {product.category?.name || 'Uncategorized'} Â· {product.status}
+                    </Text>
                   </View>
-                ))
-              )}
-            </View>
-          ))
+                  <Text style={styles.stockBadge}>Qty {product.stock_quantity}</Text>
+                </View>
+
+                <Text style={styles.productMeta}>
+                  Purchase {formatPKR(product.purchase_price)} | Sale {formatPKR(product.sale_price)}
+                </Text>
+                <Text style={styles.tapHint}>{expanded ? 'Hide history' : 'Tap to view history'}</Text>
+
+                {expanded ? (
+                  <View style={styles.historyWrap}>
+                    {isLoadingLogs ? (
+                      <View style={styles.inlineLoader}>
+                        <ActivityIndicator size="small" color={colors.primary} />
+                        <Text style={styles.emptyText}>Loading history...</Text>
+                      </View>
+                    ) : !productLogs || productLogs.length === 0 ? (
+                      <Text style={styles.emptyText}>No stock logs for this product.</Text>
+                    ) : (
+                      productLogs.map(log => (
+                        <View key={log.id} style={styles.logCard}>
+                          <View style={styles.rowBetween}>
+                            <Text style={styles.logTitle}>{log.type}</Text>
+                            <Text style={styles.logDelta}>
+                              {log.quantity_delta >= 0 ? `+${log.quantity_delta}` : log.quantity_delta}
+                            </Text>
+                          </View>
+                          <Text style={styles.logMeta}>
+                            Stock {log.previous_stock_quantity} to {log.new_stock_quantity}
+                          </Text>
+                          <Text style={styles.logMeta}>
+                            Purchase {log.previous_purchase_price ?? '-'} to {log.new_purchase_price ?? '-'}
+                          </Text>
+                          <Text style={styles.logMeta}>
+                            Sale {log.previous_sale_price ?? '-'} to {log.new_sale_price ?? '-'}
+                          </Text>
+                          {log.note ? <Text style={styles.logNote}>{log.note}</Text> : null}
+                          <Text style={styles.logMeta}>{log.user?.name || 'System'}</Text>
+                        </View>
+                      ))
+                    )}
+                  </View>
+                ) : null}
+              </Pressable>
+            );
+          })
         )}
       </View>
     </PageShell>
@@ -192,25 +199,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-  },
-  countPill: {
-    flex: 1,
-    borderRadius: 14,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  countLabel: {
-    color: colors.muted,
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  countValue: {
-    color: colors.text,
-    fontSize: 18,
-    fontWeight: '900',
   },
   summaryGrid: {
     flexDirection: 'row',
@@ -247,7 +235,12 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 18,
     fontWeight: '900',
-    marginBottom: 10,
+    marginBottom: 4,
+  },
+  helperText: {
+    color: colors.muted,
+    fontSize: 13,
+    marginBottom: 12,
   },
   emptyText: {
     color: colors.muted,
@@ -260,6 +253,10 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     marginBottom: 10,
     gap: 6,
+  },
+  productCardExpanded: {
+    borderColor: colors.primary,
+    backgroundColor: '#F0FDF4',
   },
   rowBetween: {
     flexDirection: 'row',
@@ -281,6 +278,12 @@ const styles = StyleSheet.create({
     color: colors.muted,
     lineHeight: 18,
   },
+  tapHint: {
+    color: colors.primary,
+    fontSize: 12,
+    fontWeight: '800',
+    marginTop: 2,
+  },
   stockBadge: {
     borderRadius: 999,
     paddingHorizontal: 10,
@@ -290,29 +293,25 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     overflow: 'hidden',
   },
-  historyGroup: {
-    marginBottom: 14,
+  historyWrap: {
+    marginTop: 8,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    gap: 8,
   },
-  groupHeader: {
-    marginBottom: 8,
-  },
-  groupTitle: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: '900',
-  },
-  groupMeta: {
-    color: colors.muted,
-    marginTop: 2,
+  inlineLoader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   logCard: {
-    borderRadius: 14,
-    padding: 12,
+    borderRadius: 12,
+    padding: 10,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: colors.border,
-    marginBottom: 8,
-    gap: 6,
+    gap: 4,
   },
   logTitle: {
     color: colors.text,
@@ -324,11 +323,12 @@ const styles = StyleSheet.create({
   },
   logMeta: {
     color: colors.muted,
-    lineHeight: 18,
+    fontSize: 12,
+    lineHeight: 17,
   },
   logNote: {
     color: colors.text,
-    lineHeight: 18,
+    fontSize: 12,
+    lineHeight: 17,
   },
 });
-

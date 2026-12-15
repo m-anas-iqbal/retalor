@@ -11,17 +11,15 @@ export function SplashScreen() {
       <View style={styles.glowOne} />
       <View style={styles.glowTwo} />
       <View style={styles.content}>
-        <View style={styles.badgeWrap}>
-          <View style={styles.iconBadge}>
-            <Image source={appIcon} style={styles.icon} resizeMode="contain" />
-          </View>
+        <View style={styles.iconBadge}>
+          <Image source={appIcon} style={styles.icon} resizeMode="contain" />
         </View>
         <View style={styles.brandCard}>
-          <Brand size="lg" tone="light" />
+          <Brand size="lg" tone="default" />
         </View>
-        <Text style={styles.title}>Retail stock, sales, and shop control.</Text>
-        <Text style={styles.copy}>Preparing your Retalors workspace.</Text>
-        <Loader text="Loading app" tone="light" inline />
+        <Text style={styles.title}>Simple daily hisaab for your shop.</Text>
+        <Text style={styles.copy}>Sales, expenses, and stock in one easy place.</Text>
+        <Loader text="Opening your shop" tone="light" inline />
       </View>
     </SafeAreaView>
   );
@@ -58,13 +56,10 @@ const styles = StyleSheet.create({
     padding: 28,
     gap: 18,
   },
-  badgeWrap: {
-    marginBottom: 0,
-  },
   iconBadge: {
-    width: 112,
-    height: 112,
-    borderRadius: 30,
+    width: 104,
+    height: 104,
+    borderRadius: 28,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
@@ -74,27 +69,27 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   icon: {
-    width: 84,
-    height: 84,
+    width: 78,
+    height: 78,
   },
   brandCard: {
-    borderRadius: 24,
-    paddingHorizontal: 20,
-    paddingVertical: 20,
+    borderRadius: 20,
+    paddingHorizontal: 22,
+    paddingVertical: 14,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.22)',
     shadowColor: '#000000',
-    shadowOpacity: 0.18,
-    shadowRadius: 16,
-    elevation: 6,
+    shadowOpacity: 0.16,
+    shadowRadius: 14,
+    elevation: 5,
   },
   title: {
     color: '#FFFFFF',
-    maxWidth: 310,
+    maxWidth: 300,
     textAlign: 'center',
-    fontSize: 28,
-    lineHeight: 34,
+    fontSize: 26,
+    lineHeight: 32,
     fontWeight: '900',
   },
   copy: {

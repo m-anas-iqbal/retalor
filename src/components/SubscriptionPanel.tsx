@@ -1,20 +1,45 @@
-import React, {useCallback, useEffect, useState} from 'react';
-import {Pressable, StyleSheet, Text, View} from 'react-native';
+import React, {useCallback, useEffect, useMemo, useState} from 'react';
+import {Image, Pressable, StyleSheet, Text, View} from 'react-native';
 import {launchImageLibrary} from 'react-native-image-picker';
 import {shopSubscriptionApi, submitSubscriptionPaymentApi} from '../api/subscriptions';
 import {Button, Field, Message} from './FormControls';
 import {LoadingOverlay} from './Loader';
 import {colors} from '../theme/theme';
-import type {Shop, Subscription, UploadAsset} from '../types/api';
+import type {Plan, Shop, Subscription, UploadAsset} from '../types/api';
 
 type Props = {
   token: string;
   shop: Shop;
 };
 
+function formatPlanDuration(plan?: Plan | null): string {
+  if (!plan) {
+    return '-';
+  }
+
+  if (plan.duration_label && plan.duration_label.trim()) {
+    return plan.duration_label.trim();
+  }
+
+  const days = Number(plan.duration_days || 0);
+  if (days === 7) return '7 Days';
+  if (days === 30) return '1 Month';
+  if (days === 60) return '2 Months';
+  if (days === 90) return '3 Months';
+  if (days === 365) return '1 Year';
+  return `${days} Days`;
+}
+
+function isFreeTrialPlan(plan?: Plan | null): boolean {
+  return Boolean(plan && (plan.is_trial || Number(plan.price || 0) <= 0));
+}
+
 export function SubscriptionPanel({token, shop}: Props) {
   const [subscription, setSubscription] = useState<Subscription | null>(null);
-  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'ibft'>('cash');
+  const [availablePlans, setAvailablePlans] = useState<Plan[]>([]);
+  const [usedOneTimePlanIds, setUsedOneTimePlanIds] = useState<number[]>([]);
+  const [selectedPlanId, setSelectedPlanId] = useState<number | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'ibft'>('ibft');
   const [referenceNo, setReferenceNo] = useState('');
   const [notes, setNotes] = useState('');
   const [screenshot, setScreenshot] = useState<UploadAsset | undefined>();
@@ -29,7 +54,32 @@ export function SubscriptionPanel({token, shop}: Props) {
 
     try {
       const response = await shopSubscriptionApi(token, shop.id);
-      setSubscription(response.data?.subscription || null);
+      const nextSub = response.data?.subscription || null;
+      const nextPlans = response.data?.available_plans || [];
+      const nextUsedIds = response.data?.used_one_time_plan_ids || [];
+
+      setSubscription(nextSub);
+      setAvailablePlans(nextPlans);
+      setUsedOneTimePlanIds(nextUsedIds);
+
+      if (nextPlans.length > 0) {
+        setSelectedPlanId(prev => {
+          const prevPlan = nextPlans.find(plan => plan.id === prev);
+          const prevEligible = prevPlan && !(prevPlan.is_one_time && nextUsedIds.includes(prevPlan.id));
+          if (prevEligible) {
+            return prevPlan.id;
+          }
+
+          const currentPlan = nextPlans.find(plan => plan.id === nextSub?.plan_id);
+          const currentEligible = currentPlan && !(currentPlan.is_one_time && nextUsedIds.includes(currentPlan.id));
+          if (currentEligible) {
+            return currentPlan.id;
+          }
+
+          const firstEligible = nextPlans.find(plan => !(plan.is_one_time && nextUsedIds.includes(plan.id)));
+          return firstEligible?.id ?? null;
+        });
+      }
     } catch (exception) {
       setError(exception instanceof Error ? exception.message : 'Subscription load failed.');
     } finally {
@@ -40,6 +90,16 @@ export function SubscriptionPanel({token, shop}: Props) {
   useEffect(() => {
     loadSubscription();
   }, [loadSubscription]);
+
+  const selectedPlan = useMemo(
+    () => availablePlans.find(plan => plan.id === selectedPlanId) || subscription?.plan || null,
+    [availablePlans, selectedPlanId, subscription?.plan],
+  );
+
+  const selectedPlanLocked = Boolean(
+    selectedPlan && selectedPlan.is_one_time && usedOneTimePlanIds.includes(selectedPlan.id),
+  );
+  const selectedIsEligibleFreeTrial = isFreeTrialPlan(selectedPlan) && !selectedPlanLocked;
 
   async function pickScreenshot() {
     const result = await launchImageLibrary({
@@ -62,7 +122,12 @@ export function SubscriptionPanel({token, shop}: Props) {
   }
 
   async function submitPayment() {
-    if (!subscription) {
+    if (!subscription && !selectedPlanId) {
+      return;
+    }
+
+    if (selectedPlanLocked) {
+      setError('This one-time plan has already been used. Please choose another plan.');
       return;
     }
 
@@ -72,16 +137,25 @@ export function SubscriptionPanel({token, shop}: Props) {
 
     try {
       const response = await submitSubscriptionPaymentApi(token, shop.id, {
-        payment_method: paymentMethod,
-        reference_no: referenceNo || undefined,
-        notes: notes || undefined,
-        payment_screenshot: screenshot,
+        plan_id: selectedPlanId || undefined,
+        ...(selectedIsEligibleFreeTrial
+          ? {}
+          : {
+              payment_method: paymentMethod,
+              reference_no: referenceNo.trim() || undefined,
+              notes: notes.trim() || undefined,
+              payment_screenshot: screenshot,
+            }),
       });
       setSubscription(response.data?.subscription || subscription);
       setReferenceNo('');
       setNotes('');
       setScreenshot(undefined);
-      setMessage('Payment request submitted for review.');
+      setMessage(
+        selectedIsEligibleFreeTrial
+          ? 'Free trial activated immediately.'
+          : 'Payment proof submitted for review.',
+      );
       await loadSubscription();
     } catch (exception) {
       setError(exception instanceof Error ? exception.message : 'Payment submit failed.');
@@ -91,7 +165,8 @@ export function SubscriptionPanel({token, shop}: Props) {
   }
 
   const latestPayment = subscription?.payments?.[0];
-  const canResubmit = subscription && subscription.status !== 'active';
+  const canRenewOrUpgrade = !subscription || subscription.status !== 'active';
+  const isActiveOrTrial = subscription?.status === 'active' || subscription?.status === 'trial';
 
   return (
     <View style={styles.wrap}>
@@ -101,12 +176,29 @@ export function SubscriptionPanel({token, shop}: Props) {
 
       <View style={styles.panel}>
         <View style={styles.rowBetween}>
-          <View>
-            <Text style={styles.title}>Subscription</Text>
+          <View style={styles.planTitleWrap}>
+            <Text style={styles.title}>Your Plan</Text>
             <Text style={styles.copy}>{subscription?.plan?.name || 'No plan assigned yet'}</Text>
+            {subscription?.plan ? (
+              <View style={styles.badgeRow}>
+                <View style={styles.durationBadge}>
+                  <Text style={styles.durationBadgeText}>{formatPlanDuration(subscription.plan)}</Text>
+                </View>
+                {isFreeTrialPlan(subscription.plan) ? (
+                  <View style={styles.trialBadge}>
+                    <Text style={styles.trialBadgeText}>Free Trial</Text>
+                  </View>
+                ) : null}
+                {subscription.plan.is_one_time ? (
+                  <View style={styles.oneTimeBadge}>
+                    <Text style={styles.oneTimeBadgeText}>One-Time</Text>
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
           </View>
-          <View style={[styles.badge, subscription?.status === 'active' ? styles.activeBadge : styles.pendingBadge]}>
-            <Text style={[styles.badgeText, subscription?.status === 'active' ? styles.activeText : styles.pendingText]}>
+          <View style={[styles.badge, isActiveOrTrial ? styles.activeBadge : styles.pendingBadge]}>
+            <Text style={[styles.badgeText, isActiveOrTrial ? styles.activeText : styles.pendingText]}>
               {subscription ? subscription.status.toUpperCase() : 'PENDING'}
             </Text>
           </View>
@@ -115,18 +207,29 @@ export function SubscriptionPanel({token, shop}: Props) {
         {subscription ? (
           <>
             <View style={styles.summaryGrid}>
-              <Info label="Price" value={`PKR ${subscription.price}`} />
-              <Info label="Start" value={subscription.starts_at || '-'} />
-              <Info label="End" value={subscription.ends_at || '-'} />
-              <Info label="Latest Payment" value={latestPayment?.status || '-'} />
+              <Info
+                label="Price"
+                value={
+                  Number(subscription.price || 0) <= 0
+                    ? 'Free'
+                    : `Rs ${Number(subscription.price || 0).toLocaleString('en-US')}`
+                }
+              />
+              <Info label="Duration" value={formatPlanDuration(subscription.plan)} />
+              <Info label="Start Date" value={subscription.starts_at || '-'} />
+              <Info label="End Date" value={subscription.ends_at || '-'} />
             </View>
 
             {latestPayment ? (
               <View style={styles.latestCard}>
-                <Text style={styles.latestTitle}>Latest Payment</Text>
-                <Text style={styles.latestMeta}>Method: {latestPayment.payment_method.toUpperCase()}</Text>
+                <Text style={styles.latestTitle}>Latest Payment ({latestPayment.status})</Text>
+                <Text style={styles.latestMeta}>
+                  Method: {latestPayment.payment_method === 'ibft' ? 'Bank Transfer / Wallet' : 'Cash'}
+                </Text>
                 <Text style={styles.latestMeta}>Reference: {latestPayment.reference_no || '-'}</Text>
-                <Text style={styles.latestMeta}>Admin Note: {latestPayment.admin_note || '-'}</Text>
+                {latestPayment.admin_note ? (
+                  <Text style={styles.latestMeta}>Admin Note: {latestPayment.admin_note}</Text>
+                ) : null}
               </View>
             ) : null}
           </>
@@ -135,38 +238,167 @@ export function SubscriptionPanel({token, shop}: Props) {
         )}
       </View>
 
-      {canResubmit ? (
+      {canRenewOrUpgrade ? (
         <View style={styles.panel}>
-          <Text style={styles.title}>Submit Payment</Text>
-          <Text style={styles.copy}>Cash payments stay pending until admin activates the plan. IBFT payments can be approved or rejected after screenshot review.</Text>
+          <Text style={styles.title}>
+            {subscription?.status === 'trial' ? 'Upgrade or Renew Plan' : 'Pay & Activate Plan'}
+          </Text>
+          <Text style={styles.copy}>
+            {selectedIsEligibleFreeTrial
+              ? 'Activate your eligible free trial immediately with no payment required.'
+              : 'Pick a plan and pay via Bank Transfer, JazzCash, EasyPaisa, or Cash.'}
+          </Text>
 
-          <View style={styles.methodGrid}>
-            <OptionCard
-              label="Cash"
-              detail="Admin activates manually"
-              active={paymentMethod === 'cash'}
-              onPress={() => setPaymentMethod('cash')}
-            />
-            <OptionCard
-              label="IBFT"
-              detail="Upload bank transfer proof"
-              active={paymentMethod === 'ibft'}
-              onPress={() => setPaymentMethod('ibft')}
-            />
-          </View>
+          {availablePlans.length > 0 ? (
+            <View style={styles.planSelector}>
+              <Text style={styles.sectionLabel}>Choose a Plan</Text>
+              {availablePlans.map(plan => {
+                const alreadyUsed = Boolean(plan.is_one_time && usedOneTimePlanIds.includes(plan.id));
+                const active = selectedPlanId === plan.id && !alreadyUsed;
+                const freeTrial = isFreeTrialPlan(plan);
+                const priceNum = Number(plan.price || 0);
 
-          <Field label="Reference number" value={referenceNo} onChangeText={setReferenceNo} placeholder="TRX-12345" />
-          <Field label="Note" value={notes} onChangeText={setNotes} placeholder="Payment sent from HBL account" />
-
-          {paymentMethod === 'ibft' ? (
-            <View style={styles.uploadBox}>
-              <Text style={styles.uploadTitle}>IBFT Screenshot</Text>
-              <Text style={styles.uploadMeta}>{screenshot?.fileName || 'No screenshot selected yet'}</Text>
-              <Button title="Choose Screenshot" onPress={pickScreenshot} variant="secondary" />
+                return (
+                  <Pressable
+                    key={plan.id}
+                    disabled={alreadyUsed}
+                    onPress={() => setSelectedPlanId(plan.id)}
+                    style={[
+                      styles.planCard,
+                      active && styles.planCardActive,
+                      alreadyUsed && styles.planCardDisabled,
+                    ]}>
+                    <View style={styles.rowBetween}>
+                      <Text
+                        style={[
+                          styles.planCardName,
+                          active && styles.planCardNameActive,
+                          alreadyUsed && styles.planCardDisabledText,
+                        ]}>
+                        {plan.name}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.planCardPrice,
+                          active && styles.planCardPriceActive,
+                          alreadyUsed && styles.planCardDisabledText,
+                        ]}>
+                        {priceNum <= 0 ? 'Free' : `Rs ${priceNum.toLocaleString('en-US')}`}
+                      </Text>
+                    </View>
+                    <Text style={[styles.planCardMeta, active && styles.planCardMetaActive]}>
+                      {formatPlanDuration(plan)} · Up to {plan.max_users} staff
+                    </Text>
+                    <View style={styles.badgeRow}>
+                      {freeTrial ? (
+                        <View style={[styles.miniBadge, active ? styles.miniBadgeOnActive : styles.trialBadge]}>
+                          <Text
+                            style={[
+                              styles.miniBadgeText,
+                              active ? styles.miniBadgeTextOnActive : styles.trialBadgeText,
+                            ]}>
+                            Free Trial
+                          </Text>
+                        </View>
+                      ) : null}
+                      {plan.is_one_time ? (
+                        <View style={[styles.miniBadge, active ? styles.miniBadgeOnActive : styles.oneTimeBadge]}>
+                          <Text
+                            style={[
+                              styles.miniBadgeText,
+                              active ? styles.miniBadgeTextOnActive : styles.oneTimeBadgeText,
+                            ]}>
+                            One-Time
+                          </Text>
+                        </View>
+                      ) : null}
+                      {alreadyUsed ? (
+                        <View style={styles.usedBadge}>
+                          <Text style={styles.usedBadgeText}>Already Used</Text>
+                        </View>
+                      ) : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
             </View>
           ) : null}
 
-          <Button title="Submit Payment" onPress={submitPayment} loading={submitting} />
+          {selectedIsEligibleFreeTrial ? (
+            <View style={styles.trialInfoBox}>
+              <Text style={styles.trialInfoTitle}>Free Trial — Starts immediately, no payment needed</Text>
+              <Text style={styles.trialInfoCopy}>
+                Activates for {formatPlanDuration(selectedPlan)} right away without waiting for approval.
+              </Text>
+            </View>
+          ) : (
+            <>
+              <View style={styles.methodGrid}>
+                <OptionCard
+                  label="Bank / Wallet"
+                  detail="Bank Transfer, JazzCash or EasyPaisa"
+                  active={paymentMethod === 'ibft'}
+                  onPress={() => setPaymentMethod('ibft')}
+                />
+                <OptionCard
+                  label="Cash"
+                  detail="Pay in cash to Retalors agent"
+                  active={paymentMethod === 'cash'}
+                  onPress={() => setPaymentMethod('cash')}
+                />
+              </View>
+
+              {paymentMethod === 'ibft' ? (
+                <View style={styles.bankBox}>
+                  <Text style={styles.bankTitle}>Payment Account Details</Text>
+                  <Text style={styles.bankLine}>Account Title: Retalors Retail Technologies</Text>
+                  <Text style={styles.bankLine}>Bank / IBAN: HBL · PK00 HABB 0000 1234 5678 9012</Text>
+                  <Text style={styles.bankLine}>JazzCash / EasyPaisa: 0300-0000000</Text>
+                  <Text style={styles.bankHint}>Send the plan amount and upload your screenshot below.</Text>
+                </View>
+              ) : null}
+
+              <Field
+                label="Transaction / Reference No. (Optional)"
+                value={referenceNo}
+                onChangeText={setReferenceNo}
+                placeholder="e.g. TRX-12345"
+              />
+              <Field
+                label="Note (Optional)"
+                value={notes}
+                onChangeText={setNotes}
+                placeholder="e.g. Sent from JazzCash / HBL"
+              />
+
+              {paymentMethod === 'ibft' ? (
+                <View style={styles.uploadBox}>
+                  <Text style={styles.uploadTitle}>Payment Screenshot</Text>
+                  {screenshot?.uri ? (
+                    <View style={styles.previewWrap}>
+                      <Image source={{uri: screenshot.uri}} style={styles.previewImage} resizeMode="cover" />
+                      <Text style={styles.uploadMeta} numberOfLines={1}>
+                        {screenshot.fileName}
+                      </Text>
+                    </View>
+                  ) : (
+                    <Text style={styles.uploadMeta}>No screenshot selected yet</Text>
+                  )}
+                  <Button
+                    title={screenshot ? 'Change Screenshot' : 'Upload Payment Screenshot'}
+                    onPress={pickScreenshot}
+                    variant="secondary"
+                  />
+                </View>
+              ) : null}
+            </>
+          )}
+
+          <Button
+            title={selectedIsEligibleFreeTrial ? 'Start Free Trial' : 'Submit Payment Proof'}
+            onPress={submitPayment}
+            loading={submitting}
+          />
         </View>
       ) : null}
     </View>
@@ -204,11 +436,11 @@ function Info({label, value}: {label: string; value: string}) {
 const styles = StyleSheet.create({
   wrap: {
     position: 'relative',
-    gap: 14,
+    gap: 12,
     minHeight: 160,
   },
   panel: {
-    borderRadius: 18,
+    borderRadius: 16,
     padding: 16,
     backgroundColor: colors.card,
     borderWidth: 1,
@@ -220,20 +452,81 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
+  planTitleWrap: {
+    flex: 1,
+  },
   title: {
     color: colors.text,
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '900',
   },
   copy: {
     color: colors.muted,
-    marginTop: 6,
-    lineHeight: 20,
+    marginTop: 5,
+    lineHeight: 19,
+  },
+  badgeRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 8,
+  },
+  durationBadge: {
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+  },
+  durationBadgeText: {
+    color: '#1D4ED8',
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  trialBadge: {
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+  },
+  trialBadgeText: {
+    color: colors.primaryDark,
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  oneTimeBadge: {
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    backgroundColor: '#F1F5F9',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+  },
+  oneTimeBadgeText: {
+    color: colors.muted,
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  usedBadge: {
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+  },
+  usedBadgeText: {
+    color: colors.danger,
+    fontSize: 11,
+    fontWeight: '800',
   },
   badge: {
     borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
     borderWidth: 1,
   },
   activeBadge: {
@@ -255,15 +548,15 @@ const styles = StyleSheet.create({
     color: '#C2410C',
   },
   summaryGrid: {
-    marginTop: 14,
+    marginTop: 12,
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 10,
   },
   infoCard: {
     width: '48%',
-    borderRadius: 14,
-    padding: 12,
+    borderRadius: 12,
+    padding: 11,
     backgroundColor: '#F8FAFC',
     borderWidth: 1,
     borderColor: colors.border,
@@ -278,35 +571,129 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '900',
     marginTop: 4,
+    textTransform: 'capitalize',
   },
   latestCard: {
-    marginTop: 14,
-    borderRadius: 14,
-    padding: 14,
+    marginTop: 12,
+    borderRadius: 12,
+    padding: 12,
     backgroundColor: '#F8FAFC',
     borderWidth: 1,
     borderColor: colors.border,
   },
   latestTitle: {
     color: colors.text,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '900',
-    marginBottom: 8,
+    marginBottom: 6,
+    textTransform: 'capitalize',
   },
   latestMeta: {
     color: colors.muted,
-    marginBottom: 6,
+    fontSize: 13,
+    marginBottom: 4,
+  },
+  planSelector: {
+    marginTop: 12,
+    marginBottom: 12,
+    gap: 8,
+  },
+  sectionLabel: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: '900',
+  },
+  planCard: {
+    borderRadius: 14,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: '#FFFFFF',
+  },
+  planCardActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  planCardDisabled: {
+    backgroundColor: '#F8FAFC',
+    borderColor: colors.border,
+    opacity: 0.65,
+  },
+  planCardName: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '900',
+  },
+  planCardNameActive: {
+    color: '#FFFFFF',
+  },
+  planCardPrice: {
+    color: colors.primary,
+    fontSize: 15,
+    fontWeight: '900',
+  },
+  planCardPriceActive: {
+    color: '#FEF3C7',
+  },
+  planCardDisabledText: {
+    color: colors.muted,
+  },
+  planCardMeta: {
+    color: colors.muted,
+    fontSize: 12,
+    marginTop: 4,
+  },
+  planCardMetaActive: {
+    color: '#D1FAE5',
+  },
+  miniBadge: {
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderWidth: 1,
+  },
+  miniBadgeOnActive: {
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    borderColor: 'rgba(255, 255, 255, 0.35)',
+  },
+  miniBadgeText: {
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  miniBadgeTextOnActive: {
+    color: '#FFFFFF',
+  },
+  trialInfoBox: {
+    borderRadius: 14,
+    padding: 13,
+    marginTop: 4,
+    marginBottom: 14,
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#86EFAC',
+    gap: 4,
+  },
+  trialInfoTitle: {
+    color: colors.primaryDark,
+    fontSize: 13,
+    fontWeight: '900',
+  },
+  trialInfoCopy: {
+    color: colors.primary,
+    fontSize: 12,
+    lineHeight: 18,
+    fontWeight: '700',
   },
   methodGrid: {
     flexDirection: 'row',
     gap: 10,
-    marginTop: 14,
-    marginBottom: 14,
+    marginTop: 12,
+    marginBottom: 12,
   },
   optionCard: {
     flex: 1,
-    borderRadius: 16,
-    padding: 14,
+    borderRadius: 14,
+    padding: 12,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: colors.border,
@@ -317,7 +704,7 @@ const styles = StyleSheet.create({
   },
   optionLabel: {
     color: colors.text,
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '900',
   },
   optionLabelActive: {
@@ -326,15 +713,41 @@ const styles = StyleSheet.create({
   optionDetail: {
     color: colors.muted,
     fontSize: 12,
-    lineHeight: 18,
-    marginTop: 6,
+    lineHeight: 17,
+    marginTop: 4,
   },
   optionDetailActive: {
     color: '#D1FAE5',
   },
+  bankBox: {
+    borderRadius: 14,
+    padding: 13,
+    marginBottom: 14,
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    gap: 4,
+  },
+  bankTitle: {
+    color: colors.primaryDark,
+    fontSize: 14,
+    fontWeight: '900',
+    marginBottom: 2,
+  },
+  bankLine: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  bankHint: {
+    color: colors.primary,
+    fontSize: 12,
+    fontWeight: '700',
+    marginTop: 4,
+  },
   uploadBox: {
-    borderRadius: 16,
-    padding: 14,
+    borderRadius: 14,
+    padding: 12,
     marginBottom: 14,
     backgroundColor: '#F8FAFC',
     borderWidth: 1,
@@ -343,10 +756,21 @@ const styles = StyleSheet.create({
   uploadTitle: {
     color: colors.text,
     fontWeight: '900',
-    marginBottom: 4,
+    marginBottom: 6,
+  },
+  previewWrap: {
+    gap: 8,
+    marginBottom: 10,
+  },
+  previewImage: {
+    width: '100%',
+    height: 160,
+    borderRadius: 12,
+    backgroundColor: '#E2E8F0',
   },
   uploadMeta: {
     color: colors.muted,
-    marginBottom: 12,
+    fontSize: 12,
+    marginBottom: 8,
   },
 });

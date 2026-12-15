@@ -107,8 +107,8 @@ export type Sale = {
   shop_id: number;
   user_id?: number | null;
   sale_date: string;
-  start_time: string;
-  end_time: string;
+  start_time?: string | null;
+  end_time?: string | null;
   sales: string;
   user?: Pick<User, 'id' | 'name' | 'email'> | null;
 };
@@ -128,6 +128,9 @@ export type Plan = {
   description?: string | null;
   price: string;
   duration_days: number;
+  duration_label?: string | null;
+  is_trial?: boolean;
+  is_one_time?: boolean;
   max_shops: number;
   max_users: number;
   is_active: boolean;
@@ -256,6 +259,22 @@ export type InvestorReportSummary = {
   total_payout: number;
 };
 
+export type DashboardSummary = {
+  today_sales: number;
+  today_expenses: number;
+  today_net: number;
+  month_sales: number;
+  month_expenses: number;
+  low_stock_count: number;
+  total_products: number;
+  subscription?: {
+    status: string;
+    plan_name?: string | null;
+    ends_at?: string | null;
+    days_remaining?: number | null;
+  } | null;
+};
+
 export type AuthPayload = {
   token_type: 'Bearer';
   access_token: string;
@@ -268,5 +287,5 @@ export type ShopRegistrationPayload = {
   owner: User;
   shop: Shop;
   subscription: Subscription;
-  payment: SubscriptionPayment;
+  payment: SubscriptionPayment | null;
 };

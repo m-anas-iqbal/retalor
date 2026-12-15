@@ -6,7 +6,11 @@ export function listPlansApi() {
 }
 
 export function shopSubscriptionApi(token: string, shopId: number) {
-  return apiRequest<{subscription: Subscription}>(`/shops/${shopId}/subscription`, 'GET', {
+  return apiRequest<{
+    subscription: Subscription | null;
+    used_one_time_plan_ids?: number[];
+    available_plans?: Plan[];
+  }>(`/shops/${shopId}/subscription`, 'GET', {
     token,
   });
 }
@@ -15,7 +19,8 @@ export function submitSubscriptionPaymentApi(
   token: string,
   shopId: number,
   input: {
-    payment_method: 'cash' | 'ibft';
+    plan_id?: number;
+    payment_method?: 'cash' | 'ibft';
     reference_no?: string;
     notes?: string;
     payment_screenshot?: UploadAsset;
@@ -23,7 +28,8 @@ export function submitSubscriptionPaymentApi(
 ) {
   const form = new FormData();
 
-  form.append('payment_method', input.payment_method);
+  if (input.plan_id) form.append('plan_id', String(input.plan_id));
+  if (input.payment_method) form.append('payment_method', input.payment_method);
   if (input.reference_no) form.append('reference_no', input.reference_no);
   if (input.notes) form.append('notes', input.notes);
 
@@ -35,7 +41,7 @@ export function submitSubscriptionPaymentApi(
     } as never);
   }
 
-  return apiRequest<{payment: SubscriptionPayment; subscription: Subscription}>(
+  return apiRequest<{payment: SubscriptionPayment | null; subscription: Subscription}>(
     `/shops/${shopId}/subscription/payments`,
     'POST',
     {token, body: form},

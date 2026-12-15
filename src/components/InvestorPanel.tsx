@@ -1,5 +1,5 @@
-import React, {useCallback, useEffect, useMemo, useState} from 'react';
-import {Pressable, StyleSheet, Text, View} from 'react-native';
+import React, {useCallback, useEffect, useState} from 'react';
+import {Alert, Pressable, StyleSheet, Text, View} from 'react-native';
 import {createInvestorApi, deleteInvestorApi, listInvestorsApi, updateInvestorApi} from '../api/investors';
 import type {Investor, Shop} from '../types/api';
 import {colors} from '../theme/theme';
@@ -24,11 +24,6 @@ export function InvestorPanel({token, shop}: Props) {
   const [status, setStatus] = useState<'active' | 'inactive'>('active');
   const [notes, setNotes] = useState('');
 
-  const selectedInvestor = useMemo(
-    () => investors.find(item => item.id === editingId) || null,
-    [editingId, investors],
-  );
-
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -47,19 +42,6 @@ export function InvestorPanel({token, shop}: Props) {
     load();
   }, [load]);
 
-  useEffect(() => {
-    if (!selectedInvestor) {
-      return;
-    }
-
-    setName(selectedInvestor.name);
-    setEmail(selectedInvestor.email || '');
-    setPayoutType(selectedInvestor.payout_type);
-    setPayoutValue(selectedInvestor.payout_value);
-    setStatus(selectedInvestor.status);
-    setNotes(selectedInvestor.notes || '');
-  }, [selectedInvestor]);
-
   function resetForm() {
     setEditingId(null);
     setName('');
@@ -70,7 +52,24 @@ export function InvestorPanel({token, shop}: Props) {
     setNotes('');
   }
 
+  function startEdit(item: Investor) {
+    setEditingId(item.id);
+    setName(item.name);
+    setEmail(item.email || '');
+    setPayoutType(item.payout_type);
+    setPayoutValue(item.payout_value);
+    setStatus(item.status);
+    setNotes(item.notes || '');
+    setError('');
+    setSuccess('');
+  }
+
   async function submit() {
+    if (!name.trim()) {
+      setError('Investor name is required.');
+      return;
+    }
+
     setSaving(true);
     setError('');
     setSuccess('');
@@ -78,24 +77,24 @@ export function InvestorPanel({token, shop}: Props) {
     try {
       if (editingId) {
         const response = await updateInvestorApi(token, shop.id, editingId, {
-          name,
-          email: email || null,
+          name: name.trim(),
+          email: email.trim() || null,
           payout_type: payoutType,
           payout_value: payoutValue,
           status,
-          notes: notes || null,
+          notes: notes.trim() || null,
         });
 
         setInvestors(current => current.map(item => (item.id === editingId ? response.data!.investor : item)));
         setSuccess('Investor updated.');
       } else {
         const response = await createInvestorApi(token, shop.id, {
-          name,
-          email: email || undefined,
+          name: name.trim(),
+          email: email.trim() || undefined,
           payout_type: payoutType,
           payout_value: payoutValue,
           status,
-          notes: notes || undefined,
+          notes: notes.trim() || undefined,
         });
 
         setInvestors(current => [response.data!.investor, ...current]);
@@ -110,96 +109,111 @@ export function InvestorPanel({token, shop}: Props) {
     }
   }
 
-  async function removeInvestor(id: number) {
-    setSaving(true);
-    setError('');
-    setSuccess('');
+  function confirmRemoveInvestor(item: Investor) {
+    Alert.alert(
+      'Delete Investor',
+      `Remove ${item.name} from this shop?`,
+      [
+        {text: 'Cancel', style: 'cancel'},
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            setSaving(true);
+            setError('');
+            setSuccess('');
 
-    try {
-      await deleteInvestorApi(token, shop.id, id);
-      setInvestors(current => current.filter(item => item.id !== id));
-      if (editingId === id) {
-        resetForm();
-      }
-      setSuccess('Investor removed.');
-    } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Investor delete failed.');
-    } finally {
-      setSaving(false);
-    }
+            try {
+              await deleteInvestorApi(token, shop.id, item.id);
+              setInvestors(current => current.filter(inv => inv.id !== item.id));
+              if (editingId === item.id) {
+                resetForm();
+              }
+              setSuccess('Investor removed.');
+            } catch (exception) {
+              setError(exception instanceof Error ? exception.message : 'Investor delete failed.');
+            } finally {
+              setSaving(false);
+            }
+          },
+        },
+      ],
+    );
   }
 
   return (
-    <View style={styles.panel}>
-      <Text style={styles.title}>Investor Module</Text>
-      <Text style={styles.copy}>Add shop investors with percentage share or fixed amount.</Text>
+    <View style={styles.wrap}>
       {error ? <Message type="error" text={error} /> : null}
       {success ? <Message type="success" text={success} /> : null}
 
-      <View style={styles.list}>
-        {investors.length ? (
-          investors.map(item => (
-            <Pressable
-              key={item.id}
-              style={styles.listItem}
-              onPress={() => {
-                setEditingId(item.id);
-                setName(item.name);
-                setEmail(item.email || '');
-                setPayoutType(item.payout_type);
-                setPayoutValue(item.payout_value);
-                setStatus(item.status);
-                setNotes(item.notes || '');
-              }}>
-              <View style={styles.listTop}>
-                <Text style={styles.itemTitle}>{item.name}</Text>
-                <Text style={styles.itemMeta}>{item.status}</Text>
+      <View style={styles.panel}>
+        <Text style={styles.title}>Shop Investors</Text>
+        <Text style={styles.copy}>Partners who receive a percentage share or fixed daily payout.</Text>
+
+        <View style={styles.list}>
+          {investors.length ? (
+            investors.map(item => (
+              <View key={item.id} style={styles.listItem}>
+                <View style={styles.listTop}>
+                  <View style={styles.itemInfo}>
+                    <Text style={styles.itemTitle}>{item.name}</Text>
+                    <Text style={styles.itemShare}>
+                      {item.payout_type === 'percentage' ? `${item.payout_value}% profit share` : `Fixed Rs ${item.payout_value}`}
+                    </Text>
+                    {item.email ? <Text style={styles.itemText}>{item.email}</Text> : null}
+                  </View>
+                  <View style={[styles.statusPill, item.status === 'active' ? styles.activePill : styles.inactivePill]}>
+                    <Text style={[styles.statusText, item.status === 'active' ? styles.activeText : styles.inactiveText]}>
+                      {item.status}
+                    </Text>
+                  </View>
+                </View>
+
+                <View style={styles.cardActions}>
+                  <Pressable onPress={() => startEdit(item)} style={styles.editButton}>
+                    <Text style={styles.editText}>Edit</Text>
+                  </Pressable>
+                  <Pressable onPress={() => confirmRemoveInvestor(item)} style={styles.deleteButton}>
+                    <Text style={styles.deleteText}>Delete</Text>
+                  </Pressable>
+                </View>
               </View>
-              <Text style={styles.itemText}>{item.payout_type === 'percentage' ? `${item.payout_value}%` : `Rs ${item.payout_value}`}</Text>
-              {item.email ? <Text style={styles.itemText}>{item.email}</Text> : null}
-            </Pressable>
-          ))
-        ) : (
-          <Text style={styles.empty}>{loading ? 'Loading investors...' : 'No investors added yet.'}</Text>
-        )}
-      </View>
-
-      <Field label="Investor name" value={name} onChangeText={setName} placeholder="Ali Khan" />
-      <Field label="Email" value={email} onChangeText={setEmail} placeholder="investor@example.com" keyboardType="email-address" />
-
-      <Text style={styles.label}>Payout type</Text>
-      <View style={styles.segmentRow}>
-        <Segment active={payoutType === 'percentage'} label="Percentage" onPress={() => setPayoutType('percentage')} />
-        <Segment active={payoutType === 'fixed_amount'} label="Fixed amount" onPress={() => setPayoutType('fixed_amount')} />
-      </View>
-
-      <Field
-        label={payoutType === 'percentage' ? 'Percentage share' : 'Fixed amount'}
-        value={payoutValue}
-        onChangeText={setPayoutValue}
-        placeholder={payoutType === 'percentage' ? '15' : '50000'}
-        keyboardType="numeric"
-      />
-      <Field label="Notes" value={notes} onChangeText={setNotes} placeholder="Optional notes" />
-
-      <Text style={styles.label}>Status</Text>
-      <View style={styles.segmentRow}>
-        <Segment active={status === 'active'} label="Active" onPress={() => setStatus('active')} />
-        <Segment active={status === 'inactive'} label="Inactive" onPress={() => setStatus('inactive')} />
-      </View>
-
-      <Button title={editingId ? 'Update investor' : 'Add investor'} onPress={submit} loading={saving} />
-      {editingId ? <Button title="Cancel edit" onPress={resetForm} variant="secondary" /> : null}
-
-      <Text style={styles.helper}>Tap an investor to edit or delete from the list.</Text>
-      {investors.map(item => (
-        <View key={`actions-${item.id}`} style={styles.actionRow}>
-          <Text style={styles.actionLabel}>{item.name}</Text>
-          <Pressable onPress={() => removeInvestor(item.id)} style={styles.deleteButton}>
-            <Text style={styles.deleteText}>Delete</Text>
-          </Pressable>
+            ))
+          ) : (
+            <Text style={styles.empty}>{loading ? 'Loading investors...' : 'No investors added yet.'}</Text>
+          )}
         </View>
-      ))}
+      </View>
+
+      <View style={styles.panel}>
+        <Text style={styles.title}>{editingId ? 'Edit Investor' : 'Add Investor'}</Text>
+        <Field label="Investor Name" value={name} onChangeText={setName} placeholder="e.g. Ali Khan" />
+        <Field label="Email (Optional)" value={email} onChangeText={setEmail} placeholder="investor@example.com" keyboardType="email-address" />
+
+        <Text style={styles.label}>Payout Type</Text>
+        <View style={styles.segmentRow}>
+          <Segment active={payoutType === 'percentage'} label="Percentage (%)" onPress={() => setPayoutType('percentage')} />
+          <Segment active={payoutType === 'fixed_amount'} label="Fixed (Rs)" onPress={() => setPayoutType('fixed_amount')} />
+        </View>
+
+        <Field
+          label={payoutType === 'percentage' ? 'Percentage Share (%)' : 'Fixed Amount (Rs)'}
+          value={payoutValue}
+          onChangeText={setPayoutValue}
+          placeholder={payoutType === 'percentage' ? '15' : '50000'}
+          keyboardType="numeric"
+        />
+        <Field label="Notes (Optional)" value={notes} onChangeText={setNotes} placeholder="Optional notes" />
+
+        <Text style={styles.label}>Status</Text>
+        <View style={styles.segmentRow}>
+          <Segment active={status === 'active'} label="Active" onPress={() => setStatus('active')} />
+          <Segment active={status === 'inactive'} label="Inactive" onPress={() => setStatus('inactive')} />
+        </View>
+
+        <Button title={editingId ? 'Update Investor' : 'Add Investor'} onPress={submit} loading={saving} />
+        {editingId ? <Button title="Cancel Edit" onPress={resetForm} variant="secondary" /> : null}
+      </View>
     </View>
   );
 }
@@ -213,27 +227,29 @@ function Segment({active, label, onPress}: {active: boolean; label: string; onPr
 }
 
 const styles = StyleSheet.create({
+  wrap: {
+    gap: 12,
+  },
   panel: {
     borderRadius: 16,
-    padding: 18,
+    padding: 16,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
   },
   title: {
     color: colors.text,
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '900',
     marginBottom: 6,
   },
   copy: {
     color: colors.muted,
-    lineHeight: 20,
+    lineHeight: 19,
     marginBottom: 12,
   },
   list: {
     gap: 10,
-    marginBottom: 12,
   },
   listItem: {
     borderWidth: 1,
@@ -241,24 +257,83 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 12,
     backgroundColor: '#F8FAFC',
+    gap: 10,
   },
   listTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'flex-start',
     gap: 10,
+  },
+  itemInfo: {
+    flex: 1,
   },
   itemTitle: {
     color: colors.text,
+    fontSize: 15,
     fontWeight: '900',
   },
-  itemMeta: {
+  itemShare: {
     color: colors.primary,
     fontWeight: '800',
-    textTransform: 'capitalize',
+    marginTop: 3,
   },
   itemText: {
     color: colors.muted,
-    marginTop: 4,
+    fontSize: 12,
+    marginTop: 2,
+  },
+  statusPill: {
+    borderRadius: 999,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+  },
+  activePill: {
+    backgroundColor: '#DCFCE7',
+  },
+  inactivePill: {
+    backgroundColor: '#FEE2E2',
+  },
+  statusText: {
+    fontSize: 11,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+  },
+  activeText: {
+    color: colors.primaryDark,
+  },
+  inactiveText: {
+    color: '#991B1B',
+  },
+  cardActions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  editButton: {
+    flex: 1,
+    paddingVertical: 9,
+    borderRadius: 10,
+    backgroundColor: colors.successSoft,
+    alignItems: 'center',
+  },
+  editText: {
+    color: colors.primary,
+    fontWeight: '900',
+    fontSize: 13,
+  },
+  deleteButton: {
+    flex: 1,
+    paddingVertical: 9,
+    borderRadius: 10,
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    alignItems: 'center',
+  },
+  deleteText: {
+    color: colors.danger,
+    fontWeight: '900',
+    fontSize: 13,
   },
   empty: {
     color: colors.muted,
@@ -294,33 +369,4 @@ const styles = StyleSheet.create({
   segmentTextActive: {
     color: '#FFFFFF',
   },
-  helper: {
-    color: colors.muted,
-    marginTop: 12,
-    marginBottom: 8,
-  },
-  actionRow: {
-    marginTop: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  actionLabel: {
-    color: colors.text,
-    flex: 1,
-  },
-  deleteButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
-    backgroundColor: '#FEF2F2',
-    borderWidth: 1,
-    borderColor: '#FECACA',
-  },
-  deleteText: {
-    color: colors.danger,
-    fontWeight: '800',
-  },
 });
-

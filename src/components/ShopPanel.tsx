@@ -17,7 +17,6 @@ export function ShopPanel({token, user, shop, onUpdated}: Props) {
   const isOwner = currentShop?.pivot?.role === 'owner';
 
   const [name, setName] = useState(currentShop?.name || '');
-  const [slug, setSlug] = useState(currentShop?.slug || '');
   const [email, setEmail] = useState(currentShop?.email || '');
   const [phone, setPhone] = useState(currentShop?.phone || '');
   const [city, setCity] = useState(currentShop?.city || '');
@@ -28,16 +27,14 @@ export function ShopPanel({token, user, shop, onUpdated}: Props) {
 
   useEffect(() => {
     setName(currentShop?.name || '');
-    setSlug(currentShop?.slug || '');
     setEmail(currentShop?.email || '');
     setPhone(currentShop?.phone || '');
     setCity(currentShop?.city || '');
     setAddress(currentShop?.address || '');
-  }, [currentShop?.address, currentShop?.city, currentShop?.email, currentShop?.name, currentShop?.phone, currentShop?.slug]);
+  }, [currentShop?.address, currentShop?.city, currentShop?.email, currentShop?.name, currentShop?.phone]);
 
   async function submit() {
-    if (!currentShop) {
-      setError('No shop selected.');
+    if (!currentShop || !isOwner) {
       return;
     }
 
@@ -47,15 +44,15 @@ export function ShopPanel({token, user, shop, onUpdated}: Props) {
 
     try {
       const response = await updateShopApi(token, currentShop.id, {
-        name,
-        slug: slug || null,
-        email: email || null,
-        phone: phone || null,
-        city: city || null,
-        address: address || null,
+        name: name.trim(),
+        slug: currentShop.slug || null,
+        email: email.trim() || null,
+        phone: phone.trim() || null,
+        city: city.trim() || null,
+        address: address.trim() || null,
       });
       onUpdated(response.data!.shop);
-      setSuccess('Shop updated.');
+      setSuccess('Shop details saved.');
     } catch (exception) {
       setError(exception instanceof Error ? exception.message : 'Shop update failed.');
     } finally {
@@ -69,17 +66,18 @@ export function ShopPanel({token, user, shop, onUpdated}: Props) {
 
   return (
     <View style={styles.panel}>
-      <Text style={styles.title}>Shop Edit</Text>
-      <Text style={styles.copy}>{isOwner ? 'Update the active shop details.' : 'Only the shop owner can edit shop details.'}</Text>
+      <Text style={styles.title}>Shop Details</Text>
+      <Text style={styles.copy}>
+        {isOwner ? 'Update your shop name, phone, and address.' : 'View-only mode. Only the shop owner can edit shop details.'}
+      </Text>
       {error ? <Message type="error" text={error} /> : null}
       {success ? <Message type="success" text={success} /> : null}
-      <Field label="Shop name" value={name} onChangeText={setName} placeholder="City Mart" />
-      <Field label="Slug" value={slug} onChangeText={setSlug} placeholder="city-mart" />
-      <Field label="Email" value={email} onChangeText={setEmail} placeholder="shop@example.com" keyboardType="email-address" />
-      <Field label="Phone" value={phone} onChangeText={setPhone} placeholder="03001234567" keyboardType="phone-pad" />
-      <Field label="City" value={city} onChangeText={setCity} placeholder="Lahore" />
-      <Field label="Address" value={address} onChangeText={setAddress} placeholder="Main Market" />
-      <Button title="Save shop" onPress={submit} loading={loading} />
+      <Field label="Shop Name" value={name} onChangeText={setName} placeholder="City Mart" editable={isOwner} />
+      <Field label="Phone" value={phone} onChangeText={setPhone} placeholder="03001234567" keyboardType="phone-pad" editable={isOwner} />
+      <Field label="City" value={city} onChangeText={setCity} placeholder="Lahore" editable={isOwner} />
+      <Field label="Address" value={address} onChangeText={setAddress} placeholder="Main Market" editable={isOwner} />
+      <Field label="Email (Optional)" value={email} onChangeText={setEmail} placeholder="shop@example.com" keyboardType="email-address" editable={isOwner} />
+      {isOwner ? <Button title="Save Shop Details" onPress={submit} loading={loading} /> : null}
     </View>
   );
 }
@@ -87,20 +85,20 @@ export function ShopPanel({token, user, shop, onUpdated}: Props) {
 const styles = StyleSheet.create({
   panel: {
     borderRadius: 16,
-    padding: 18,
+    padding: 16,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
   },
   title: {
     color: colors.text,
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '900',
     marginBottom: 6,
   },
   copy: {
     color: colors.muted,
-    lineHeight: 20,
+    lineHeight: 19,
     marginBottom: 12,
   },
 });
