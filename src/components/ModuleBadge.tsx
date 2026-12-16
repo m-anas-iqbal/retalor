@@ -18,10 +18,13 @@ type BadgeConfig = {
 const badgeMap: Record<string, BadgeConfig> = {
   'view-dashboard-outline': {glyph: '⌂', bg: '#ECFDF5', border: '#A7F3D0', fg: '#047857'},
   'chart-bar': {glyph: '↗', bg: '#ECFDF5', border: '#A7F3D0', fg: '#047857'},
+  'cart-outline': {glyph: '⊞', bg: '#EFF6FF', border: '#BFDBFE', fg: '#1D4ED8'},
+  'book-open-outline': {glyph: '☰', bg: '#FEF3C7', border: '#FDE68A', fg: '#B45309'},
   'receipt-text-outline': {glyph: '↘', bg: '#FEF2F2', border: '#FECACA', fg: '#B91C1C'},
   'cube-outline': {glyph: '◫', bg: '#FFFBEB', border: '#FDE68A', fg: '#B45309'},
   'tag-outline': {glyph: '#', bg: '#F0F9FF', border: '#BAE6FD', fg: '#0369A1'},
   'chart-box-outline': {glyph: '▤', bg: '#F0FDF4', border: '#BBF7D0', fg: '#15803D'},
+  'clipboard-check-outline': {glyph: '✓', bg: '#ECFDF5', border: '#A7F3D0', fg: '#047857'},
   history: {glyph: '↺', bg: '#F5F3FF', border: '#DDD6FE', fg: '#6D28D9'},
   'account-group-outline': {glyph: '◎', bg: '#EFF6FF', border: '#BFDBFE', fg: '#1D4ED8'},
   'handshake-outline': {glyph: '◈', bg: '#FEF3C7', border: '#FDE68A', fg: '#B45309'},

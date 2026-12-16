@@ -51,6 +51,7 @@ export function SalesPanel({token, shop}: Props) {
   const [summary, setSummary] = useState<SaleSummary>(emptySummary);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [saleDate, setSaleDate] = useState(formatLocalDate(new Date()));
+  const [endDate, setEndDate] = useState(formatLocalDate(new Date()));
   const [showShiftTime, setShowShiftTime] = useState(false);
   const [startTime, setStartTime] = useState('09:00');
   const [endTime, setEndTime] = useState('21:00');
@@ -88,8 +89,10 @@ export function SalesPanel({token, shop}: Props) {
   }, [refresh]);
 
   function openAddForm() {
+    const today = formatLocalDate(new Date());
     setEditingId(null);
-    setSaleDate(formatLocalDate(new Date()));
+    setSaleDate(today);
+    setEndDate(today);
     setSalesAmount('');
     setShowShiftTime(false);
     setStartTime('09:00');
@@ -100,10 +103,13 @@ export function SalesPanel({token, shop}: Props) {
   }
 
   function openEditForm(item: Sale) {
+    const itemStartDate = item.start_date || item.sale_date || formatLocalDate(new Date());
+    const itemEndDate = item.end_date || itemStartDate;
     setEditingId(item.id);
-    setSaleDate(item.sale_date || formatLocalDate(new Date()));
+    setSaleDate(itemStartDate);
+    setEndDate(itemEndDate);
     setSalesAmount(String(item.sales || ''));
-    const hasShift = Boolean(item.start_time || item.end_time);
+    const hasShift = Boolean(item.start_time || item.end_time || itemEndDate !== itemStartDate);
     setShowShiftTime(hasShift);
     setStartTime(item.start_time || '09:00');
     setEndTime(item.end_time || '21:00');
@@ -129,8 +135,11 @@ export function SalesPanel({token, shop}: Props) {
     setMessage('');
 
     try {
+      const resolvedEndDate = showShiftTime ? endDate || saleDate : saleDate;
       const payload = {
         sale_date: saleDate,
+        start_date: saleDate,
+        end_date: resolvedEndDate,
         sales: amountNum,
         ...(showShiftTime ? {start_time: startTime, end_time: endTime} : {}),
       };
@@ -250,25 +259,39 @@ export function SalesPanel({token, shop}: Props) {
             autoFocus={!editingId}
           />
 
-          <DateTimeField label="Date" value={saleDate} mode="date" onChange={setSaleDate} placeholder="YYYY-MM-DD" />
+          <DateTimeField
+            label={showShiftTime ? 'Start Date' : 'Date'}
+            value={saleDate}
+            mode="date"
+            onChange={nextDate => {
+              setSaleDate(nextDate);
+              if (!showShiftTime || endDate < nextDate) {
+                setEndDate(nextDate);
+              }
+            }}
+            placeholder="YYYY-MM-DD"
+          />
 
           <Pressable
             onPress={() => setShowShiftTime(prev => !prev)}
             style={styles.toggleLink}>
             <Text style={styles.toggleLinkText}>
-              {showShiftTime ? '− Hide shift time' : '+ Add shift time (optional)'}
+              {showShiftTime ? '− Hide shift date & time' : '+ Multi-day / overnight shift time (optional)'}
             </Text>
           </Pressable>
 
           {showShiftTime ? (
-            <View style={styles.timeRow}>
-              <View style={styles.timeCell}>
-                <DateTimeField label="Start time" value={startTime} mode="time" onChange={setStartTime} />
+            <>
+              <DateTimeField label="End Date" value={endDate} mode="date" onChange={setEndDate} placeholder="YYYY-MM-DD" />
+              <View style={styles.timeRow}>
+                <View style={styles.timeCell}>
+                  <DateTimeField label="Start time" value={startTime} mode="time" onChange={setStartTime} />
+                </View>
+                <View style={styles.timeCell}>
+                  <DateTimeField label="End time" value={endTime} mode="time" onChange={setEndTime} />
+                </View>
               </View>
-              <View style={styles.timeCell}>
-                <DateTimeField label="End time" value={endTime} mode="time" onChange={setEndTime} />
-              </View>
-            </View>
+            </>
           ) : null}
 
           <Button title={editingId ? 'Update Sale' : 'Save Sale'} onPress={saveSale} loading={saving} />
@@ -327,7 +350,11 @@ export function SalesPanel({token, shop}: Props) {
                   <View style={styles.rowBetween}>
                     <View style={styles.cardMain}>
                       <Text style={styles.amount}>{money(item.sales)}</Text>
-                      <Text style={styles.dateText}>{item.sale_date}</Text>
+                      <Text style={styles.dateText}>
+                        {item.start_date && item.end_date && item.end_date !== item.start_date
+                          ? `${item.start_date} → ${item.end_date}`
+                          : item.sale_date}
+                      </Text>
                     </View>
                     <View style={styles.cardActions}>
                       <Pressable onPress={() => openEditForm(item)} style={styles.editBtn}>

@@ -28,6 +28,8 @@ export function createSaleApi(
   shopId: number,
   input: {
     sale_date: string;
+    start_date?: string;
+    end_date?: string;
     start_time?: string;
     end_time?: string;
     sales: number;
@@ -45,6 +47,8 @@ export function updateSaleApi(
   saleId: number,
   input: {
     sale_date?: string;
+    start_date?: string;
+    end_date?: string;
     start_time?: string;
     end_time?: string;
     sales?: number;

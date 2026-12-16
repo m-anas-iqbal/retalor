@@ -140,9 +140,98 @@ export type Sale = {
   shop_id: number;
   user_id?: number | null;
   sale_date: string;
+  start_date?: string | null;
+  end_date?: string | null;
   start_time?: string | null;
   end_time?: string | null;
   sales: string;
+  user?: Pick<User, 'id' | 'name' | 'email'> | null;
+};
+
+export type Supplier = {
+  id: number;
+  shop_id: number;
+  name: string;
+  company?: string | null;
+  phone?: string | null;
+  address?: string | null;
+  opening_balance: string;
+  current_balance: string;
+  status: string;
+};
+
+export type SupplierSummary = {
+  total_suppliers: number;
+  total_payable: number;
+};
+
+export type SupplierTransaction = {
+  id: number;
+  shop_id: number;
+  supplier_id: number;
+  purchase_id?: number | null;
+  user_id?: number | null;
+  type: 'purchase' | 'payment';
+  amount: string;
+  balance_after: string;
+  transaction_date: string;
+  note?: string | null;
+  user?: Pick<User, 'id' | 'name' | 'email'> | null;
+};
+
+export type Purchase = {
+  id: number;
+  shop_id: number;
+  supplier_id?: number | null;
+  user_id?: number | null;
+  start_date: string;
+  end_date: string;
+  start_time?: string | null;
+  end_time?: string | null;
+  amount: string;
+  paid_amount: string;
+  payment_status: 'cash' | 'credit' | 'partial';
+  description?: string | null;
+  slip_path?: string | null;
+  slip_url?: string | null;
+  supplier?: Pick<Supplier, 'id' | 'name' | 'company' | 'phone'> | null;
+  user?: Pick<User, 'id' | 'name' | 'email'> | null;
+};
+
+export type PurchaseSummary = {
+  today_total: number;
+  month_total: number;
+  filtered_total: number;
+  credit_due: number;
+  total_entries: number;
+};
+
+export type Customer = {
+  id: number;
+  shop_id: number;
+  name: string;
+  phone?: string | null;
+  address?: string | null;
+  opening_balance: string;
+  current_balance: string;
+  status: string;
+};
+
+export type CustomerSummary = {
+  total_customers: number;
+  total_receivable: number;
+};
+
+export type CustomerTransaction = {
+  id: number;
+  shop_id: number;
+  customer_id: number;
+  user_id?: number | null;
+  type: 'debit' | 'credit';
+  amount: string;
+  balance_after: string;
+  transaction_date: string;
+  note?: string | null;
   user?: Pick<User, 'id' | 'name' | 'email'> | null;
 };
 
@@ -247,6 +336,51 @@ export type ProductReportSummary = {
   total_purchase_value: number;
   total_sale_value: number;
   low_stock_products: number;
+};
+
+export type StockAuditFrequency = 'daily' | 'weekly' | 'monthly';
+
+export type StockAuditItem = {
+  id: number;
+  stock_audit_id: number;
+  product_id: number;
+  system_quantity: number;
+  counted_quantity: number;
+  variance_quantity: number;
+  unit_cost: string;
+  variance_value: string;
+  note?: string | null;
+  product?: Pick<Product, 'id' | 'name' | 'sku' | 'stock_quantity' | 'purchase_price'> | null;
+};
+
+export type StockAudit = {
+  id: number;
+  shop_id: number;
+  created_by_user_id?: number | null;
+  finalized_by_user_id?: number | null;
+  frequency: StockAuditFrequency;
+  audit_date: string;
+  category_id?: number | null;
+  status: 'draft' | 'completed';
+  total_items: number;
+  matched_items: number;
+  variance_items: number;
+  variance_value: string;
+  notes?: string | null;
+  completed_at?: string | null;
+  items?: StockAuditItem[];
+  created_by?: Pick<User, 'id' | 'name' | 'email'> | null;
+  finalized_by?: Pick<User, 'id' | 'name' | 'email'> | null;
+  category?: Pick<Category, 'id' | 'name'> | null;
+};
+
+export type StockAuditSummary = {
+  total_audits: number;
+  draft_count: number;
+  completed_count: number;
+  last_daily_at?: string | null;
+  last_weekly_at?: string | null;
+  last_monthly_at?: string | null;
 };
 
 export type Investor = {

@@ -1,0 +1,798 @@
+import React, {useCallback, useEffect, useState} from 'react';
+import {ActivityIndicator, Linking, Modal, Pressable, StyleSheet, Text, View} from 'react-native';
+import {
+  createCustomerApi,
+  createCustomerTransactionApi,
+  createSupplierApi,
+  createSupplierTransactionApi,
+  listCustomersApi,
+  listCustomerTransactionsApi,
+  listSuppliersApi,
+  listSupplierTransactionsApi,
+} from '../api/khata';
+import {colors} from '../theme/theme';
+import type {
+  Customer,
+  CustomerSummary,
+  CustomerTransaction,
+  Shop,
+  Supplier,
+  SupplierSummary,
+  SupplierTransaction,
+} from '../types/api';
+import {formatPKR, todayLocalDate} from '../utils/format';
+import {Button, Field, Message} from './FormControls';
+import {LoadingOverlay} from './Loader';
+
+type Props = {
+  token: string;
+  shop: Shop;
+};
+
+type KhataTab = 'customers' | 'suppliers';
+
+type TxModalState =
+  | {kind: 'customer'; party: Customer; type: 'debit' | 'credit'}
+  | {kind: 'supplier'; party: Supplier; type: 'purchase' | 'payment'}
+  | null;
+
+function formatWhatsAppPhone(raw: string): string {
+  const digits = raw.replace(/[^0-9]/g, '');
+  if (digits.startsWith('0') && digits.length === 11) {
+    return `92${digits.slice(1)}`;
+  }
+  return digits;
+}
+
+export function KhataPanel({token, shop}: Props) {
+  const [tab, setTab] = useState<KhataTab>('customers');
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [customerSummary, setCustomerSummary] = useState<CustomerSummary>({
+    total_customers: 0,
+    total_receivable: 0,
+  });
+  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [supplierSummary, setSupplierSummary] = useState<SupplierSummary>({
+    total_suppliers: 0,
+    total_payable: 0,
+  });
+
+  const [showAddParty, setShowAddParty] = useState(false);
+  const [partyName, setPartyName] = useState('');
+  const [partyCompany, setPartyCompany] = useState('');
+  const [partyPhone, setPartyPhone] = useState('');
+  const [partyAddress, setPartyAddress] = useState('');
+  const [partyOpening, setPartyOpening] = useState('');
+
+  const [txModal, setTxModal] = useState<TxModalState>(null);
+  const [txAmount, setTxAmount] = useState('');
+  const [txNote, setTxNote] = useState('');
+
+  const [expandedId, setExpandedId] = useState<number | null>(null);
+  const [customerLogs, setCustomerLogs] = useState<Record<number, CustomerTransaction[]>>({});
+  const [supplierLogs, setSupplierLogs] = useState<Record<number, SupplierTransaction[]>>({});
+  const [loadingHistoryId, setLoadingHistoryId] = useState<number | null>(null);
+
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setError('');
+
+    try {
+      const [custRes, suppRes] = await Promise.all([
+        listCustomersApi(token, shop.id),
+        listSuppliersApi(token, shop.id),
+      ]);
+      setCustomers(custRes.data?.customers || []);
+      setCustomerSummary(custRes.data?.summary || {total_customers: 0, total_receivable: 0});
+      setSuppliers(suppRes.data?.suppliers || []);
+      setSupplierSummary(suppRes.data?.summary || {total_suppliers: 0, total_payable: 0});
+    } catch (exception) {
+      setError(exception instanceof Error ? exception.message : 'Could not load khata.');
+    } finally {
+      setLoading(false);
+    }
+  }, [shop.id, token]);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  function resetPartyForm() {
+    setPartyName('');
+    setPartyCompany('');
+    setPartyPhone('');
+    setPartyAddress('');
+    setPartyOpening('');
+    setShowAddParty(false);
+  }
+
+  async function saveParty() {
+    if (!partyName.trim()) {
+      setError('Name is required.');
+      return;
+    }
+
+    const openingNum = partyOpening.trim() ? Number(partyOpening) : 0;
+    if (!Number.isFinite(openingNum) || openingNum < 0) {
+      setError('Enter a valid opening balance.');
+      return;
+    }
+
+    setSaving(true);
+    setError('');
+    setMessage('');
+
+    try {
+      if (tab === 'customers') {
+        await createCustomerApi(token, shop.id, {
+          name: partyName.trim(),
+          phone: partyPhone.trim() || undefined,
+          address: partyAddress.trim() || undefined,
+          opening_balance: openingNum > 0 ? openingNum : undefined,
+        });
+        setMessage('Customer added to Khata.');
+      } else {
+        await createSupplierApi(token, shop.id, {
+          name: partyName.trim(),
+          company: partyCompany.trim() || undefined,
+          phone: partyPhone.trim() || undefined,
+          address: partyAddress.trim() || undefined,
+          opening_balance: openingNum > 0 ? openingNum : undefined,
+        });
+        setMessage('Supplier added to Khata.');
+      }
+
+      resetPartyForm();
+      await refresh();
+    } catch (exception) {
+      setError(exception instanceof Error ? exception.message : 'Could not save entry.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function openTxModal(next: TxModalState) {
+    setTxAmount('');
+    setTxNote('');
+    setError('');
+    setTxModal(next);
+  }
+
+  async function saveTransaction() {
+    if (!txModal) {
+      return;
+    }
+
+    const amountNum = Number(txAmount);
+    if (!txAmount.trim() || !Number.isFinite(amountNum) || amountNum <= 0) {
+      setError('Enter a valid amount.');
+      return;
+    }
+
+    setSaving(true);
+    setError('');
+    setMessage('');
+
+    try {
+      const today = todayLocalDate();
+      if (txModal.kind === 'customer') {
+        await createCustomerTransactionApi(token, shop.id, txModal.party.id, {
+          type: txModal.type,
+          amount: amountNum,
+          transaction_date: today,
+          note: txNote.trim() || undefined,
+        });
+        setMessage(txModal.type === 'debit' ? 'Udhaar recorded.' : 'Wapsi recorded.');
+        if (expandedId === txModal.party.id) {
+          const hist = await listCustomerTransactionsApi(token, shop.id, txModal.party.id);
+          setCustomerLogs(prev => ({...prev, [txModal.party.id]: hist.data?.transactions || []}));
+        }
+      } else {
+        await createSupplierTransactionApi(token, shop.id, txModal.party.id, {
+          type: txModal.type,
+          amount: amountNum,
+          transaction_date: today,
+          note: txNote.trim() || undefined,
+        });
+        setMessage(txModal.type === 'purchase' ? 'Maal udhaar recorded.' : 'Supplier payment recorded.');
+        if (expandedId === txModal.party.id) {
+          const hist = await listSupplierTransactionsApi(token, shop.id, txModal.party.id);
+          setSupplierLogs(prev => ({...prev, [txModal.party.id]: hist.data?.transactions || []}));
+        }
+      }
+
+      setTxModal(null);
+      await refresh();
+    } catch (exception) {
+      setError(exception instanceof Error ? exception.message : 'Transaction failed.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function toggleHistory(kind: 'customer' | 'supplier', id: number) {
+    if (expandedId === id) {
+      setExpandedId(null);
+      return;
+    }
+
+    setExpandedId(id);
+    setLoadingHistoryId(id);
+    setError('');
+
+    try {
+      if (kind === 'customer') {
+        const res = await listCustomerTransactionsApi(token, shop.id, id);
+        setCustomerLogs(prev => ({...prev, [id]: res.data?.transactions || []}));
+      } else {
+        const res = await listSupplierTransactionsApi(token, shop.id, id);
+        setSupplierLogs(prev => ({...prev, [id]: res.data?.transactions || []}));
+      }
+    } catch (exception) {
+      setError(exception instanceof Error ? exception.message : 'Could not load history.');
+    } finally {
+      setLoadingHistoryId(curr => (curr === id ? null : curr));
+    }
+  }
+
+  function sendWhatsAppReminder(customer: Customer) {
+    if (!customer.phone) {
+      return;
+    }
+    const phone = formatWhatsAppPhone(customer.phone);
+    const balance = formatPKR(customer.current_balance);
+    const text = `Assalam-o-Alaikum ${customer.name}, ${shop.name} ki taraf se yaad dehani: aapka baqaya ${balance} hai. Shukriya!`;
+    const url = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+    Linking.openURL(url).catch(() => {
+      setError('Could not open WhatsApp on this device.');
+    });
+  }
+
+  return (
+    <View style={styles.container}>
+      {loading && customers.length === 0 && suppliers.length === 0 ? <LoadingOverlay text="Loading khata" /> : null}
+      {error ? <Message type="error" text={error} /> : null}
+      {message ? <Message type="success" text={message} /> : null}
+
+      <View style={styles.tabRow}>
+        <Pressable
+          onPress={() => {
+            setTab('customers');
+            setExpandedId(null);
+            setShowAddParty(false);
+          }}
+          style={[styles.tabBtn, tab === 'customers' && styles.tabBtnActive]}>
+          <Text style={[styles.tabText, tab === 'customers' && styles.tabTextActive]}>
+            Customers (Udhaar)
+          </Text>
+        </Pressable>
+        <Pressable
+          onPress={() => {
+            setTab('suppliers');
+            setExpandedId(null);
+            setShowAddParty(false);
+          }}
+          style={[styles.tabBtn, tab === 'suppliers' && styles.tabBtnActive]}>
+          <Text style={[styles.tabText, tab === 'suppliers' && styles.tabTextActive]}>
+            Suppliers (Baqaya)
+          </Text>
+        </Pressable>
+      </View>
+
+      <View style={styles.summaryRow}>
+        <View style={[styles.summaryCard, styles.summaryGreen]}>
+          <Text style={styles.summaryLabel}>Total Lena Hai</Text>
+          <Text style={styles.summaryValueGreen}>{formatPKR(customerSummary.total_receivable)}</Text>
+        </View>
+        <View style={[styles.summaryCard, styles.summaryRed]}>
+          <Text style={styles.summaryLabel}>Total Dena Hai</Text>
+          <Text style={styles.summaryValueRed}>{formatPKR(supplierSummary.total_payable)}</Text>
+        </View>
+      </View>
+
+      {showAddParty ? (
+        <View style={styles.panel}>
+          <View style={styles.rowBetween}>
+            <Text style={styles.panelTitle}>{tab === 'customers' ? 'Add Customer' : 'Add Supplier'}</Text>
+            <Pressable onPress={resetPartyForm} style={styles.cancelBtn}>
+              <Text style={styles.cancelText}>Cancel</Text>
+            </Pressable>
+          </View>
+          <Field
+            label={tab === 'customers' ? 'Customer Name' : 'Supplier Name'}
+            value={partyName}
+            onChangeText={setPartyName}
+            placeholder={tab === 'customers' ? 'e.g. Tariq Mehmood' : 'e.g. Hamza Traders'}
+          />
+          {tab === 'suppliers' ? (
+            <Field
+              label="Company (Optional)"
+              value={partyCompany}
+              onChangeText={setPartyCompany}
+              placeholder="e.g. Metro Wholesale"
+            />
+          ) : null}
+          <Field
+            label="Phone Number (Optional)"
+            value={partyPhone}
+            onChangeText={setPartyPhone}
+            placeholder="03001234567"
+            keyboardType="phone-pad"
+          />
+          <Field
+            label="Address (Optional)"
+            value={partyAddress}
+            onChangeText={setPartyAddress}
+            placeholder="e.g. Main Bazar"
+          />
+          <Field
+            label="Opening Balance (Rs, Optional)"
+            value={partyOpening}
+            onChangeText={setPartyOpening}
+            placeholder="0"
+            keyboardType="decimal-pad"
+          />
+          <Button
+            title={tab === 'customers' ? 'Save Customer' : 'Save Supplier'}
+            onPress={saveParty}
+            loading={saving}
+          />
+        </View>
+      ) : (
+        <Pressable onPress={() => setShowAddParty(true)} style={styles.addMainBtn}>
+          <Text style={styles.addMainText}>
+            {tab === 'customers' ? '+ Add Customer' : '+ Add Supplier'}
+          </Text>
+        </Pressable>
+      )}
+
+      <View style={styles.panel}>
+        <Text style={styles.panelTitle}>
+          {tab === 'customers'
+            ? `Customers (${customers.length})`
+            : `Suppliers (${suppliers.length})`}
+        </Text>
+
+        {tab === 'customers' ? (
+          customers.length === 0 ? (
+            <Text style={styles.emptyText}>No customers yet. Tap “+ Add Customer” to track Udhaar.</Text>
+          ) : (
+            customers.map(customer => {
+              const balance = Number(customer.current_balance || 0);
+              const expanded = expandedId === customer.id;
+              const logs = customerLogs[customer.id] || [];
+
+              return (
+                <View key={customer.id} style={styles.card}>
+                  <View style={styles.rowBetween}>
+                    <View style={styles.partyInfo}>
+                      <Text style={styles.partyName}>{customer.name}</Text>
+                      {customer.phone ? <Text style={styles.partyMeta}>{customer.phone}</Text> : null}
+                    </View>
+                    <View style={styles.balanceWrap}>
+                      <Text style={[styles.balanceAmount, balance > 0 ? styles.greenText : styles.mutedText]}>
+                        {formatPKR(balance)}
+                      </Text>
+                      <Text style={styles.balanceTag}>{balance > 0 ? 'Lena Hai' : 'Clear'}</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.actionRow}>
+                    <Pressable
+                      onPress={() => openTxModal({kind: 'customer', party: customer, type: 'debit'})}
+                      style={[styles.actionBtn, styles.redBtn]}>
+                      <Text style={styles.redBtnText}>+ Udhaar</Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => openTxModal({kind: 'customer', party: customer, type: 'credit'})}
+                      style={[styles.actionBtn, styles.greenBtn]}>
+                      <Text style={styles.greenBtnText}>+ Wapsi</Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => toggleHistory('customer', customer.id)}
+                      style={styles.actionBtn}>
+                      <Text style={styles.actionBtnText}>{expanded ? 'Hide' : 'History'}</Text>
+                    </Pressable>
+                  </View>
+
+                  {customer.phone && balance > 0 ? (
+                    <Pressable
+                      onPress={() => sendWhatsAppReminder(customer)}
+                      style={styles.whatsappBtn}>
+                      <Text style={styles.whatsappText}>Send WhatsApp Reminder</Text>
+                    </Pressable>
+                  ) : null}
+
+                  {expanded ? (
+                    <View style={styles.historyWrap}>
+                      {loadingHistoryId === customer.id ? (
+                        <ActivityIndicator size="small" color={colors.primary} />
+                      ) : logs.length === 0 ? (
+                        <Text style={styles.emptyText}>No transactions yet.</Text>
+                      ) : (
+                        logs.map(tx => (
+                          <View key={tx.id} style={styles.txRow}>
+                            <View style={styles.partyInfo}>
+                              <Text style={styles.txTitle}>
+                                {tx.type === 'debit' ? 'Udhaar Diya' : 'Wapsi Mili'} · {tx.transaction_date}
+                              </Text>
+                              {tx.note ? <Text style={styles.txMeta}>{tx.note}</Text> : null}
+                            </View>
+                            <Text style={[styles.txAmount, tx.type === 'debit' ? styles.redText : styles.greenText]}>
+                              {tx.type === 'debit' ? '+' : '-'}
+                              {formatPKR(tx.amount)}
+                            </Text>
+                          </View>
+                        ))
+                      )}
+                    </View>
+                  ) : null}
+                </View>
+              );
+            })
+          )
+        ) : suppliers.length === 0 ? (
+          <Text style={styles.emptyText}>No suppliers yet. Tap “+ Add Supplier” to track Baqaya.</Text>
+        ) : (
+          suppliers.map(supplier => {
+            const balance = Number(supplier.current_balance || 0);
+            const expanded = expandedId === supplier.id;
+            const logs = supplierLogs[supplier.id] || [];
+
+            return (
+              <View key={supplier.id} style={styles.card}>
+                <View style={styles.rowBetween}>
+                  <View style={styles.partyInfo}>
+                    <Text style={styles.partyName}>{supplier.name}</Text>
+                    {supplier.company ? <Text style={styles.partyMeta}>{supplier.company}</Text> : null}
+                    {supplier.phone ? <Text style={styles.partyMeta}>{supplier.phone}</Text> : null}
+                  </View>
+                  <View style={styles.balanceWrap}>
+                    <Text style={[styles.balanceAmount, balance > 0 ? styles.redText : styles.mutedText]}>
+                      {formatPKR(balance)}
+                    </Text>
+                    <Text style={styles.balanceTag}>{balance > 0 ? 'Dena Hai' : 'Clear'}</Text>
+                  </View>
+                </View>
+
+                <View style={styles.actionRow}>
+                  <Pressable
+                    onPress={() => openTxModal({kind: 'supplier', party: supplier, type: 'purchase'})}
+                    style={[styles.actionBtn, styles.redBtn]}>
+                    <Text style={styles.redBtnText}>+ Maal</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => openTxModal({kind: 'supplier', party: supplier, type: 'payment'})}
+                    style={[styles.actionBtn, styles.greenBtn]}>
+                    <Text style={styles.greenBtnText}>+ Payment</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => toggleHistory('supplier', supplier.id)}
+                    style={styles.actionBtn}>
+                    <Text style={styles.actionBtnText}>{expanded ? 'Hide' : 'History'}</Text>
+                  </Pressable>
+                </View>
+
+                {expanded ? (
+                  <View style={styles.historyWrap}>
+                    {loadingHistoryId === supplier.id ? (
+                      <ActivityIndicator size="small" color={colors.primary} />
+                    ) : logs.length === 0 ? (
+                      <Text style={styles.emptyText}>No transactions yet.</Text>
+                    ) : (
+                      logs.map(tx => (
+                        <View key={tx.id} style={styles.txRow}>
+                          <View style={styles.partyInfo}>
+                            <Text style={styles.txTitle}>
+                              {tx.type === 'purchase' ? 'Maal Liya' : 'Payment Di'} · {tx.transaction_date}
+                            </Text>
+                            {tx.note ? <Text style={styles.txMeta}>{tx.note}</Text> : null}
+                          </View>
+                          <Text style={[styles.txAmount, tx.type === 'purchase' ? styles.redText : styles.greenText]}>
+                            {tx.type === 'purchase' ? '+' : '-'}
+                            {formatPKR(tx.amount)}
+                          </Text>
+                        </View>
+                      ))
+                    )}
+                  </View>
+                ) : null}
+              </View>
+            );
+          })
+        )}
+      </View>
+
+      <Modal visible={txModal !== null} transparent animationType="fade" onRequestClose={() => setTxModal(null)}>
+        <Pressable style={styles.modalBackdrop} onPress={() => setTxModal(null)}>
+          <Pressable style={styles.modalSheet} onPress={() => undefined}>
+            <View style={styles.rowBetween}>
+              <Text style={styles.panelTitle}>
+                {txModal?.kind === 'customer'
+                  ? txModal.type === 'debit'
+                    ? `Add Udhaar — ${txModal.party.name}`
+                    : `Record Wapsi — ${txModal.party.name}`
+                  : txModal?.type === 'purchase'
+                  ? `Add Maal — ${txModal?.party.name}`
+                  : `Record Payment — ${txModal?.party.name}`}
+              </Text>
+              <Pressable onPress={() => setTxModal(null)} style={styles.cancelBtn}>
+                <Text style={styles.cancelText}>Close</Text>
+              </Pressable>
+            </View>
+            <Field
+              label="Amount (Rs)"
+              value={txAmount}
+              onChangeText={setTxAmount}
+              placeholder="e.g. 2000"
+              keyboardType="decimal-pad"
+            />
+            <Field
+              label="Note (Optional)"
+              value={txNote}
+              onChangeText={setTxNote}
+              placeholder="e.g. Cash received"
+            />
+            <Button title="Save Entry" onPress={saveTransaction} loading={saving} />
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    gap: 12,
+    minHeight: 200,
+    position: 'relative',
+  },
+  tabRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  tabBtn: {
+    flex: 1,
+    borderRadius: 12,
+    paddingVertical: 11,
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  tabBtnActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  tabText: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  tabTextActive: {
+    color: '#FFFFFF',
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  summaryCard: {
+    flex: 1,
+    borderRadius: 14,
+    padding: 12,
+    borderWidth: 1,
+  },
+  summaryGreen: {
+    backgroundColor: '#ECFDF5',
+    borderColor: '#A7F3D0',
+  },
+  summaryRed: {
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FECACA',
+  },
+  summaryLabel: {
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  summaryValueGreen: {
+    color: '#047857',
+    fontSize: 18,
+    fontWeight: '900',
+    marginTop: 4,
+  },
+  summaryValueRed: {
+    color: '#B91C1C',
+    fontSize: 18,
+    fontWeight: '900',
+    marginTop: 4,
+  },
+  addMainBtn: {
+    minHeight: 48,
+    borderRadius: 14,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addMainText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '900',
+  },
+  panel: {
+    borderRadius: 16,
+    padding: 14,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  panelTitle: {
+    color: colors.text,
+    fontSize: 16,
+    fontWeight: '900',
+    marginBottom: 8,
+    flexShrink: 1,
+  },
+  cancelBtn: {
+    borderRadius: 10,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    backgroundColor: '#F1F5F9',
+  },
+  cancelText: {
+    color: colors.text,
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  emptyText: {
+    color: colors.muted,
+    lineHeight: 20,
+  },
+  card: {
+    borderRadius: 14,
+    padding: 12,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginBottom: 10,
+    gap: 8,
+  },
+  rowBetween: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  partyInfo: {
+    flex: 1,
+  },
+  partyName: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '900',
+  },
+  partyMeta: {
+    color: colors.muted,
+    fontSize: 12,
+    marginTop: 2,
+  },
+  balanceWrap: {
+    alignItems: 'flex-end',
+  },
+  balanceAmount: {
+    fontSize: 16,
+    fontWeight: '900',
+  },
+  balanceTag: {
+    color: colors.muted,
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  greenText: {
+    color: '#047857',
+  },
+  redText: {
+    color: '#B91C1C',
+  },
+  mutedText: {
+    color: colors.muted,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  actionBtn: {
+    flex: 1,
+    borderRadius: 10,
+    paddingVertical: 8,
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  greenBtn: {
+    backgroundColor: '#ECFDF5',
+    borderColor: '#A7F3D0',
+  },
+  redBtn: {
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FECACA',
+  },
+  actionBtnText: {
+    color: colors.text,
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  greenBtnText: {
+    color: '#047857',
+    fontSize: 12,
+    fontWeight: '900',
+  },
+  redBtnText: {
+    color: '#B91C1C',
+    fontSize: 12,
+    fontWeight: '900',
+  },
+  whatsappBtn: {
+    borderRadius: 10,
+    paddingVertical: 9,
+    alignItems: 'center',
+    backgroundColor: '#16A34A',
+  },
+  whatsappText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '900',
+  },
+  historyWrap: {
+    marginTop: 4,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    gap: 6,
+  },
+  txRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    borderRadius: 10,
+    padding: 9,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  txTitle: {
+    color: colors.text,
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  txMeta: {
+    color: colors.muted,
+    fontSize: 11,
+    marginTop: 2,
+  },
+  txAmount: {
+    fontSize: 13,
+    fontWeight: '900',
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.48)',
+    justifyContent: 'flex-end',
+    padding: 12,
+  },
+  modalSheet: {
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 16,
+    gap: 8,
+  },
+});

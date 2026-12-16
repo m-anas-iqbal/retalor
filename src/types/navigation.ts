@@ -12,8 +12,11 @@ export type AppPage =
   | 'employees'
   | 'expenses'
   | 'sales'
+  | 'purchases'
+  | 'khata'
   | 'products'
   | 'stockReport'
+  | 'stockAudits'
   | 'categories'
   | 'stockHistory';
 

@@ -15,11 +15,14 @@ import {EmployeesPage} from './modules/EmployeesPage';
 import {ExpensesPage} from './modules/ExpensesPage';
 import {InvestorReportsPage} from './modules/InvestorReportsPage';
 import {InvestorsPage} from './modules/InvestorsPage';
+import {KhataPage} from './modules/KhataPage';
 import {ProductStockHistoryPage} from './modules/ProductStockHistoryPage';
 import {ProductsPage} from './modules/ProductsPage';
 import {ProfilePage} from './modules/ProfilePage';
+import {PurchasesPage} from './modules/PurchasesPage';
 import {SalesPage} from './modules/SalesPage';
 import {ShopPage} from './modules/ShopPage';
+import {StockAuditPage} from './modules/StockAuditPage';
 import {StockReportPage} from './modules/StockReportPage';
 import {SubscriptionPage} from './modules/SubscriptionPage';
 
@@ -39,10 +42,13 @@ type QuickTab = {
 const allMenuItems: MenuItem[] = [
   {key: 'dashboard', label: 'Home', hint: 'Aaj ka Hisaab & overview', icon: 'view-dashboard-outline', section: 'daily'},
   {key: 'sales', label: 'Sales', hint: 'Daily cash & sales entries', icon: 'chart-bar', section: 'daily'},
+  {key: 'purchases', label: 'Purchases', hint: 'Supplier bills & slip uploads', icon: 'cart-outline', section: 'daily'},
+  {key: 'khata', label: 'Khata', hint: 'Customer udhaar & supplier baqaya', icon: 'book-open-outline', section: 'daily'},
   {key: 'expenses', label: 'Expenses', hint: 'Daily shop expenses', icon: 'receipt-text-outline', section: 'daily'},
   {key: 'products', label: 'Products & Stock', hint: 'Items & quick stock +/-', icon: 'cube-outline', section: 'daily'},
   {key: 'categories', label: 'Categories', hint: 'Organize product groups', icon: 'tag-outline', section: 'daily'},
   {key: 'stockReport', label: 'Stock Report', hint: 'Total stock value & alerts', icon: 'chart-box-outline', section: 'daily'},
+  {key: 'stockAudits', label: 'Stock Audits', hint: 'Daily, weekly & monthly counts', icon: 'clipboard-check-outline', section: 'daily'},
   {key: 'stockHistory', label: 'Stock History', hint: 'Stock add & remove log', icon: 'history', section: 'daily'},
   {key: 'employees', label: 'Staff / Employees', hint: 'Manage team access', icon: 'account-group-outline', section: 'team'},
   {key: 'investors', label: 'Investors', hint: 'Manage partner shares', icon: 'handshake-outline', section: 'team'},
@@ -277,12 +283,24 @@ export function HomeScreen({token, user, shop, onLogout}: Props) {
       return <SalesPage token={token} shop={activeShop} />;
     }
 
+    if (activePage === 'purchases') {
+      return <PurchasesPage token={token} shop={activeShop} />;
+    }
+
+    if (activePage === 'khata') {
+      return <KhataPage token={token} shop={activeShop} />;
+    }
+
     if (activePage === 'products') {
       return <ProductsPage token={token} shop={activeShop} />;
     }
 
     if (activePage === 'stockReport') {
       return <StockReportPage token={token} shop={activeShop} />;
+    }
+
+    if (activePage === 'stockAudits') {
+      return <StockAuditPage token={token} shop={activeShop} role={String(currentRole)} />;
     }
 
     if (activePage === 'categories') {
