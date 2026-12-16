@@ -115,21 +115,21 @@ export function DateTimeField({label, value, mode, onChange, placeholder}: Props
 
 const styles = StyleSheet.create({
   wrap: {
-    gap: 7,
-    marginBottom: 14,
+    gap: 5,
+    marginBottom: 10,
   },
   label: {
     color: colors.text,
-    fontSize: 14,
-    fontWeight: '800',
+    fontSize: 12,
+    fontWeight: '700',
   },
   control: {
-    minHeight: 50,
+    minHeight: 42,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     backgroundColor: '#FFFFFF',
     justifyContent: 'center',
   },

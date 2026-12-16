@@ -232,30 +232,30 @@ export function DashboardPage({token, user, shop, role, onNavigate}: Props) {
 
 const styles = StyleSheet.create({
   content: {
-    gap: 12,
-    paddingBottom: 28,
+    gap: 10,
+    paddingBottom: 20,
   },
   greetingRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: 8,
     flexWrap: 'wrap',
   },
   greetingText: {
     flex: 1,
-    minWidth: 160,
+    minWidth: 150,
   },
   greetingTitle: {
     color: colors.text,
-    fontSize: 22,
+    fontSize: 18,
     fontWeight: '900',
   },
   greetingCopy: {
     color: colors.muted,
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '700',
-    marginTop: 2,
+    marginTop: 1,
   },
   subPill: {
     borderRadius: 999,
@@ -289,12 +289,12 @@ const styles = StyleSheet.create({
     color: '#B91C1C',
   },
   hisaabCard: {
-    borderRadius: 18,
-    padding: 16,
+    borderRadius: 12,
+    padding: 12,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
-    gap: 10,
+    gap: 8,
   },
   hisaabTop: {
     flexDirection: 'row',
@@ -303,12 +303,12 @@ const styles = StyleSheet.create({
   },
   hisaabLabel: {
     color: colors.muted,
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '800',
   },
   hisaabNet: {
     color: colors.primary,
-    fontSize: 30,
+    fontSize: 22,
     fontWeight: '900',
   },
   hisaabNetDanger: {
@@ -316,13 +316,13 @@ const styles = StyleSheet.create({
   },
   splitRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 8,
     marginTop: 2,
   },
   splitBox: {
     flex: 1,
-    borderRadius: 14,
-    padding: 12,
+    borderRadius: 10,
+    padding: 10,
     borderWidth: 1,
   },
   salesBox: {
@@ -335,31 +335,31 @@ const styles = StyleSheet.create({
   },
   splitLabel: {
     color: colors.muted,
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '800',
   },
   salesValue: {
     color: '#047857',
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '900',
-    marginTop: 4,
+    marginTop: 2,
   },
   expenseValue: {
     color: '#B91C1C',
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '900',
-    marginTop: 4,
+    marginTop: 2,
   },
   quickActions: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 8,
   },
   actionBtn: {
     flex: 1,
-    minHeight: 68,
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    minHeight: 52,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     justifyContent: 'center',
     borderWidth: 1,
   },
@@ -373,56 +373,56 @@ const styles = StyleSheet.create({
   },
   actionSaleText: {
     color: '#FFFFFF',
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: '900',
   },
   actionSaleHint: {
     color: '#D1FAE5',
     fontSize: 11,
     fontWeight: '700',
-    marginTop: 2,
+    marginTop: 1,
   },
   actionExpenseText: {
     color: '#B91C1C',
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: '900',
   },
   actionExpenseHint: {
     color: '#991B1B',
     fontSize: 11,
     fontWeight: '700',
-    marginTop: 2,
+    marginTop: 1,
   },
   pressed: {
     opacity: 0.86,
     transform: [{scale: 0.99}],
   },
   sectionCard: {
-    borderRadius: 18,
-    padding: 14,
+    borderRadius: 12,
+    padding: 12,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
-    gap: 10,
+    gap: 8,
   },
   sectionTitle: {
     color: colors.text,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '900',
   },
   statsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 10,
+    gap: 8,
   },
   statTile: {
     width: '48%',
-    borderRadius: 14,
-    padding: 12,
+    borderRadius: 10,
+    padding: 10,
     backgroundColor: '#F8FAFC',
     borderWidth: 1,
     borderColor: colors.border,
-    gap: 3,
+    gap: 2,
   },
   lowStockTile: {
     backgroundColor: '#FFFBEB',
@@ -430,7 +430,7 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     color: colors.muted,
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '800',
   },
   lowStockLabel: {
@@ -438,7 +438,7 @@ const styles = StyleSheet.create({
   },
   statValue: {
     color: colors.text,
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '900',
   },
   lowStockValue: {

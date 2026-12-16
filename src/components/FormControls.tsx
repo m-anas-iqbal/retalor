@@ -61,34 +61,35 @@ export function Message({type, text}: {type: 'error' | 'success'; text: string})
 
 const styles = StyleSheet.create({
   field: {
-    gap: 7,
-    marginBottom: 14,
+    gap: 5,
+    marginBottom: 10,
   },
   label: {
     color: colors.text,
-    fontSize: 14,
-    fontWeight: '800',
+    fontSize: 12,
+    fontWeight: '700',
   },
   input: {
-    minHeight: 50,
+    minHeight: 42,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 14,
-    paddingHorizontal: 14,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    fontSize: 14,
     color: colors.text,
     backgroundColor: '#FFFFFF',
   },
   button: {
-    minHeight: 52,
-    borderRadius: 14,
+    minHeight: 42,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.primary,
-    marginTop: 4,
+    marginTop: 2,
     shadowColor: colors.primaryDark,
-    shadowOpacity: 0.18,
-    shadowRadius: 14,
-    elevation: 3,
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 1,
   },
   pressed: {
     opacity: 0.86,
@@ -106,16 +107,16 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '900',
+    fontSize: 14,
+    fontWeight: '800',
   },
   secondaryText: {
     color: colors.primary,
   },
   message: {
-    borderRadius: 14,
-    padding: 13,
-    marginBottom: 14,
+    borderRadius: 10,
+    padding: 10,
+    marginBottom: 10,
     borderWidth: 1,
   },
   error: {
@@ -127,8 +128,9 @@ const styles = StyleSheet.create({
     borderColor: '#A7F3D0',
   },
   messageText: {
-    fontWeight: '800',
-    lineHeight: 19,
+    fontSize: 13,
+    fontWeight: '700',
+    lineHeight: 18,
   },
   errorText: {
     color: colors.danger,

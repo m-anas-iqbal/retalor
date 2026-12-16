@@ -11,15 +11,24 @@ export function ForgotPasswordScreen({navigate}: AuthScreenProps) {
   const [error, setError] = useState('');
 
   async function submit() {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail) {
+      setError('Please enter your email address.');
+      return;
+    }
+
     setLoading(true);
     setError('');
 
     try {
-      const response = await forgotPasswordApi(email);
+      const response = await forgotPasswordApi(cleanEmail);
+      const devOtp = response.data?.otp ?? '';
       navigate('resetPassword', {
-        email,
-        otp: response.data?.otp ?? '',
-        message: response.data?.otp ? `Testing OTP: ${response.data.otp}` : response.message,
+        email: cleanEmail,
+        otp: devOtp,
+        message: devOtp
+          ? `OTP sent to your email. (Dev OTP: ${devOtp})`
+          : response.message || 'OTP sent to your email. Please check your inbox.',
       });
     } catch (exception) {
       setError(exception instanceof Error ? exception.message : 'Could not send OTP.');
@@ -29,9 +38,15 @@ export function ForgotPasswordScreen({navigate}: AuthScreenProps) {
   }
 
   return (
-    <AuthLayout title="Forgot password" copy="Enter your email to generate a secure 6-digit OTP.">
+    <AuthLayout title="Forgot password" copy="Enter your email to receive a 6-digit OTP code.">
       {error ? <Message type="error" text={error} /> : null}
-      <Field label="Email" value={email} onChangeText={setEmail} placeholder="owner@example.com" keyboardType="email-address" />
+      <Field
+        label="Email"
+        value={email}
+        onChangeText={setEmail}
+        placeholder="owner@example.com"
+        keyboardType="email-address"
+      />
       <Button title="Send OTP" onPress={submit} loading={loading} />
       <AuthLinks navigate={navigate} />
     </AuthLayout>

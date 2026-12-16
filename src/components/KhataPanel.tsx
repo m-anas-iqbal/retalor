@@ -298,7 +298,10 @@ export function KhataPanel({token, shop}: Props) {
       {showAddParty ? (
         <View style={styles.panel}>
           <View style={styles.rowBetween}>
-            <Text style={styles.panelTitle}>{tab === 'customers' ? 'Add Customer' : 'Add Supplier'}</Text>
+            <View style={styles.formTitleWrap}>
+              <Text style={styles.panelTitle}>{tab === 'customers' ? 'Add Customer' : 'Add Supplier'}</Text>
+              <Text style={styles.shopBadge}>For: {shop.name}</Text>
+            </View>
             <Pressable onPress={resetPartyForm} style={styles.cancelBtn}>
               <Text style={styles.cancelText}>Cancel</Text>
             </Pressable>
@@ -613,29 +616,38 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   addMainBtn: {
-    minHeight: 48,
-    borderRadius: 14,
+    minHeight: 42,
+    borderRadius: 10,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   addMainText: {
     color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '900',
+    fontSize: 14,
+    fontWeight: '800',
   },
   panel: {
-    borderRadius: 16,
-    padding: 14,
+    borderRadius: 12,
+    padding: 12,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
   },
+  formTitleWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  shopBadge: {
+    color: colors.primaryDark,
+    fontSize: 11,
+    fontWeight: '800',
+  },
   panelTitle: {
     color: colors.text,
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '900',
-    marginBottom: 8,
+    marginBottom: 4,
     flexShrink: 1,
   },
   cancelBtn: {

@@ -7,16 +7,18 @@ import type {AuthScreenProps} from '../../types/navigation';
 import {AuthLayout} from './AuthLayout';
 import {AuthLinks} from './AuthLinks';
 
-export function LoginScreen({navigate, onAuthenticated}: AuthScreenProps) {
-  const [email, setEmail] = useState('');
+export function LoginScreen({navigate, initialParams, onAuthenticated}: AuthScreenProps) {
+  const [email, setEmail] = useState(initialParams?.email ?? '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState(initialParams?.message ?? '');
 
   async function submit() {
     setLoading(true);
     setError('');
+    setSuccess('');
 
     try {
       const response = await loginApi(email.trim().toLowerCase(), password);
@@ -30,8 +32,15 @@ export function LoginScreen({navigate, onAuthenticated}: AuthScreenProps) {
 
   return (
     <AuthLayout title="Welcome back" copy="Sign in to open your shop hisaab, sales, and stock.">
+      {success ? <Message type="success" text={success} /> : null}
       {error ? <Message type="error" text={error} /> : null}
-      <Field label="Email" value={email} onChangeText={setEmail} placeholder="owner@example.com" keyboardType="email-address" />
+      <Field
+        label="Email"
+        value={email}
+        onChangeText={setEmail}
+        placeholder="owner@example.com"
+        keyboardType="email-address"
+      />
       <View style={styles.passwordWrap}>
         <Field
           label="Password"
@@ -56,6 +65,7 @@ export function LoginScreen({navigate, onAuthenticated}: AuthScreenProps) {
             setEmail('demo-owner@retalors.test');
             setPassword('password');
             setError('');
+            setSuccess('');
           }}
         />
       ) : null}
@@ -70,14 +80,14 @@ const styles = StyleSheet.create({
   },
   toggleBtn: {
     position: 'absolute',
-    right: 12,
-    top: 38,
+    right: 10,
+    top: 28,
     paddingHorizontal: 8,
     paddingVertical: 6,
   },
   toggleText: {
     color: colors.primary,
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '800',
   },
 });

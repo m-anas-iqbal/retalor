@@ -244,7 +244,10 @@ export function SalesPanel({token, shop}: Props) {
       {view === 'form' ? (
         <View style={styles.panel}>
           <View style={styles.panelHeaderRow}>
-            <Text style={styles.panelTitle}>{editingId ? 'Edit Sale' : 'Add Sale'}</Text>
+            <View style={styles.formTitleWrap}>
+              <Text style={styles.panelTitle}>{editingId ? 'Edit Sale' : 'Add Sale'}</Text>
+              <Text style={styles.shopBadge}>For: {shop.name}</Text>
+            </View>
             <Pressable onPress={backToList} style={styles.linkButton}>
               <Text style={styles.linkText}>Cancel</Text>
             </Pressable>
@@ -410,21 +413,21 @@ const styles = StyleSheet.create({
   },
   addMainBtn: {
     flex: 1,
-    minHeight: 50,
-    borderRadius: 14,
+    minHeight: 42,
+    borderRadius: 10,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   addMainText: {
     color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '900',
+    fontSize: 14,
+    fontWeight: '800',
   },
   filterToggleBtn: {
-    minHeight: 50,
-    paddingHorizontal: 16,
-    borderRadius: 14,
+    minHeight: 42,
+    paddingHorizontal: 12,
+    borderRadius: 10,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: colors.border,
@@ -475,8 +478,8 @@ const styles = StyleSheet.create({
     color: '#047857',
   },
   panel: {
-    borderRadius: 16,
-    padding: 14,
+    borderRadius: 12,
+    padding: 12,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
@@ -485,14 +488,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
-    marginBottom: 10,
+    gap: 8,
+    marginBottom: 8,
+  },
+  formTitleWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  shopBadge: {
+    color: colors.primaryDark,
+    fontSize: 11,
+    fontWeight: '800',
   },
   panelTitle: {
     color: colors.text,
-    fontSize: 17,
+    fontSize: 15,
     fontWeight: '900',
-    marginBottom: 8,
+    marginBottom: 4,
   },
   sectionTitle: {
     color: colors.text,

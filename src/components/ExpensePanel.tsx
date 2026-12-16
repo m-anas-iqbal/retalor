@@ -236,7 +236,10 @@ export function ExpensePanel({token, shop}: Props) {
       ) : view === 'form' ? (
         <View style={styles.panel}>
           <View style={styles.panelHeaderRow}>
-            <Text style={styles.panelTitle}>{editingId ? 'Edit Expense' : 'Add Expense'}</Text>
+            <View style={styles.formTitleWrap}>
+              <Text style={styles.panelTitle}>{editingId ? 'Edit Expense' : 'Add Expense'}</Text>
+              <Text style={styles.shopBadge}>For: {shop.name}</Text>
+            </View>
             <Pressable onPress={() => setView('list')} style={styles.linkButton}>
               <Text style={styles.linkText}>Cancel</Text>
             </Pressable>
@@ -360,21 +363,21 @@ const styles = StyleSheet.create({
   },
   addExpenseBtn: {
     flex: 1,
-    minHeight: 50,
-    borderRadius: 14,
+    minHeight: 42,
+    borderRadius: 10,
     backgroundColor: '#B91C1C',
     alignItems: 'center',
     justifyContent: 'center',
   },
   addExpenseText: {
     color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '900',
+    fontSize: 14,
+    fontWeight: '800',
   },
   newTypeBtn: {
-    minHeight: 50,
-    paddingHorizontal: 14,
-    borderRadius: 14,
+    minHeight: 42,
+    paddingHorizontal: 12,
+    borderRadius: 10,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: colors.border,
@@ -418,8 +421,8 @@ const styles = StyleSheet.create({
     color: '#B91C1C',
   },
   panel: {
-    borderRadius: 16,
-    padding: 14,
+    borderRadius: 12,
+    padding: 12,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
@@ -428,14 +431,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
-    marginBottom: 10,
+    gap: 8,
+    marginBottom: 8,
+  },
+  formTitleWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  shopBadge: {
+    color: colors.primaryDark,
+    fontSize: 11,
+    fontWeight: '800',
   },
   panelTitle: {
     color: colors.text,
-    fontSize: 17,
+    fontSize: 15,
     fontWeight: '900',
-    marginBottom: 8,
+    marginBottom: 4,
   },
   linkButton: {
     borderRadius: 10,

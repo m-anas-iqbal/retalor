@@ -199,7 +199,10 @@ export function PurchasePanel({token, shop}: Props) {
       {view === 'form' ? (
         <View style={styles.panel}>
           <View style={styles.headerRow}>
-            <Text style={styles.panelTitle}>Add Purchase</Text>
+            <View style={styles.formTitleWrap}>
+              <Text style={styles.panelTitle}>Add Purchase</Text>
+              <Text style={styles.shopBadge}>For: {shop.name}</Text>
+            </View>
             <Pressable onPress={() => setView('list')} style={styles.cancelBtn}>
               <Text style={styles.cancelText}>Cancel</Text>
             </Pressable>
@@ -411,16 +414,16 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   addMainBtn: {
-    minHeight: 50,
-    borderRadius: 14,
+    minHeight: 42,
+    borderRadius: 10,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   addMainText: {
     color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '900',
+    fontSize: 14,
+    fontWeight: '800',
   },
   summaryGrid: {
     flexDirection: 'row',
@@ -454,8 +457,8 @@ const styles = StyleSheet.create({
     color: '#B91C1C',
   },
   panel: {
-    borderRadius: 16,
-    padding: 14,
+    borderRadius: 12,
+    padding: 12,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
@@ -464,13 +467,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 10,
+    marginBottom: 8,
+  },
+  formTitleWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  shopBadge: {
+    color: colors.primaryDark,
+    fontSize: 11,
+    fontWeight: '800',
   },
   panelTitle: {
     color: colors.text,
-    fontSize: 17,
+    fontSize: 15,
     fontWeight: '900',
-    marginBottom: 8,
+    marginBottom: 4,
   },
   cancelBtn: {
     borderRadius: 10,

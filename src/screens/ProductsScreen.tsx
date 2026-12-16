@@ -373,7 +373,10 @@ export function ProductsScreen({token, shop, shops}: Props) {
       {view === 'form' ? (
         <View style={styles.panel}>
           <View style={styles.panelHeaderRow}>
-            <Text style={styles.panelTitle}>{editingProductId ? 'Edit Product' : 'Add Product'}</Text>
+            <View style={styles.formTitleWrap}>
+              <Text style={styles.panelTitle}>{editingProductId ? 'Edit Product' : 'Add Product'}</Text>
+              <Text style={styles.shopBadge}>For: {shop.name}</Text>
+            </View>
             <Pressable onPress={backToList} style={styles.linkButton}>
               <Text style={styles.linkText}>Cancel</Text>
             </Pressable>
@@ -728,27 +731,27 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
-    minHeight: 46,
-    borderRadius: 12,
+    minHeight: 40,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: '#FFFFFF',
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     color: colors.text,
-    fontSize: 14,
+    fontSize: 13,
   },
   addBtn: {
-    minHeight: 46,
-    paddingHorizontal: 16,
-    borderRadius: 12,
+    minHeight: 40,
+    paddingHorizontal: 14,
+    borderRadius: 10,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   addBtnText: {
     color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '900',
+    fontSize: 13,
+    fontWeight: '800',
   },
   chipsScroll: {
     gap: 8,
@@ -782,8 +785,8 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
   panel: {
-    borderRadius: 16,
-    padding: 14,
+    borderRadius: 12,
+    padding: 12,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
@@ -792,12 +795,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: 8,
     marginBottom: 8,
+  },
+  formTitleWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  shopBadge: {
+    color: colors.primaryDark,
+    fontSize: 11,
+    fontWeight: '800',
   },
   panelTitle: {
     color: colors.text,
-    fontSize: 17,
+    fontSize: 15,
     fontWeight: '900',
   },
   twoCol: {

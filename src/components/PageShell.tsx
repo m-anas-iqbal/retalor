@@ -14,12 +14,13 @@ import {colors} from '../theme/theme';
 type Props = {
   title: string;
   copy?: string;
+  shopName?: string;
   children: ReactNode;
   onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
   scrollEventThrottle?: number;
 };
 
-export function PageShell({title, copy, children, onScroll, scrollEventThrottle}: Props) {
+export function PageShell({title, copy, shopName, children, onScroll, scrollEventThrottle}: Props) {
   return (
     <KeyboardAvoidingView
       style={styles.flex}
@@ -31,7 +32,16 @@ export function PageShell({title, copy, children, onScroll, scrollEventThrottle}
         onScroll={onScroll}
         scrollEventThrottle={scrollEventThrottle}>
         <View style={styles.header}>
-          <Text style={styles.title}>{title}</Text>
+          <View style={styles.titleRow}>
+            <Text style={styles.title}>{title}</Text>
+            {shopName ? (
+              <View style={styles.shopPill}>
+                <Text style={styles.shopPillText} numberOfLines={1}>
+                  {shopName}
+                </Text>
+              </View>
+            ) : null}
+          </View>
           {copy ? <Text style={styles.copy}>{copy}</Text> : null}
         </View>
         {children}
@@ -45,23 +55,43 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    gap: 12,
-    paddingBottom: 28,
+    gap: 10,
+    paddingBottom: 20,
   },
   header: {
     paddingHorizontal: 2,
     paddingTop: 2,
-    paddingBottom: 2,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
   },
   title: {
     color: colors.text,
-    fontSize: 20,
+    fontSize: 17,
     fontWeight: '900',
+    flexShrink: 1,
+  },
+  shopPill: {
+    maxWidth: '48%',
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+  },
+  shopPillText: {
+    color: colors.primaryDark,
+    fontSize: 11,
+    fontWeight: '800',
   },
   copy: {
     color: colors.muted,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 12,
+    lineHeight: 17,
     marginTop: 2,
   },
 });

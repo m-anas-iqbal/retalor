@@ -64,7 +64,7 @@ const quickTabs: QuickTab[] = [
   {key: 'dashboard', label: 'Home', icon: 'view-dashboard-outline'},
   {key: 'sales', label: 'Sales', icon: 'chart-bar'},
   {key: 'products', label: 'Stock', icon: 'cube-outline'},
-  {key: 'expenses', label: 'Expenses', icon: 'receipt-text-outline'},
+  {key: 'khata', label: 'Khata', icon: 'book-open-outline'},
   {key: 'more', label: 'More', icon: 'menu'},
 ];
 
@@ -325,7 +325,7 @@ export function HomeScreen({token, user, shop, onLogout}: Props) {
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.topBar}>
-        <Pressable onPress={openShopSwitcher} style={styles.shopWrap} accessibilityLabel="Switch or add shop">
+        <Pressable onPress={openShopSwitcher} style={styles.shopPill} accessibilityLabel="Switch or add shop">
           <Text style={styles.shopName} numberOfLines={1}>
             {activeShop?.name || currentUser.name} ▾
           </Text>
@@ -339,6 +339,19 @@ export function HomeScreen({token, user, shop, onLogout}: Props) {
         </Pressable>
       </View>
 
+      {activeShop ? (
+        <Pressable onPress={openShopSwitcher} style={styles.activeShopBar} accessibilityLabel="Change active shop">
+          <View style={styles.activeShopLeft}>
+            <View style={styles.activeDot} />
+            <Text style={styles.activeShopLabel}>Active Shop:</Text>
+            <Text style={styles.activeShopValue} numberOfLines={1}>
+              {activeShop.name}
+            </Text>
+          </View>
+          <Text style={styles.activeShopAction}>Change ▾</Text>
+        </Pressable>
+      ) : null}
+
       <View style={styles.shell}>
         {error ? <Message type="error" text={error} /> : null}
         <View key={activeShop?.id ?? 'no-shop'} style={styles.pageWrap}>
@@ -350,7 +363,7 @@ export function HomeScreen({token, user, shop, onLogout}: Props) {
         {quickTabs.map(item => {
           const isMore = item.key === 'more';
           const active = isMore
-            ? menuVisible || !['dashboard', 'sales', 'products', 'expenses'].includes(activePage)
+            ? menuVisible || !['dashboard', 'sales', 'products', 'khata'].includes(activePage)
             : item.key === activePage;
           return (
             <Pressable
@@ -544,44 +557,50 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   topBar: {
-    minHeight: 56,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    minHeight: 48,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     backgroundColor: '#166A4F',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: 8,
   },
-  shopWrap: {
+  shopPill: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
     minWidth: 0,
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.22)',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
   },
   shopName: {
     color: '#FFFFFF',
-    fontSize: 18,
+    fontSize: 15,
     fontWeight: '900',
     flexShrink: 1,
   },
   rolePill: {
     borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
   },
   roleText: {
     color: '#E8FFF4',
-    fontSize: 10,
+    fontSize: 9,
     fontWeight: '900',
     textTransform: 'uppercase',
   },
   menuButton: {
-    minHeight: 36,
-    borderRadius: 10,
-    paddingHorizontal: 12,
+    minHeight: 34,
+    borderRadius: 9,
+    paddingHorizontal: 10,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(255, 255, 255, 0.16)',
@@ -591,13 +610,53 @@ const styles = StyleSheet.create({
   menuButtonText: {
     color: '#FFFFFF',
     fontSize: 12,
+    fontWeight: '800',
+  },
+  activeShopBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    backgroundColor: '#ECFDF5',
+    borderBottomWidth: 1,
+    borderBottomColor: '#A7F3D0',
+  },
+  activeShopLeft: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minWidth: 0,
+  },
+  activeDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: colors.primary,
+  },
+  activeShopLabel: {
+    color: colors.primaryDark,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  activeShopValue: {
+    color: colors.text,
+    fontSize: 12,
+    fontWeight: '900',
+    flexShrink: 1,
+  },
+  activeShopAction: {
+    color: colors.primary,
+    fontSize: 11,
     fontWeight: '900',
   },
   shell: {
     flex: 1,
-    paddingHorizontal: 14,
-    paddingTop: 12,
-    gap: 10,
+    paddingHorizontal: 12,
+    paddingTop: 10,
+    gap: 8,
   },
   pageWrap: {
     flex: 1,
@@ -605,9 +664,9 @@ const styles = StyleSheet.create({
   bottomBar: {
     flexDirection: 'row',
     gap: 4,
-    paddingHorizontal: 8,
-    paddingTop: 8,
-    paddingBottom: 10,
+    paddingHorizontal: 6,
+    paddingTop: 6,
+    paddingBottom: 8,
     backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
     borderTopColor: colors.border,
@@ -616,9 +675,9 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
-    borderRadius: 12,
-    paddingVertical: 6,
+    gap: 3,
+    borderRadius: 10,
+    paddingVertical: 5,
   },
   tabItemActive: {
     backgroundColor: '#F0FDF4',
