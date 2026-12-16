@@ -1,8 +1,8 @@
 import {apiRequest} from './client';
-import type {Investor} from '../types/api';
+import type {Investor, InvestorPortalDashboard, InvestorSummary} from '../types/api';
 
 export function listInvestorsApi(token: string, shopId: number) {
-  return apiRequest<{investors: Investor[]}>(`/shops/${shopId}/investors`, 'GET', {
+  return apiRequest<{investors: Investor[]; summary?: InvestorSummary}>(`/shops/${shopId}/investors`, 'GET', {
     token,
   });
 }
@@ -13,6 +13,7 @@ export function createInvestorApi(
   input: {
     name: string;
     email?: string;
+    password?: string;
     user_id?: number | null;
     payout_type: 'percentage' | 'fixed_amount';
     payout_value: string;
@@ -48,6 +49,12 @@ export function updateInvestorApi(
 
 export function deleteInvestorApi(token: string, shopId: number, investorId: number) {
   return apiRequest(`/shops/${shopId}/investors/${investorId}`, 'DELETE', {
+    token,
+  });
+}
+
+export function getInvestorPortalApi(token: string) {
+  return apiRequest<InvestorPortalDashboard>('/investor/dashboard', 'GET', {
     token,
   });
 }

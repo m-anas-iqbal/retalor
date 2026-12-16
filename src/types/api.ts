@@ -40,9 +40,25 @@ export type ProductImportResult = {
   }>;
 };
 
+export type ShopType = {
+  id: number;
+  name: string;
+  slug: string;
+  description?: string | null;
+  global_categories_count?: number;
+  global_products_count?: number;
+};
+
+export type CatalogSyncResult = {
+  categories_created: number;
+  products_created: number;
+  products_skipped: number;
+};
+
 export type Shop = {
   id: number;
   owner_user_id: number;
+  shop_type_id?: number | null;
   name: string;
   slug: string;
   email?: string | null;
@@ -53,11 +69,28 @@ export type Shop = {
   pivot?: ShopMembership;
 };
 
+export type ShopQuota = {
+  max_shops: number | null;
+  used_shops: number;
+  remaining_shops: number | null;
+};
+
+export type InvestorProfileSummary = {
+  id: number;
+  shop_id: number;
+  shop?: {
+    id: number;
+    name: string;
+    slug: string;
+  } | null;
+};
+
 export type User = {
   id: number;
   name: string;
   email: string;
   shops?: Shop[];
+  investor_profiles?: InvestorProfileSummary[];
 };
 
 export type Employee = {
@@ -133,6 +166,8 @@ export type Plan = {
   is_one_time?: boolean;
   max_shops: number;
   max_users: number;
+  max_investors?: number;
+  allow_investor_view?: boolean;
   is_active: boolean;
 };
 
@@ -246,6 +281,28 @@ export type InvestorDailyEarning = {
   notes?: string | null;
   investor?: Investor | null;
   generated_by?: Pick<User, 'id' | 'name' | 'email'> | null;
+};
+
+export type InvestorSummary = {
+  total_investors: number;
+  investor_limit: number | null;
+  investors_remaining: number | null;
+  allow_investor_view: boolean;
+};
+
+export type InvestorPortalInvestment = {
+  id: number;
+  shop_id: number;
+  shop_name: string;
+  payout_type: 'percentage' | 'fixed_amount';
+  payout_value: string;
+  total_payout: number;
+  reports_count: number;
+};
+
+export type InvestorPortalDashboard = {
+  investments: InvestorPortalInvestment[];
+  recent_reports: InvestorDailyEarning[];
 };
 
 export type InvestorReportSummary = {

@@ -35,6 +35,8 @@ export function registerShopApi(input: {
     password_confirmation: string;
   };
   plan_id: number;
+  shop_type_id?: number;
+  import_starter_catalog?: boolean;
   payment_method?: 'cash' | 'ibft';
   payment_reference?: string;
   payment_notes?: string;
@@ -53,6 +55,10 @@ export function registerShopApi(input: {
   form.append('owner[password]', input.owner.password);
   form.append('owner[password_confirmation]', input.owner.password_confirmation);
   form.append('plan_id', String(input.plan_id));
+  if (input.shop_type_id) form.append('shop_type_id', String(input.shop_type_id));
+  if (typeof input.import_starter_catalog === 'boolean') {
+    form.append('import_starter_catalog', input.import_starter_catalog ? '1' : '0');
+  }
   if (input.payment_method) form.append('payment_method', input.payment_method);
   if (input.payment_reference) form.append('payment_reference', input.payment_reference);
   if (input.payment_notes) form.append('payment_notes', input.payment_notes);

@@ -19,7 +19,7 @@ export function LoginScreen({navigate, onAuthenticated}: AuthScreenProps) {
     setError('');
 
     try {
-      const response = await loginApi(email.trim(), password);
+      const response = await loginApi(email.trim().toLowerCase(), password);
       onAuthenticated(response.data!.access_token, response.data!.user, response.data!.user.shops?.[0]);
     } catch (exception) {
       setError(exception instanceof Error ? exception.message : 'Login failed.');
@@ -48,6 +48,17 @@ export function LoginScreen({navigate, onAuthenticated}: AuthScreenProps) {
         </Pressable>
       </View>
       <Button title="Sign In" onPress={submit} loading={loading} />
+      {__DEV__ ? (
+        <Button
+          title="Fill Demo Owner (demo-owner@retalors.test)"
+          variant="secondary"
+          onPress={() => {
+            setEmail('demo-owner@retalors.test');
+            setPassword('password');
+            setError('');
+          }}
+        />
+      ) : null}
       <AuthLinks navigate={navigate} />
     </AuthLayout>
   );

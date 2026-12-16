@@ -1,12 +1,13 @@
-import React, {useEffect, useMemo, useState} from 'react';
-import {BackHandler, Pressable, SafeAreaView, StyleSheet, Text, View} from 'react-native';
+import React, {useCallback, useEffect, useMemo, useState} from 'react';
+import {BackHandler, Modal, Pressable, SafeAreaView, ScrollView, StyleSheet, Switch, Text, View} from 'react-native';
 import {logoutApi} from '../api/auth';
+import {createShopApi, listShopsApi, listShopTypesApi} from '../api/shop';
 import {AppMenu, type MenuItem} from '../components/AppMenu';
+import {Button, Field, Message} from '../components/FormControls';
 import {LoadingOverlay} from '../components/Loader';
-import {Message} from '../components/FormControls';
 import {ModuleBadge} from '../components/ModuleBadge';
 import {colors} from '../theme/theme';
-import type {Shop, User} from '../types/api';
+import type {Shop, ShopQuota, ShopType, User} from '../types/api';
 import type {AppPage} from '../types/navigation';
 import {CategoriesPage} from './modules/CategoriesPage';
 import {DashboardPage} from './modules/DashboardPage';
@@ -65,21 +66,127 @@ export function HomeScreen({token, user, shop, onLogout}: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [menuVisible, setMenuVisible] = useState(false);
+  const [shopModalVisible, setShopModalVisible] = useState(false);
   const [activePage, setActivePage] = useState<AppPage>('dashboard');
   const [currentUser, setCurrentUser] = useState(user);
   const [currentShop, setCurrentShop] = useState<Shop | undefined>(shop || user.shops?.[0]);
 
+  const [shopQuota, setShopQuota] = useState<ShopQuota | null>(null);
+  const [shopTypes, setShopTypes] = useState<ShopType[]>([]);
+  const [shopsLoading, setShopsLoading] = useState(false);
+  const [showAddShopForm, setShowAddShopForm] = useState(false);
+  const [newShopName, setNewShopName] = useState('');
+  const [newShopPhone, setNewShopPhone] = useState('');
+  const [newShopCity, setNewShopCity] = useState('');
+  const [newShopAddress, setNewShopAddress] = useState('');
+  const [newShopTypeId, setNewShopTypeId] = useState<number | null>(null);
+  const [newShopImportStarter, setNewShopImportStarter] = useState(true);
+  const [creatingShop, setCreatingShop] = useState(false);
+  const [shopModalError, setShopModalError] = useState('');
+
   const activeShop = currentUser.shops?.find(item => item.id === currentShop?.id) || currentShop;
   const currentRole = activeShop?.pivot?.role || (activeShop ? 'staff' : 'user');
   const isStaff = currentRole === 'staff';
+  const shopList = currentUser.shops || [];
+  const shopLimitReached = shopQuota !== null && shopQuota.remaining_shops === 0;
 
   const visibleMenuItems = useMemo(
     () => (isStaff ? allMenuItems.filter(item => !ownerOnlyPages.includes(item.key)) : allMenuItems),
     [isStaff],
   );
 
+  const loadShops = useCallback(async () => {
+    setShopsLoading(true);
+    setShopModalError('');
+
+    try {
+      const [shopsResult, typesResult] = await Promise.all([
+        listShopsApi(token),
+        listShopTypesApi().catch(() => null),
+      ]);
+      const nextShops = shopsResult.data?.shops || [];
+      setShopQuota(shopsResult.data?.shop_quota || null);
+      if (typesResult?.data?.shop_types) {
+        setShopTypes(typesResult.data.shop_types);
+      }
+      setCurrentUser(prev => ({
+        ...prev,
+        shops: nextShops,
+      }));
+      if (nextShops.length > 0) {
+        setCurrentShop(prev => nextShops.find(item => item.id === prev?.id) || nextShops[0]);
+      }
+    } catch (exception) {
+      setShopModalError(exception instanceof Error ? exception.message : 'Could not load shops.');
+    } finally {
+      setShopsLoading(false);
+    }
+  }, [token]);
+
+  function openShopSwitcher() {
+    setShowAddShopForm(false);
+    setShopModalError('');
+    setShopModalVisible(true);
+    loadShops();
+  }
+
+  function closeShopSwitcher() {
+    setShopModalVisible(false);
+    setShowAddShopForm(false);
+    setShopModalError('');
+  }
+
+  async function handleCreateShop() {
+    if (!newShopName.trim()) {
+      setShopModalError('Please enter a shop name.');
+      return;
+    }
+
+    setCreatingShop(true);
+    setShopModalError('');
+
+    try {
+      const response = await createShopApi(token, {
+        name: newShopName.trim(),
+        phone: newShopPhone.trim() || undefined,
+        city: newShopCity.trim() || undefined,
+        address: newShopAddress.trim() || undefined,
+        shop_type_id: newShopTypeId || undefined,
+        import_starter_catalog: newShopTypeId ? newShopImportStarter : undefined,
+      });
+
+      const createdShop = response.data!.shop;
+      if (response.data?.shop_quota) {
+        setShopQuota(response.data.shop_quota);
+      }
+
+      setCurrentUser(prev => ({
+        ...prev,
+        shops: [...(prev.shops || []), createdShop],
+      }));
+      setCurrentShop(createdShop);
+      setNewShopName('');
+      setNewShopPhone('');
+      setNewShopCity('');
+      setNewShopAddress('');
+      setNewShopTypeId(null);
+      setNewShopImportStarter(true);
+      setShowAddShopForm(false);
+      setShopModalVisible(false);
+    } catch (exception) {
+      setShopModalError(exception instanceof Error ? exception.message : 'Could not create shop.');
+    } finally {
+      setCreatingShop(false);
+    }
+  }
+
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (shopModalVisible) {
+        closeShopSwitcher();
+        return true;
+      }
+
       if (menuVisible) {
         setMenuVisible(false);
         return true;
@@ -94,7 +201,7 @@ export function HomeScreen({token, user, shop, onLogout}: Props) {
     });
 
     return () => subscription.remove();
-  }, [activePage, menuVisible]);
+  }, [activePage, menuVisible, shopModalVisible]);
 
   async function logout() {
     setLoading(true);
@@ -107,6 +214,7 @@ export function HomeScreen({token, user, shop, onLogout}: Props) {
     } finally {
       setLoading(false);
       setMenuVisible(false);
+      setShopModalVisible(false);
       onLogout();
     }
   }
@@ -199,9 +307,9 @@ export function HomeScreen({token, user, shop, onLogout}: Props) {
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.topBar}>
-        <Pressable onPress={() => setActivePage('dashboard')} style={styles.shopWrap}>
+        <Pressable onPress={openShopSwitcher} style={styles.shopWrap} accessibilityLabel="Switch or add shop">
           <Text style={styles.shopName} numberOfLines={1}>
-            {activeShop?.name || currentUser.name}
+            {activeShop?.name || currentUser.name} ▾
           </Text>
           <View style={styles.rolePill}>
             <Text style={styles.roleText}>{String(currentRole)}</Text>
@@ -215,7 +323,9 @@ export function HomeScreen({token, user, shop, onLogout}: Props) {
 
       <View style={styles.shell}>
         {error ? <Message type="error" text={error} /> : null}
-        <View style={styles.pageWrap}>{renderPage()}</View>
+        <View key={activeShop?.id ?? 'no-shop'} style={styles.pageWrap}>
+          {renderPage()}
+        </View>
       </View>
 
       <View style={styles.bottomBar}>
@@ -259,6 +369,151 @@ export function HomeScreen({token, user, shop, onLogout}: Props) {
         onLogout={logout}
         onClose={() => setMenuVisible(false)}
       />
+
+      <Modal visible={shopModalVisible} transparent animationType="fade" onRequestClose={closeShopSwitcher}>
+        <Pressable style={styles.modalBackdrop} onPress={closeShopSwitcher}>
+          <Pressable style={styles.modalSheet} onPress={() => undefined}>
+            <View style={styles.modalHeader}>
+              <View style={styles.modalTitleWrap}>
+                <Text style={styles.modalTitle}>Your Shops</Text>
+                <Text style={styles.modalSubtitle}>
+                  {shopQuota
+                    ? `Shops: ${shopQuota.used_shops} / ${shopQuota.max_shops ?? 'Unlimited'}`
+                    : `${shopList.length} shop${shopList.length === 1 ? '' : 's'}`}
+                </Text>
+              </View>
+              <Pressable onPress={closeShopSwitcher} style={styles.modalCloseBtn}>
+                <Text style={styles.modalCloseText}>Close</Text>
+              </Pressable>
+            </View>
+
+            {shopModalError ? <Message type="error" text={shopModalError} /> : null}
+
+            <ScrollView style={styles.modalScroll} contentContainerStyle={styles.modalScrollContent}>
+              {shopsLoading && shopList.length === 0 ? (
+                <Text style={styles.modalEmpty}>Loading shops...</Text>
+              ) : shopList.length === 0 ? (
+                <Text style={styles.modalEmpty}>No shops linked to your account yet.</Text>
+              ) : (
+                shopList.map(item => {
+                  const selected = item.id === activeShop?.id;
+                  return (
+                    <Pressable
+                      key={item.id}
+                      onPress={() => {
+                        setCurrentShop(item);
+                        closeShopSwitcher();
+                      }}
+                      style={[styles.shopOption, selected && styles.shopOptionActive]}>
+                      <View style={styles.shopOptionBody}>
+                        <Text style={[styles.shopOptionName, selected && styles.shopOptionNameActive]}>
+                          {item.name}
+                        </Text>
+                        <Text style={[styles.shopOptionMeta, selected && styles.shopOptionMetaActive]}>
+                          {(item.pivot?.role || 'staff').toUpperCase()}
+                          {item.city ? ` · ${item.city}` : ''}
+                        </Text>
+                      </View>
+                      {selected ? <Text style={styles.shopOptionCheck}>Active</Text> : null}
+                    </Pressable>
+                  );
+                })
+              )}
+
+              {shopLimitReached ? (
+                <View style={styles.limitBanner}>
+                  <Text style={styles.limitBannerTitle}>Shop limit reached — Upgrade plan</Text>
+                  <Text style={styles.limitBannerCopy}>
+                    Your current plan allows up to {shopQuota?.max_shops} shop
+                    {shopQuota?.max_shops === 1 ? '' : 's'}. Upgrade to add more shops.
+                  </Text>
+                  <Button
+                    title="View Plans"
+                    variant="secondary"
+                    onPress={() => {
+                      closeShopSwitcher();
+                      setActivePage('subscription');
+                    }}
+                  />
+                </View>
+              ) : showAddShopForm ? (
+                <View style={styles.addShopForm}>
+                  <Text style={styles.addShopTitle}>Add New Shop</Text>
+                  <Field
+                    label="Shop Name"
+                    value={newShopName}
+                    onChangeText={setNewShopName}
+                    placeholder="e.g. City Mart Branch 2"
+                  />
+                  <Field
+                    label="Phone (Optional)"
+                    value={newShopPhone}
+                    onChangeText={setNewShopPhone}
+                    placeholder="03001234567"
+                    keyboardType="phone-pad"
+                  />
+                  <Field
+                    label="City (Optional)"
+                    value={newShopCity}
+                    onChangeText={setNewShopCity}
+                    placeholder="e.g. Lahore"
+                  />
+                  <Field
+                    label="Address (Optional)"
+                    value={newShopAddress}
+                    onChangeText={setNewShopAddress}
+                    placeholder="Main Market"
+                  />
+                  {shopTypes.length > 0 ? (
+                    <View style={styles.shopTypeBlock}>
+                      <Text style={styles.shopTypeLabel}>Shop Type (Optional)</Text>
+                      <View style={styles.typeChips}>
+                        {shopTypes.map(type => {
+                          const selected = newShopTypeId === type.id;
+                          return (
+                            <Pressable
+                              key={type.id}
+                              onPress={() => setNewShopTypeId(selected ? null : type.id)}
+                              style={[styles.typeChip, selected && styles.typeChipActive]}>
+                              <Text style={[styles.typeChipText, selected && styles.typeChipTextActive]}>
+                                {type.name}
+                              </Text>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                      {newShopTypeId ? (
+                        <View style={styles.switchRow}>
+                          <View style={styles.switchTextWrap}>
+                            <Text style={styles.switchLabel}>Import starter items automatically</Text>
+                            <Text style={styles.switchHint}>Adds ready-made items with 0 stock.</Text>
+                          </View>
+                          <Switch
+                            value={newShopImportStarter}
+                            onValueChange={setNewShopImportStarter}
+                            trackColor={{false: '#CBD5E1', true: '#86EFAC'}}
+                            thumbColor={newShopImportStarter ? colors.primary : '#F8FAFC'}
+                          />
+                        </View>
+                      ) : null}
+                    </View>
+                  ) : null}
+                  <View style={styles.addShopActions}>
+                    <View style={styles.addShopBtnCell}>
+                      <Button title="Cancel" variant="secondary" onPress={() => setShowAddShopForm(false)} />
+                    </View>
+                    <View style={styles.addShopBtnCell}>
+                      <Button title="Create Shop" onPress={handleCreateShop} loading={creatingShop} />
+                    </View>
+                  </View>
+                </View>
+              ) : (
+                <Button title="+ Add New Shop" onPress={() => setShowAddShopForm(true)} />
+              )}
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       {loading ? <LoadingOverlay text="Signing out" /> : null}
     </SafeAreaView>
@@ -366,5 +621,201 @@ const styles = StyleSheet.create({
   },
   tabTextActive: {
     color: colors.primaryDark,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.48)',
+    justifyContent: 'flex-end',
+    padding: 12,
+  },
+  modalSheet: {
+    maxHeight: '85%',
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 16,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    marginBottom: 12,
+  },
+  modalTitleWrap: {
+    flex: 1,
+  },
+  modalTitle: {
+    color: colors.text,
+    fontSize: 18,
+    fontWeight: '900',
+  },
+  modalSubtitle: {
+    color: colors.primary,
+    fontSize: 12,
+    fontWeight: '800',
+    marginTop: 2,
+  },
+  modalCloseBtn: {
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    backgroundColor: '#F1F5F9',
+  },
+  modalCloseText: {
+    color: colors.text,
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  modalScroll: {
+    maxHeight: 460,
+  },
+  modalScrollContent: {
+    gap: 10,
+    paddingBottom: 6,
+  },
+  modalEmpty: {
+    color: colors.muted,
+    fontSize: 13,
+    marginBottom: 6,
+  },
+  shopOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    borderRadius: 14,
+    padding: 12,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  shopOptionActive: {
+    backgroundColor: '#ECFDF5',
+    borderColor: colors.primary,
+  },
+  shopOptionBody: {
+    flex: 1,
+  },
+  shopOptionName: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '900',
+  },
+  shopOptionNameActive: {
+    color: colors.primaryDark,
+  },
+  shopOptionMeta: {
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: '700',
+    marginTop: 2,
+  },
+  shopOptionMetaActive: {
+    color: colors.primary,
+  },
+  shopOptionCheck: {
+    color: colors.primary,
+    fontSize: 12,
+    fontWeight: '900',
+  },
+  limitBanner: {
+    borderRadius: 14,
+    padding: 12,
+    backgroundColor: '#FFF7ED',
+    borderWidth: 1,
+    borderColor: '#FED7AA',
+    gap: 6,
+    marginTop: 4,
+  },
+  limitBannerTitle: {
+    color: '#C2410C',
+    fontSize: 13,
+    fontWeight: '900',
+  },
+  limitBannerCopy: {
+    color: '#9A3412',
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  addShopForm: {
+    marginTop: 6,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  addShopTitle: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '900',
+    marginBottom: 10,
+  },
+  addShopActions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  addShopBtnCell: {
+    flex: 1,
+  },
+  shopTypeBlock: {
+    marginBottom: 12,
+  },
+  shopTypeLabel: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: '800',
+    marginBottom: 8,
+  },
+  typeChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 10,
+  },
+  typeChip: {
+    borderRadius: 999,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  typeChipActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  typeChipText: {
+    color: colors.text,
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  typeChipTextActive: {
+    color: '#FFFFFF',
+  },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    borderRadius: 12,
+    padding: 10,
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+  },
+  switchTextWrap: {
+    flex: 1,
+  },
+  switchLabel: {
+    color: colors.primaryDark,
+    fontSize: 12,
+    fontWeight: '900',
+  },
+  switchHint: {
+    color: colors.primary,
+    fontSize: 11,
+    fontWeight: '700',
+    marginTop: 2,
   },
 });

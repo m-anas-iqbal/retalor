@@ -1,7 +1,7 @@
 import React, {useCallback, useEffect, useState} from 'react';
 import {Alert, Pressable, StyleSheet, Text, View} from 'react-native';
 import {createInvestorApi, deleteInvestorApi, listInvestorsApi, updateInvestorApi} from '../api/investors';
-import type {Investor, Shop} from '../types/api';
+import type {Investor, InvestorSummary, Shop} from '../types/api';
 import {colors} from '../theme/theme';
 import {Button, Field, Message} from './FormControls';
 
@@ -12,6 +12,7 @@ type Props = {
 
 export function InvestorPanel({token, shop}: Props) {
   const [investors, setInvestors] = useState<Investor[]>([]);
+  const [summary, setSummary] = useState<InvestorSummary | null>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -19,6 +20,7 @@ export function InvestorPanel({token, shop}: Props) {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [payoutType, setPayoutType] = useState<'percentage' | 'fixed_amount'>('percentage');
   const [payoutValue, setPayoutValue] = useState('');
   const [status, setStatus] = useState<'active' | 'inactive'>('active');
@@ -31,6 +33,7 @@ export function InvestorPanel({token, shop}: Props) {
     try {
       const response = await listInvestorsApi(token, shop.id);
       setInvestors(response.data?.investors || []);
+      setSummary(response.data?.summary || null);
     } catch (exception) {
       setError(exception instanceof Error ? exception.message : 'Failed to load investors.');
     } finally {
@@ -46,6 +49,7 @@ export function InvestorPanel({token, shop}: Props) {
     setEditingId(null);
     setName('');
     setEmail('');
+    setPassword('');
     setPayoutType('percentage');
     setPayoutValue('');
     setStatus('active');
@@ -56,6 +60,7 @@ export function InvestorPanel({token, shop}: Props) {
     setEditingId(item.id);
     setName(item.name);
     setEmail(item.email || '');
+    setPassword('');
     setPayoutType(item.payout_type);
     setPayoutValue(item.payout_value);
     setStatus(item.status);
@@ -91,6 +96,7 @@ export function InvestorPanel({token, shop}: Props) {
         const response = await createInvestorApi(token, shop.id, {
           name: name.trim(),
           email: email.trim() || undefined,
+          password: password.trim() || undefined,
           payout_type: payoutType,
           payout_value: payoutValue,
           status,
@@ -102,6 +108,7 @@ export function InvestorPanel({token, shop}: Props) {
       }
 
       resetForm();
+      await load();
     } catch (exception) {
       setError(exception instanceof Error ? exception.message : 'Investor save failed.');
     } finally {
@@ -110,41 +117,62 @@ export function InvestorPanel({token, shop}: Props) {
   }
 
   function confirmRemoveInvestor(item: Investor) {
-    Alert.alert(
-      'Delete Investor',
-      `Remove ${item.name} from this shop?`,
-      [
-        {text: 'Cancel', style: 'cancel'},
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            setSaving(true);
-            setError('');
-            setSuccess('');
+    Alert.alert('Delete Investor', `Remove ${item.name} from this shop?`, [
+      {text: 'Cancel', style: 'cancel'},
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          setSaving(true);
+          setError('');
+          setSuccess('');
 
-            try {
-              await deleteInvestorApi(token, shop.id, item.id);
-              setInvestors(current => current.filter(inv => inv.id !== item.id));
-              if (editingId === item.id) {
-                resetForm();
-              }
-              setSuccess('Investor removed.');
-            } catch (exception) {
-              setError(exception instanceof Error ? exception.message : 'Investor delete failed.');
-            } finally {
-              setSaving(false);
+          try {
+            await deleteInvestorApi(token, shop.id, item.id);
+            setInvestors(current => current.filter(inv => inv.id !== item.id));
+            if (editingId === item.id) {
+              resetForm();
             }
-          },
+            setSuccess('Investor removed.');
+            await load();
+          } catch (exception) {
+            setError(exception instanceof Error ? exception.message : 'Investor delete failed.');
+          } finally {
+            setSaving(false);
+          }
         },
-      ],
-    );
+      },
+    ]);
   }
+
+  const investorsDisabled = summary !== null && summary.investor_limit === 0;
+  const investorLimitReached =
+    summary !== null && summary.investor_limit !== null && summary.investor_limit > 0 && summary.investors_remaining === 0;
 
   return (
     <View style={styles.wrap}>
       {error ? <Message type="error" text={error} /> : null}
       {success ? <Message type="success" text={success} /> : null}
+
+      {summary ? (
+        <View style={[styles.quotaBanner, investorsDisabled && styles.quotaBannerWarn]}>
+          <View style={styles.quotaRow}>
+            <Text style={[styles.quotaTitle, investorsDisabled && styles.quotaTitleWarn]}>
+              Investors: {summary.total_investors} / {summary.investor_limit === null ? 'Unlimited' : summary.investor_limit}
+            </Text>
+            <View style={[styles.viewPill, summary.allow_investor_view ? styles.viewPillOn : styles.viewPillOff]}>
+              <Text style={[styles.viewPillText, summary.allow_investor_view ? styles.viewPillTextOn : styles.viewPillTextOff]}>
+                {summary.allow_investor_view ? 'Portal Enabled' : 'Portal Off'}
+              </Text>
+            </View>
+          </View>
+          {investorsDisabled ? (
+            <Text style={styles.quotaCopy}>Upgrade plan to add investors.</Text>
+          ) : investorLimitReached ? (
+            <Text style={styles.quotaCopy}>Investor limit reached on your current plan. Upgrade to add more.</Text>
+          ) : null}
+        </View>
+      ) : null}
 
       <View style={styles.panel}>
         <Text style={styles.title}>Shop Investors</Text>
@@ -185,35 +213,69 @@ export function InvestorPanel({token, shop}: Props) {
         </View>
       </View>
 
-      <View style={styles.panel}>
-        <Text style={styles.title}>{editingId ? 'Edit Investor' : 'Add Investor'}</Text>
-        <Field label="Investor Name" value={name} onChangeText={setName} placeholder="e.g. Ali Khan" />
-        <Field label="Email (Optional)" value={email} onChangeText={setEmail} placeholder="investor@example.com" keyboardType="email-address" />
-
-        <Text style={styles.label}>Payout Type</Text>
-        <View style={styles.segmentRow}>
-          <Segment active={payoutType === 'percentage'} label="Percentage (%)" onPress={() => setPayoutType('percentage')} />
-          <Segment active={payoutType === 'fixed_amount'} label="Fixed (Rs)" onPress={() => setPayoutType('fixed_amount')} />
+      {!editingId && (investorsDisabled || investorLimitReached) ? (
+        <View style={styles.panel}>
+          <Text style={styles.title}>Add Investor</Text>
+          <Text style={styles.copy}>
+            {investorsDisabled
+              ? 'Investors are not included in your current plan. Upgrade your subscription plan to add investors.'
+              : 'You have reached the maximum number of investors allowed by your plan.'}
+          </Text>
         </View>
+      ) : (
+        <View style={styles.panel}>
+          <Text style={styles.title}>{editingId ? 'Edit Investor' : 'Add Investor'}</Text>
+          <Field label="Investor Name" value={name} onChangeText={setName} placeholder="e.g. Ali Khan" />
+          <Field
+            label="Email (Optional)"
+            value={email}
+            onChangeText={setEmail}
+            placeholder="investor@example.com"
+            keyboardType="email-address"
+          />
 
-        <Field
-          label={payoutType === 'percentage' ? 'Percentage Share (%)' : 'Fixed Amount (Rs)'}
-          value={payoutValue}
-          onChangeText={setPayoutValue}
-          placeholder={payoutType === 'percentage' ? '15' : '50000'}
-          keyboardType="numeric"
-        />
-        <Field label="Notes (Optional)" value={notes} onChangeText={setNotes} placeholder="Optional notes" />
+          {!editingId ? (
+            <View>
+              <Field
+                label="Login Password (Optional)"
+                value={password}
+                onChangeText={setPassword}
+                placeholder="Minimum 8 characters"
+                secureTextEntry
+              />
+              <Text style={styles.helperHint}>
+                {summary?.allow_investor_view
+                  ? 'Optional: set an email & password so this investor can log into the Read-Only Investor Portal.'
+                  : 'Optional: set a password to link a login account (Investor Portal requires a plan with Investor View).'}
+              </Text>
+            </View>
+          ) : null}
 
-        <Text style={styles.label}>Status</Text>
-        <View style={styles.segmentRow}>
-          <Segment active={status === 'active'} label="Active" onPress={() => setStatus('active')} />
-          <Segment active={status === 'inactive'} label="Inactive" onPress={() => setStatus('inactive')} />
+          <Text style={styles.label}>Payout Type</Text>
+          <View style={styles.segmentRow}>
+            <Segment active={payoutType === 'percentage'} label="Percentage (%)" onPress={() => setPayoutType('percentage')} />
+            <Segment active={payoutType === 'fixed_amount'} label="Fixed (Rs)" onPress={() => setPayoutType('fixed_amount')} />
+          </View>
+
+          <Field
+            label={payoutType === 'percentage' ? 'Percentage Share (%)' : 'Fixed Amount (Rs)'}
+            value={payoutValue}
+            onChangeText={setPayoutValue}
+            placeholder={payoutType === 'percentage' ? '15' : '50000'}
+            keyboardType="numeric"
+          />
+          <Field label="Notes (Optional)" value={notes} onChangeText={setNotes} placeholder="Optional notes" />
+
+          <Text style={styles.label}>Status</Text>
+          <View style={styles.segmentRow}>
+            <Segment active={status === 'active'} label="Active" onPress={() => setStatus('active')} />
+            <Segment active={status === 'inactive'} label="Inactive" onPress={() => setStatus('inactive')} />
+          </View>
+
+          <Button title={editingId ? 'Update Investor' : 'Add Investor'} onPress={submit} loading={saving} />
+          {editingId ? <Button title="Cancel Edit" onPress={resetForm} variant="secondary" /> : null}
         </View>
-
-        <Button title={editingId ? 'Update Investor' : 'Add Investor'} onPress={submit} loading={saving} />
-        {editingId ? <Button title="Cancel Edit" onPress={resetForm} variant="secondary" /> : null}
-      </View>
+      )}
     </View>
   );
 }
@@ -229,6 +291,61 @@ function Segment({active, label, onPress}: {active: boolean; label: string; onPr
 const styles = StyleSheet.create({
   wrap: {
     gap: 12,
+  },
+  quotaBanner: {
+    borderRadius: 14,
+    padding: 13,
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    gap: 6,
+  },
+  quotaBannerWarn: {
+    backgroundColor: '#FFF7ED',
+    borderColor: '#FED7AA',
+  },
+  quotaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  quotaTitle: {
+    color: colors.primaryDark,
+    fontSize: 14,
+    fontWeight: '900',
+  },
+  quotaTitleWarn: {
+    color: '#C2410C',
+  },
+  quotaCopy: {
+    color: '#9A3412',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  viewPill: {
+    borderRadius: 999,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderWidth: 1,
+  },
+  viewPillOn: {
+    backgroundColor: '#DCFCE7',
+    borderColor: '#86EFAC',
+  },
+  viewPillOff: {
+    backgroundColor: '#F1F5F9',
+    borderColor: '#CBD5E1',
+  },
+  viewPillText: {
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  viewPillTextOn: {
+    color: colors.primaryDark,
+  },
+  viewPillTextOff: {
+    color: colors.muted,
   },
   panel: {
     borderRadius: 16,
@@ -246,6 +363,13 @@ const styles = StyleSheet.create({
   copy: {
     color: colors.muted,
     lineHeight: 19,
+    marginBottom: 12,
+  },
+  helperHint: {
+    color: colors.muted,
+    fontSize: 12,
+    lineHeight: 17,
+    marginTop: -8,
     marginBottom: 12,
   },
   list: {

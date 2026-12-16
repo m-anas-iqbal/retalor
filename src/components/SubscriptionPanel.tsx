@@ -287,9 +287,49 @@ export function SubscriptionPanel({token, shop}: Props) {
                       </Text>
                     </View>
                     <Text style={[styles.planCardMeta, active && styles.planCardMetaActive]}>
-                      {formatPlanDuration(plan)} · Up to {plan.max_users} staff
+                      {formatPlanDuration(plan)}
                     </Text>
                     <View style={styles.badgeRow}>
+                      <View style={[styles.miniBadge, active ? styles.miniBadgeOnActive : styles.limitBadge]}>
+                        <Text
+                          style={[
+                            styles.miniBadgeText,
+                            active ? styles.miniBadgeTextOnActive : styles.limitBadgeText,
+                          ]}>
+                          {plan.max_shops} {plan.max_shops === 1 ? 'Shop' : 'Shops'}
+                        </Text>
+                      </View>
+                      <View style={[styles.miniBadge, active ? styles.miniBadgeOnActive : styles.limitBadge]}>
+                        <Text
+                          style={[
+                            styles.miniBadgeText,
+                            active ? styles.miniBadgeTextOnActive : styles.limitBadgeText,
+                          ]}>
+                          {plan.max_users} {plan.max_users === 1 ? 'User' : 'Users'}
+                        </Text>
+                      </View>
+                      <View style={[styles.miniBadge, active ? styles.miniBadgeOnActive : styles.limitBadge]}>
+                        <Text
+                          style={[
+                            styles.miniBadgeText,
+                            active ? styles.miniBadgeTextOnActive : styles.limitBadgeText,
+                          ]}>
+                          {(plan.max_investors ?? 0) > 0
+                            ? `${plan.max_investors} ${plan.max_investors === 1 ? 'Investor' : 'Investors'}`
+                            : 'No Investors'}
+                        </Text>
+                      </View>
+                      {plan.allow_investor_view ? (
+                        <View style={[styles.miniBadge, active ? styles.miniBadgeOnActive : styles.trialBadge]}>
+                          <Text
+                            style={[
+                              styles.miniBadgeText,
+                              active ? styles.miniBadgeTextOnActive : styles.trialBadgeText,
+                            ]}>
+                            Investor View
+                          </Text>
+                        </View>
+                      ) : null}
                       {freeTrial ? (
                         <View style={[styles.miniBadge, active ? styles.miniBadgeOnActive : styles.trialBadge]}>
                           <Text
@@ -509,6 +549,13 @@ const styles = StyleSheet.create({
     color: colors.muted,
     fontSize: 11,
     fontWeight: '800',
+  },
+  limitBadge: {
+    backgroundColor: '#F8FAFC',
+    borderColor: '#E2E8F0',
+  },
+  limitBadgeText: {
+    color: colors.text,
   },
   usedBadge: {
     borderRadius: 999,

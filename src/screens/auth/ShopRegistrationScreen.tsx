@@ -1,11 +1,12 @@
 import React, {useEffect, useMemo, useState} from 'react';
-import {Image, Pressable, StyleSheet, Text, View} from 'react-native';
+import {Image, Pressable, StyleSheet, Switch, Text, View} from 'react-native';
 import {launchImageLibrary} from 'react-native-image-picker';
 import {registerShopApi} from '../../api/auth';
+import {listShopTypesApi} from '../../api/shop';
 import {listPlansApi} from '../../api/subscriptions';
 import {Button, Field, Message} from '../../components/FormControls';
 import {colors} from '../../theme/theme';
-import type {Plan, UploadAsset} from '../../types/api';
+import type {Plan, ShopType, UploadAsset} from '../../types/api';
 import type {AuthScreenProps} from '../../types/navigation';
 import {AuthLayout} from './AuthLayout';
 import {AuthLinks} from './AuthLinks';
@@ -45,6 +46,9 @@ const steps = [
 export function ShopRegistrationScreen({navigate, onAuthenticated}: AuthScreenProps) {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [plans, setPlans] = useState<Plan[]>([]);
+  const [shopTypes, setShopTypes] = useState<ShopType[]>([]);
+  const [selectedShopTypeId, setSelectedShopTypeId] = useState<number | null>(null);
+  const [importStarterCatalog, setImportStarterCatalog] = useState(true);
   const [selectedPlanId, setSelectedPlanId] = useState<number | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'ibft'>('ibft');
   const [screenshot, setScreenshot] = useState<UploadAsset | undefined>();
@@ -72,7 +76,18 @@ export function ShopRegistrationScreen({navigate, onAuthenticated}: AuthScreenPr
 
   useEffect(() => {
     loadPlans();
+    loadShopTypes();
   }, []);
+
+  async function loadShopTypes() {
+    try {
+      const response = await listShopTypesApi();
+      const nextTypes = response.data?.shop_types || [];
+      setShopTypes(nextTypes);
+    } catch {
+      // Optional during onboarding
+    }
+  }
 
   async function loadPlans() {
     setPlansLoading(true);
@@ -160,6 +175,8 @@ export function ShopRegistrationScreen({navigate, onAuthenticated}: AuthScreenPr
           password_confirmation: passwordConfirmation,
         },
         plan_id: selectedPlanId,
+        shop_type_id: selectedShopTypeId || undefined,
+        import_starter_catalog: selectedShopTypeId ? importStarterCatalog : undefined,
         ...(selectedIsFreeTrial
           ? {}
           : {
@@ -234,6 +251,43 @@ export function ShopRegistrationScreen({navigate, onAuthenticated}: AuthScreenPr
             onChangeText={setShopAddress}
             placeholder="Main Market"
           />
+          {shopTypes.length > 0 ? (
+            <View style={styles.shopTypeBlock}>
+              <Text style={styles.sectionTitle}>Shop Type (Optional)</Text>
+              <View style={styles.typeChips}>
+                {shopTypes.map(type => {
+                  const selected = selectedShopTypeId === type.id;
+                  return (
+                    <Pressable
+                      key={type.id}
+                      onPress={() => setSelectedShopTypeId(selected ? null : type.id)}
+                      style={[styles.typeChip, selected && styles.typeChipActive]}>
+                      <Text style={[styles.typeChipText, selected && styles.typeChipTextActive]}>
+                        {type.name}
+                        {typeof type.global_products_count === 'number'
+                          ? ` (${type.global_products_count})`
+                          : ''}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              {selectedShopTypeId ? (
+                <View style={styles.switchRow}>
+                  <View style={styles.switchTextWrap}>
+                    <Text style={styles.switchLabel}>Import starter items automatically</Text>
+                    <Text style={styles.switchHint}>Adds ready-made categories & products with 0 stock.</Text>
+                  </View>
+                  <Switch
+                    value={importStarterCatalog}
+                    onValueChange={setImportStarterCatalog}
+                    trackColor={{false: '#CBD5E1', true: '#86EFAC'}}
+                    thumbColor={importStarterCatalog ? colors.primary : '#F8FAFC'}
+                  />
+                </View>
+              ) : null}
+            </View>
+          ) : null}
           <Button title="Next: Your Account" onPress={goNext} />
         </View>
       ) : null}
@@ -301,34 +355,72 @@ export function ShopRegistrationScreen({navigate, onAuthenticated}: AuthScreenPr
                       </Text>
                     </View>
                     <Text style={[styles.planMeta, active && styles.planMetaActive]}>
-                      {formatPlanDuration(plan)} · Up to {plan.max_users} staff
+                      {formatPlanDuration(plan)}
                     </Text>
-                    {freeTrial || plan.is_one_time ? (
-                      <View style={styles.badgeRow}>
-                        {freeTrial ? (
-                          <View style={[styles.planBadge, active ? styles.planBadgeOnActive : styles.trialBadge]}>
-                            <Text
-                              style={[
-                                styles.planBadgeText,
-                                active ? styles.planBadgeTextOnActive : styles.trialBadgeText,
-                              ]}>
-                              Free Trial
-                            </Text>
-                          </View>
-                        ) : null}
-                        {plan.is_one_time ? (
-                          <View style={[styles.planBadge, active ? styles.planBadgeOnActive : styles.oneTimeBadge]}>
-                            <Text
-                              style={[
-                                styles.planBadgeText,
-                                active ? styles.planBadgeTextOnActive : styles.oneTimeBadgeText,
-                              ]}>
-                              One-Time
-                            </Text>
-                          </View>
-                        ) : null}
+                    <View style={styles.badgeRow}>
+                      <View style={[styles.planBadge, active ? styles.planBadgeOnActive : styles.limitBadge]}>
+                        <Text
+                          style={[
+                            styles.planBadgeText,
+                            active ? styles.planBadgeTextOnActive : styles.limitBadgeText,
+                          ]}>
+                          {plan.max_shops} {plan.max_shops === 1 ? 'Shop' : 'Shops'}
+                        </Text>
                       </View>
-                    ) : null}
+                      <View style={[styles.planBadge, active ? styles.planBadgeOnActive : styles.limitBadge]}>
+                        <Text
+                          style={[
+                            styles.planBadgeText,
+                            active ? styles.planBadgeTextOnActive : styles.limitBadgeText,
+                          ]}>
+                          {plan.max_users} {plan.max_users === 1 ? 'User' : 'Users'}
+                        </Text>
+                      </View>
+                      <View style={[styles.planBadge, active ? styles.planBadgeOnActive : styles.limitBadge]}>
+                        <Text
+                          style={[
+                            styles.planBadgeText,
+                            active ? styles.planBadgeTextOnActive : styles.limitBadgeText,
+                          ]}>
+                          {(plan.max_investors ?? 0) > 0
+                            ? `${plan.max_investors} ${plan.max_investors === 1 ? 'Investor' : 'Investors'}`
+                            : 'No Investors'}
+                        </Text>
+                      </View>
+                      {plan.allow_investor_view ? (
+                        <View style={[styles.planBadge, active ? styles.planBadgeOnActive : styles.trialBadge]}>
+                          <Text
+                            style={[
+                              styles.planBadgeText,
+                              active ? styles.planBadgeTextOnActive : styles.trialBadgeText,
+                            ]}>
+                            Investor View
+                          </Text>
+                        </View>
+                      ) : null}
+                      {freeTrial ? (
+                        <View style={[styles.planBadge, active ? styles.planBadgeOnActive : styles.trialBadge]}>
+                          <Text
+                            style={[
+                              styles.planBadgeText,
+                              active ? styles.planBadgeTextOnActive : styles.trialBadgeText,
+                            ]}>
+                            Free Trial
+                          </Text>
+                        </View>
+                      ) : null}
+                      {plan.is_one_time ? (
+                        <View style={[styles.planBadge, active ? styles.planBadgeOnActive : styles.oneTimeBadge]}>
+                          <Text
+                            style={[
+                              styles.planBadgeText,
+                              active ? styles.planBadgeTextOnActive : styles.oneTimeBadgeText,
+                            ]}>
+                            One-Time
+                          </Text>
+                        </View>
+                      ) : null}
+                    </View>
                   </Pressable>
                 );
               })}
@@ -565,6 +657,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#F1F5F9',
     borderColor: '#CBD5E1',
   },
+  limitBadge: {
+    backgroundColor: '#F8FAFC',
+    borderColor: '#E2E8F0',
+  },
+  limitBadgeText: {
+    color: colors.text,
+  },
   planBadgeOnActive: {
     backgroundColor: 'rgba(255, 255, 255, 0.18)',
     borderColor: 'rgba(255, 255, 255, 0.35)',
@@ -669,5 +768,59 @@ const styles = StyleSheet.create({
     height: 150,
     borderRadius: 10,
     backgroundColor: '#E2E8F0',
+  },
+  shopTypeBlock: {
+    marginBottom: 14,
+  },
+  typeChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 10,
+  },
+  typeChip: {
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  typeChipActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  typeChipText: {
+    color: colors.text,
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  typeChipTextActive: {
+    color: '#FFFFFF',
+  },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    borderRadius: 12,
+    padding: 12,
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+  },
+  switchTextWrap: {
+    flex: 1,
+  },
+  switchLabel: {
+    color: colors.primaryDark,
+    fontSize: 13,
+    fontWeight: '900',
+  },
+  switchHint: {
+    color: colors.primary,
+    fontSize: 11,
+    fontWeight: '700',
+    marginTop: 2,
   },
 });

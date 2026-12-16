@@ -1,9 +1,11 @@
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {
+  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
@@ -17,15 +19,17 @@ import {
   updateProductApi,
   updateProductStockApi,
 } from '../api/products';
+import {copyShopCatalogApi, importGlobalCatalogApi, listShopsApi, listShopTypesApi} from '../api/shop';
 import {Button, Field, Message} from '../components/FormControls';
 import {LoadingOverlay} from '../components/Loader';
 import {SelectField} from '../components/SelectField';
 import {colors} from '../theme/theme';
-import type {Category, Product, Shop} from '../types/api';
+import type {Category, Product, Shop, ShopType} from '../types/api';
 
 type Props = {
   token: string;
   shop: Shop;
+  shops?: Shop[];
 };
 
 type ProductView = 'list' | 'form';
@@ -42,7 +46,7 @@ function money(value: number | string) {
   return `Rs ${Number(value || 0).toLocaleString('en-US', {maximumFractionDigits: 0})}`;
 }
 
-export function ProductsScreen({token, shop}: Props) {
+export function ProductsScreen({token, shop, shops}: Props) {
   const [view, setView] = useState<ProductView>('list');
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -63,6 +67,17 @@ export function ProductsScreen({token, shop}: Props) {
   const [refreshing, setRefreshing] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+
+  const [catalogModalVisible, setCatalogModalVisible] = useState(false);
+  const [catalogTab, setCatalogTab] = useState<'starter' | 'copy'>('starter');
+  const [shopTypes, setShopTypes] = useState<ShopType[]>([]);
+  const [selectedShopTypeId, setSelectedShopTypeId] = useState<number | null>(shop.shop_type_id ?? null);
+  const [otherShops, setOtherShops] = useState<Shop[]>([]);
+  const [sourceShopId, setSourceShopId] = useState<number | null>(null);
+  const [includeStock, setIncludeStock] = useState(false);
+  const [catalogLoading, setCatalogLoading] = useState(false);
+  const [catalogBusy, setCatalogBusy] = useState(false);
+  const [catalogError, setCatalogError] = useState('');
 
   const statusOptions = useMemo(
     () => [
@@ -171,6 +186,90 @@ export function ProductsScreen({token, shop}: Props) {
   function backToList() {
     clearForm();
     setView('list');
+  }
+
+  async function openCatalogModal() {
+    setCatalogError('');
+    setCatalogTab('starter');
+    setIncludeStock(false);
+    setCatalogModalVisible(true);
+    setCatalogLoading(true);
+
+    try {
+      const [typesResponse, shopsResponse] = await Promise.all([
+        listShopTypesApi().catch(() => null),
+        listShopsApi(token).catch(() => null),
+      ]);
+
+      const nextTypes = typesResponse?.data?.shop_types || [];
+      setShopTypes(nextTypes);
+      setSelectedShopTypeId(prev => prev || shop.shop_type_id || nextTypes[0]?.id || null);
+
+      const allShops = shopsResponse?.data?.shops || shops || [];
+      const copyableShops = allShops.filter(
+        item => item.id !== shop.id && (item.pivot?.role === 'owner' || item.owner_user_id === shop.owner_user_id),
+      );
+      setOtherShops(copyableShops);
+      setSourceShopId(prev =>
+        copyableShops.some(item => item.id === prev) ? prev : copyableShops[0]?.id || null,
+      );
+    } catch (exception) {
+      setCatalogError(exception instanceof Error ? exception.message : 'Could not load catalog options.');
+    } finally {
+      setCatalogLoading(false);
+    }
+  }
+
+  async function runImportGlobalCatalog() {
+    if (!selectedShopTypeId) {
+      setCatalogError('Please select a shop type.');
+      return;
+    }
+
+    setCatalogBusy(true);
+    setCatalogError('');
+
+    try {
+      const response = await importGlobalCatalogApi(token, shop.id, {shop_type_id: selectedShopTypeId});
+      const result = response.data;
+      setCatalogModalVisible(false);
+      setMessage(
+        result
+          ? `Added ${result.categories_created} categories & ${result.products_created} products, skipped ${result.products_skipped} existing.`
+          : 'Starter catalog imported.',
+      );
+      await refresh();
+    } catch (exception) {
+      setCatalogError(exception instanceof Error ? exception.message : 'Starter catalog import failed.');
+    } finally {
+      setCatalogBusy(false);
+    }
+  }
+
+  async function runCopyFromShop() {
+    if (!sourceShopId) {
+      setCatalogError('Please choose a source shop.');
+      return;
+    }
+
+    setCatalogBusy(true);
+    setCatalogError('');
+
+    try {
+      const response = await copyShopCatalogApi(token, shop.id, sourceShopId, {include_stock: includeStock});
+      const result = response.data;
+      setCatalogModalVisible(false);
+      setMessage(
+        result
+          ? `Added ${result.categories_created} categories & ${result.products_created} products, skipped ${result.products_skipped} existing.`
+          : 'Products copied from shop.',
+      );
+      await refresh();
+    } catch (exception) {
+      setCatalogError(exception instanceof Error ? exception.message : 'Copy from shop failed.');
+    } finally {
+      setCatalogBusy(false);
+    }
   }
 
   function handleProductScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
@@ -373,6 +472,9 @@ export function ProductsScreen({token, shop}: Props) {
           <View style={styles.panel}>
             <View style={styles.panelHeaderRow}>
               <Text style={styles.panelTitle}>Products & Stock ({filteredProducts.length})</Text>
+              <Pressable onPress={openCatalogModal} style={styles.importBtn}>
+                <Text style={styles.importBtnText}>Import / Copy</Text>
+              </Pressable>
             </View>
 
             {filteredProducts.length === 0 ? (
@@ -455,6 +557,132 @@ export function ProductsScreen({token, shop}: Props) {
           </View>
         </>
       )}
+
+      <Modal
+        visible={catalogModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setCatalogModalVisible(false)}>
+        <Pressable style={styles.modalBackdrop} onPress={() => setCatalogModalVisible(false)}>
+          <Pressable style={styles.modalSheet} onPress={() => undefined}>
+            <View style={styles.modalHeader}>
+              <View style={styles.modalTitleWrap}>
+                <Text style={styles.modalTitle}>Import / Copy Products</Text>
+                <Text style={styles.modalSubtitle}>Add starter items or copy from your other shop.</Text>
+              </View>
+              <Pressable onPress={() => setCatalogModalVisible(false)} style={styles.linkButton}>
+                <Text style={styles.linkText}>Close</Text>
+              </Pressable>
+            </View>
+
+            <View style={styles.tabRow}>
+              <Pressable
+                onPress={() => {
+                  setCatalogTab('starter');
+                  setCatalogError('');
+                }}
+                style={[styles.modalTab, catalogTab === 'starter' && styles.modalTabActive]}>
+                <Text style={[styles.modalTabText, catalogTab === 'starter' && styles.modalTabTextActive]}>
+                  Starter Catalog
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  setCatalogTab('copy');
+                  setCatalogError('');
+                }}
+                style={[styles.modalTab, catalogTab === 'copy' && styles.modalTabActive]}>
+                <Text style={[styles.modalTabText, catalogTab === 'copy' && styles.modalTabTextActive]}>
+                  Copy from Shop
+                </Text>
+              </Pressable>
+            </View>
+
+            {catalogError ? <Message type="error" text={catalogError} /> : null}
+
+            {catalogLoading ? (
+              <Text style={styles.emptyText}>Loading options...</Text>
+            ) : catalogTab === 'starter' ? (
+              <View style={styles.modalBody}>
+                <Text style={styles.modalSectionLabel}>Choose Shop Type</Text>
+                {shopTypes.length === 0 ? (
+                  <Text style={styles.emptyText}>No starter catalogs available yet.</Text>
+                ) : (
+                  <View style={styles.typeChipWrap}>
+                    {shopTypes.map(type => {
+                      const active = selectedShopTypeId === type.id;
+                      return (
+                        <Pressable
+                          key={type.id}
+                          onPress={() => setSelectedShopTypeId(type.id)}
+                          style={[styles.typeChip, active && styles.typeChipActive]}>
+                          <Text style={[styles.typeChipText, active && styles.typeChipTextActive]}>
+                            {type.name}
+                            {typeof type.global_products_count === 'number'
+                              ? ` (${type.global_products_count} items)`
+                              : ''}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                )}
+                <Text style={styles.modalHint}>
+                  Existing products are safely skipped. New items start with 0 stock.
+                </Text>
+                <Button
+                  title="Import Items"
+                  onPress={runImportGlobalCatalog}
+                  loading={catalogBusy}
+                />
+              </View>
+            ) : (
+              <View style={styles.modalBody}>
+                {otherShops.length === 0 ? (
+                  <Text style={styles.emptyText}>
+                    You need at least 2 shops to copy products from another shop.
+                  </Text>
+                ) : (
+                  <>
+                    <Text style={styles.modalSectionLabel}>Select Source Shop</Text>
+                    <View style={styles.sourceList}>
+                      {otherShops.map(item => {
+                        const active = sourceShopId === item.id;
+                        return (
+                          <Pressable
+                            key={item.id}
+                            onPress={() => setSourceShopId(item.id)}
+                            style={[styles.sourceCard, active && styles.sourceCardActive]}>
+                            <Text style={[styles.sourceName, active && styles.sourceNameActive]}>{item.name}</Text>
+                            {item.city ? (
+                              <Text style={[styles.sourceMeta, active && styles.sourceMetaActive]}>{item.city}</Text>
+                            ) : null}
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+
+                    <View style={styles.switchRow}>
+                      <View style={styles.switchTextWrap}>
+                        <Text style={styles.switchLabel}>Also copy stock quantities</Text>
+                        <Text style={styles.switchHint}>OFF = Safe copy with Stock = 0</Text>
+                      </View>
+                      <Switch
+                        value={includeStock}
+                        onValueChange={setIncludeStock}
+                        trackColor={{false: '#CBD5E1', true: '#86EFAC'}}
+                        thumbColor={includeStock ? colors.primary : '#F8FAFC'}
+                      />
+                    </View>
+
+                    <Button title="Copy Products" onPress={runCopyFromShop} loading={catalogBusy} />
+                  </>
+                )}
+              </View>
+            )}
+          </Pressable>
+        </Pressable>
+      </Modal>
     </ScrollView>
   );
 }
@@ -725,5 +953,169 @@ const styles = StyleSheet.create({
     color: colors.primary,
     fontSize: 13,
     fontWeight: '900',
+  },
+  importBtn: {
+    borderRadius: 10,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    backgroundColor: colors.successSoft,
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+  },
+  importBtnText: {
+    color: colors.primaryDark,
+    fontSize: 12,
+    fontWeight: '900',
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.48)',
+    justifyContent: 'flex-end',
+    padding: 12,
+  },
+  modalSheet: {
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 16,
+    gap: 12,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  modalTitleWrap: {
+    flex: 1,
+  },
+  modalTitle: {
+    color: colors.text,
+    fontSize: 17,
+    fontWeight: '900',
+  },
+  modalSubtitle: {
+    color: colors.muted,
+    fontSize: 12,
+    marginTop: 2,
+  },
+  tabRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  modalTab: {
+    flex: 1,
+    borderRadius: 12,
+    paddingVertical: 10,
+    alignItems: 'center',
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  modalTabActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  modalTabText: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  modalTabTextActive: {
+    color: '#FFFFFF',
+  },
+  modalBody: {
+    gap: 10,
+  },
+  modalSectionLabel: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: '900',
+  },
+  modalHint: {
+    color: colors.muted,
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  typeChipWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  typeChip: {
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  typeChipActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  typeChipText: {
+    color: colors.text,
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  typeChipTextActive: {
+    color: '#FFFFFF',
+  },
+  sourceList: {
+    gap: 8,
+  },
+  sourceCard: {
+    borderRadius: 12,
+    padding: 12,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  sourceCardActive: {
+    backgroundColor: '#ECFDF5',
+    borderColor: colors.primary,
+  },
+  sourceName: {
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: '900',
+  },
+  sourceNameActive: {
+    color: colors.primaryDark,
+  },
+  sourceMeta: {
+    color: colors.muted,
+    fontSize: 12,
+    marginTop: 2,
+  },
+  sourceMetaActive: {
+    color: colors.primary,
+  },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    borderRadius: 12,
+    padding: 12,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  switchTextWrap: {
+    flex: 1,
+  },
+  switchLabel: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: '900',
+  },
+  switchHint: {
+    color: colors.muted,
+    fontSize: 11,
+    fontWeight: '700',
+    marginTop: 2,
   },
 });

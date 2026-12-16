@@ -4,6 +4,7 @@ import {SafeAreaProvider} from 'react-native-safe-area-context';
 import {setUnauthorizedHandler} from './src/api/client';
 import {AuthScreen} from './src/screens/AuthScreen';
 import {HomeScreen} from './src/screens/HomeScreen';
+import {InvestorPortalScreen} from './src/screens/InvestorPortalScreen';
 import {SplashScreen} from './src/screens/SplashScreen';
 import type {Shop, User} from './src/types/api';
 import {clearSession, loadSession, saveSession} from './src/utils/sessionStorage';
@@ -42,12 +43,16 @@ function App() {
       {booting ? (
         <SplashScreen />
       ) : token && user ? (
-        <HomeScreen
-          token={token}
-          user={user}
-          shop={shop}
-          onLogout={handleLogout}
-        />
+        (user.investor_profiles?.length ?? 0) > 0 && (user.shops?.length ?? 0) === 0 && !shop ? (
+          <InvestorPortalScreen token={token} user={user} onLogout={handleLogout} />
+        ) : (
+          <HomeScreen
+            token={token}
+            user={user}
+            shop={shop}
+            onLogout={handleLogout}
+          />
+        )
       ) : (
         <AuthScreen
           onAuthenticated={(nextToken, nextUser, nextShop) => {
