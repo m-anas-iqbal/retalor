@@ -25,6 +25,7 @@ import {LoadingOverlay} from '../components/Loader';
 import {SelectField} from '../components/SelectField';
 import {colors} from '../theme/theme';
 import type {Category, Product, Shop, ShopType} from '../types/api';
+import {formatPKR} from '../utils/format';
 
 type Props = {
   token: string;
@@ -43,7 +44,7 @@ function isCloseToBottom(event: NativeSyntheticEvent<NativeScrollEvent>) {
 }
 
 function money(value: number | string) {
-  return `Rs ${Number(value || 0).toLocaleString('en-US', {maximumFractionDigits: 0})}`;
+  return formatPKR(value);
 }
 
 export function ProductsScreen({token, shop, shops}: Props) {
@@ -492,6 +493,7 @@ export function ProductsScreen({token, shop, shops}: Props) {
                 const isOut = qty <= 0;
                 const isLow = qty > 0 && qty <= LOW_STOCK_LIMIT;
                 const busy = updatingStockId === product.id;
+                const margin = Number(product.sale_price || 0) - Number(product.purchase_price || 0);
 
                 return (
                   <View key={product.id} style={styles.productCard}>
@@ -500,10 +502,12 @@ export function ProductsScreen({token, shop, shops}: Props) {
                         <Text style={styles.productName} numberOfLines={1}>
                           {product.name}
                         </Text>
-                        <Text style={styles.productMeta}>
-                          {product.category?.name || 'Uncategorized'}
-                          {product.sku ? ` · ${product.sku}` : ''}
-                        </Text>
+                        <View style={styles.metaRow}>
+                          <View style={styles.catPill}>
+                            <Text style={styles.catPillText}>{product.category?.name || 'Uncategorized'}</Text>
+                          </View>
+                          {product.sku ? <Text style={styles.skuText}>{product.sku}</Text> : null}
+                        </View>
                       </View>
                       <View
                         style={[
@@ -515,14 +519,23 @@ export function ProductsScreen({token, shop, shops}: Props) {
                             styles.stockPillText,
                             isOut ? styles.stockOutText : isLow ? styles.stockLowText : styles.stockOkText,
                           ]}>
-                          {isOut ? 'Out of Stock' : isLow ? `Low: ${qty}` : `In Stock: ${qty}`}
+                          {isOut ? 'Out' : isLow ? `Low: ${qty}` : `Qty: ${qty}`}
                         </Text>
                       </View>
                     </View>
 
-                    <Text style={styles.priceLine}>
-                      Buy {money(product.purchase_price)} · Sell {money(product.sale_price)}
-                    </Text>
+                    <View style={styles.priceRow}>
+                      <Text style={styles.priceLine}>
+                        Buy {money(product.purchase_price)} · Sell {money(product.sale_price)}
+                      </Text>
+                      {margin !== 0 ? (
+                        <View style={[styles.marginPill, margin < 0 && styles.marginPillLoss]}>
+                          <Text style={[styles.marginText, margin < 0 && styles.marginTextLoss]}>
+                            {margin > 0 ? `+${money(margin)}` : `-${money(Math.abs(margin))}`}
+                          </Text>
+                        </View>
+                      ) : null}
+                    </View>
 
                     <View style={styles.cardBottomRow}>
                       <View style={styles.stepper}>
@@ -900,9 +913,60 @@ const styles = StyleSheet.create({
   stockOutText: {
     color: '#B91C1C',
   },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 3,
+  },
+  catPill: {
+    borderRadius: 999,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+  },
+  catPillText: {
+    color: '#1D4ED8',
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  skuText: {
+    color: colors.muted,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  priceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  marginPill: {
+    borderRadius: 999,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+  },
+  marginPillLoss: {
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FECACA',
+  },
+  marginText: {
+    color: '#047857',
+    fontSize: 10,
+    fontWeight: '900',
+  },
+  marginTextLoss: {
+    color: '#B91C1C',
+  },
   priceLine: {
     color: colors.text,
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '800',
   },
   cardBottomRow: {

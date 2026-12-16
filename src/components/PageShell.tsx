@@ -20,7 +20,7 @@ type Props = {
   scrollEventThrottle?: number;
 };
 
-export function PageShell({title, copy, shopName, children, onScroll, scrollEventThrottle}: Props) {
+export function PageShell({title, shopName, children, onScroll, scrollEventThrottle}: Props) {
   return (
     <KeyboardAvoidingView
       style={styles.flex}
@@ -31,18 +31,15 @@ export function PageShell({title, copy, shopName, children, onScroll, scrollEven
         keyboardShouldPersistTaps="handled"
         onScroll={onScroll}
         scrollEventThrottle={scrollEventThrottle}>
-        <View style={styles.header}>
-          <View style={styles.titleRow}>
-            <Text style={styles.title}>{title}</Text>
-            {shopName ? (
-              <View style={styles.shopPill}>
-                <Text style={styles.shopPillText} numberOfLines={1}>
-                  {shopName}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-          {copy ? <Text style={styles.copy}>{copy}</Text> : null}
+        <View style={styles.titleRow}>
+          <Text style={styles.title}>{title}</Text>
+          {shopName ? (
+            <View style={styles.shopPill}>
+              <Text style={styles.shopPillText} numberOfLines={1}>
+                {shopName}
+              </Text>
+            </View>
+          ) : null}
         </View>
         {children}
       </ScrollView>
@@ -55,30 +52,27 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    gap: 10,
-    paddingBottom: 20,
-  },
-  header: {
-    paddingHorizontal: 2,
-    paddingTop: 2,
+    gap: 8,
+    paddingBottom: 18,
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
+    paddingHorizontal: 2,
   },
   title: {
     color: colors.text,
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '900',
     flexShrink: 1,
   },
   shopPill: {
-    maxWidth: '48%',
+    maxWidth: '50%',
     borderRadius: 999,
     paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingVertical: 2,
     backgroundColor: '#ECFDF5',
     borderWidth: 1,
     borderColor: '#A7F3D0',
@@ -87,11 +81,5 @@ const styles = StyleSheet.create({
     color: colors.primaryDark,
     fontSize: 11,
     fontWeight: '800',
-  },
-  copy: {
-    color: colors.muted,
-    fontSize: 12,
-    lineHeight: 17,
-    marginTop: 2,
   },
 });

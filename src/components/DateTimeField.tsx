@@ -5,6 +5,7 @@ import DateTimePicker, {
   type DateTimePickerEvent,
 } from '@react-native-community/datetimepicker';
 import {colors} from '../theme/theme';
+import {formatDisplayDate, formatDisplayTime} from '../utils/format';
 
 type Props = {
   label: string;
@@ -78,11 +79,17 @@ export function DateTimeField({label, value, mode, onChange, placeholder}: Props
     setOpen(false);
   }
 
+  const displayValue = value
+    ? mode === 'date'
+      ? formatDisplayDate(value)
+      : formatDisplayTime(value)
+    : placeholder || 'Select value';
+
   return (
     <View style={styles.wrap}>
       <Text style={styles.label}>{label}</Text>
       <Pressable onPress={openPicker} style={styles.control}>
-        <Text style={[styles.value, !value && styles.placeholder]}>{value || placeholder || 'Select value'}</Text>
+        <Text style={[styles.value, !value && styles.placeholder]}>{displayValue}</Text>
       </Pressable>
 
       {Platform.OS === 'ios' ? (

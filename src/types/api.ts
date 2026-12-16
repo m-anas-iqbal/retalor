@@ -454,8 +454,14 @@ export type DashboardSummary = {
   today_sales: number;
   today_expenses: number;
   today_net: number;
+  today_purchases?: number;
   month_sales: number;
   month_expenses: number;
+  month_purchases?: number;
+  customer_receivable?: number;
+  supplier_payable?: number;
+  draft_audits_count?: number;
+  shop_type_name?: string | null;
   low_stock_count: number;
   total_products: number;
   subscription?: {

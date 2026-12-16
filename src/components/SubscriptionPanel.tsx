@@ -6,6 +6,7 @@ import {Button, Field, Message} from './FormControls';
 import {LoadingOverlay} from './Loader';
 import {colors} from '../theme/theme';
 import type {Plan, Shop, Subscription, UploadAsset} from '../types/api';
+import {formatDisplayDate, formatPKR} from '../utils/format';
 
 type Props = {
   token: string;
@@ -209,15 +210,11 @@ export function SubscriptionPanel({token, shop}: Props) {
             <View style={styles.summaryGrid}>
               <Info
                 label="Price"
-                value={
-                  Number(subscription.price || 0) <= 0
-                    ? 'Free'
-                    : `Rs ${Number(subscription.price || 0).toLocaleString('en-US')}`
-                }
+                value={Number(subscription.price || 0) <= 0 ? 'Free' : formatPKR(subscription.price)}
               />
               <Info label="Duration" value={formatPlanDuration(subscription.plan)} />
-              <Info label="Start Date" value={subscription.starts_at || '-'} />
-              <Info label="End Date" value={subscription.ends_at || '-'} />
+              <Info label="Start Date" value={formatDisplayDate(subscription.starts_at)} />
+              <Info label="End Date" value={formatDisplayDate(subscription.ends_at)} />
             </View>
 
             {latestPayment ? (
@@ -283,7 +280,7 @@ export function SubscriptionPanel({token, shop}: Props) {
                           active && styles.planCardPriceActive,
                           alreadyUsed && styles.planCardDisabledText,
                         ]}>
-                        {priceNum <= 0 ? 'Free' : `Rs ${priceNum.toLocaleString('en-US')}`}
+                        {priceNum <= 0 ? 'Free' : formatPKR(priceNum)}
                       </Text>
                     </View>
                     <Text style={[styles.planCardMeta, active && styles.planCardMetaActive]}>

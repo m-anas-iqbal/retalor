@@ -6,7 +6,7 @@ import {Button, Message} from '../components/FormControls';
 import {LoadingOverlay} from '../components/Loader';
 import {colors} from '../theme/theme';
 import type {InvestorDailyEarning, InvestorPortalInvestment, User} from '../types/api';
-import {formatPKR} from '../utils/format';
+import {formatDisplayDate, formatPKR} from '../utils/format';
 
 type Props = {
   token: string;
@@ -142,7 +142,7 @@ export function InvestorPortalScreen({token, user, onLogout}: Props) {
               {reports.map(report => (
                 <View key={report.id} style={styles.reportCard}>
                   <View style={styles.rowBetween}>
-                    <Text style={styles.reportDate}>{report.report_date}</Text>
+                    <Text style={styles.reportDate}>{formatDisplayDate(report.report_date)}</Text>
                     <View style={styles.statusPill}>
                       <Text style={styles.statusText}>{report.status}</Text>
                     </View>

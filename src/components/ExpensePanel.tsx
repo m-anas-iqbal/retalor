@@ -14,6 +14,7 @@ import {LoadingOverlay} from './Loader';
 import {SelectField} from './SelectField';
 import {colors} from '../theme/theme';
 import type {Expense, ExpenseSummary, ExpenseType, Shop} from '../types/api';
+import {formatDisplayDate, formatPKR} from '../utils/format';
 
 type Props = {
   token: string;
@@ -37,7 +38,7 @@ function formatLocalDate(date: Date) {
 }
 
 function money(value: number | string) {
-  return `Rs ${Number(value || 0).toLocaleString('en-US', {maximumFractionDigits: 0})}`;
+  return formatPKR(value);
 }
 
 export function ExpensePanel({token, shop}: Props) {
@@ -314,7 +315,9 @@ export function ExpensePanel({token, shop}: Props) {
                   <View style={styles.rowBetween}>
                     <View style={styles.cardMain}>
                       <Text style={styles.amount}>{money(expense.amount)}</Text>
-                      <Text style={styles.name}>{expense.type?.name || 'General Expense'}</Text>
+                      <View style={styles.typePill}>
+                        <Text style={styles.typePillText}>{expense.type?.name || 'General Expense'}</Text>
+                      </View>
                     </View>
                     <View style={styles.cardActions}>
                       <Pressable onPress={() => openEditExpense(expense)} style={styles.editBtn}>
@@ -326,8 +329,8 @@ export function ExpensePanel({token, shop}: Props) {
                     </View>
                   </View>
                   <Text style={styles.meta}>
-                    {expense.expense_date}
-                    {expense.user?.name ? ` · ${expense.user.name}` : ''}
+                    {formatDisplayDate(expense.expense_date)}
+                    {expense.user?.name ? ` · By ${expense.user.name}` : ''}
                   </Text>
                   {expense.description ? <Text style={styles.noteText}>{expense.description}</Text> : null}
                 </View>
@@ -502,11 +505,20 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '900',
   },
-  name: {
-    color: colors.text,
-    fontSize: 14,
+  typePill: {
+    alignSelf: 'flex-start',
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    marginTop: 3,
+  },
+  typePillText: {
+    color: '#991B1B',
+    fontSize: 11,
     fontWeight: '800',
-    marginTop: 2,
   },
   cardActions: {
     flexDirection: 'row',

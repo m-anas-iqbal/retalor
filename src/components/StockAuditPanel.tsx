@@ -18,7 +18,7 @@ import type {
   StockAuditItem,
   StockAuditSummary,
 } from '../types/api';
-import {formatPKR, todayLocalDate} from '../utils/format';
+import {formatDisplayDate, formatPKR, todayLocalDate} from '../utils/format';
 import {Button, Field, Message} from './FormControls';
 import {LoadingOverlay} from './Loader';
 import {SelectField} from './SelectField';
@@ -237,7 +237,7 @@ export function StockAuditPanel({token, shop, role}: Props) {
   }
 
   function confirmDeleteDraft(audit: StockAudit) {
-    Alert.alert('Delete Draft Audit', `Delete draft ${audit.frequency} audit from ${audit.audit_date}?`, [
+    Alert.alert('Delete Draft Audit', `Delete draft ${audit.frequency} audit from ${formatDisplayDate(audit.audit_date)}?`, [
       {text: 'Cancel', style: 'cancel'},
       {
         text: 'Delete',
@@ -421,7 +421,7 @@ export function StockAuditPanel({token, shop, role}: Props) {
                     <View style={styles.rowBetween}>
                       <View style={styles.titleCol}>
                         <Text style={styles.auditTitle}>
-                          {audit.frequency.toUpperCase()} AUDIT · {audit.audit_date}
+                          {audit.frequency.toUpperCase()} AUDIT · {formatDisplayDate(audit.audit_date)}
                         </Text>
                         <Text style={styles.productMeta}>
                           Matched: {audit.matched_items} · Variance: {audit.variance_items} / {audit.total_items}

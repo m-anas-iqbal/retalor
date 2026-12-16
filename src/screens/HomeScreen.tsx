@@ -49,7 +49,6 @@ const allMenuItems: MenuItem[] = [
   {key: 'categories', label: 'Categories', hint: 'Organize product groups', icon: 'tag-outline', section: 'daily'},
   {key: 'stockReport', label: 'Stock Report', hint: 'Total stock value & alerts', icon: 'chart-box-outline', section: 'daily'},
   {key: 'stockAudits', label: 'Stock Audits', hint: 'Daily, weekly & monthly counts', icon: 'clipboard-check-outline', section: 'daily'},
-  {key: 'stockHistory', label: 'Stock History', hint: 'Stock add & remove log', icon: 'history', section: 'daily'},
   {key: 'employees', label: 'Staff / Employees', hint: 'Manage team access', icon: 'account-group-outline', section: 'team'},
   {key: 'investors', label: 'Investors', hint: 'Manage partner shares', icon: 'handshake-outline', section: 'team'},
   {key: 'investorReports', label: 'Investor Reports', hint: 'Daily partner payouts', icon: 'file-chart-outline', section: 'team'},
@@ -339,19 +338,6 @@ export function HomeScreen({token, user, shop, onLogout}: Props) {
         </Pressable>
       </View>
 
-      {activeShop ? (
-        <Pressable onPress={openShopSwitcher} style={styles.activeShopBar} accessibilityLabel="Change active shop">
-          <View style={styles.activeShopLeft}>
-            <View style={styles.activeDot} />
-            <Text style={styles.activeShopLabel}>Active Shop:</Text>
-            <Text style={styles.activeShopValue} numberOfLines={1}>
-              {activeShop.name}
-            </Text>
-          </View>
-          <Text style={styles.activeShopAction}>Change ▾</Text>
-        </Pressable>
-      ) : null}
-
       <View style={styles.shell}>
         {error ? <Message type="error" text={error} /> : null}
         <View key={activeShop?.id ?? 'no-shop'} style={styles.pageWrap}>
@@ -612,50 +598,10 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
   },
-  activeShopBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    backgroundColor: '#ECFDF5',
-    borderBottomWidth: 1,
-    borderBottomColor: '#A7F3D0',
-  },
-  activeShopLeft: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    minWidth: 0,
-  },
-  activeDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: colors.primary,
-  },
-  activeShopLabel: {
-    color: colors.primaryDark,
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  activeShopValue: {
-    color: colors.text,
-    fontSize: 12,
-    fontWeight: '900',
-    flexShrink: 1,
-  },
-  activeShopAction: {
-    color: colors.primary,
-    fontSize: 11,
-    fontWeight: '900',
-  },
   shell: {
     flex: 1,
     paddingHorizontal: 12,
-    paddingTop: 10,
+    paddingTop: 8,
     gap: 8,
   },
   pageWrap: {

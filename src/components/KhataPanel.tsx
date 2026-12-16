@@ -20,7 +20,7 @@ import type {
   SupplierSummary,
   SupplierTransaction,
 } from '../types/api';
-import {formatPKR, todayLocalDate} from '../utils/format';
+import {formatDisplayDate, formatPKR, todayLocalDate} from '../utils/format';
 import {Button, Field, Message} from './FormControls';
 import {LoadingOverlay} from './Loader';
 
@@ -422,7 +422,7 @@ export function KhataPanel({token, shop}: Props) {
                           <View key={tx.id} style={styles.txRow}>
                             <View style={styles.partyInfo}>
                               <Text style={styles.txTitle}>
-                                {tx.type === 'debit' ? 'Udhaar Diya' : 'Wapsi Mili'} · {tx.transaction_date}
+                                {tx.type === 'debit' ? 'Udhaar Diya' : 'Wapsi Mili'} · {formatDisplayDate(tx.transaction_date)}
                               </Text>
                               {tx.note ? <Text style={styles.txMeta}>{tx.note}</Text> : null}
                             </View>
@@ -492,7 +492,7 @@ export function KhataPanel({token, shop}: Props) {
                         <View key={tx.id} style={styles.txRow}>
                           <View style={styles.partyInfo}>
                             <Text style={styles.txTitle}>
-                              {tx.type === 'purchase' ? 'Maal Liya' : 'Payment Di'} · {tx.transaction_date}
+                              {tx.type === 'purchase' ? 'Maal Liya' : 'Payment Di'} · {formatDisplayDate(tx.transaction_date)}
                             </Text>
                             {tx.note ? <Text style={styles.txMeta}>{tx.note}</Text> : null}
                           </View>

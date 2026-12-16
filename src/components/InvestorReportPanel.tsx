@@ -5,6 +5,7 @@ import type {InvestorDailyEarning, InvestorReportSummary, Shop} from '../types/a
 import {colors} from '../theme/theme';
 import {Button, Field, Message} from './FormControls';
 import {DateTimeField} from './DateTimeField';
+import {formatDateRange, formatDisplayDate, formatPKR} from '../utils/format';
 
 type Props = {
   token: string;
@@ -12,11 +13,6 @@ type Props = {
 };
 
 type QuickRange = 'today' | '7d' | 'month' | 'clear';
-
-const money = new Intl.NumberFormat('en-PK', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
 
 function toIsoDate(date: Date): string {
   const year = date.getFullYear();
@@ -38,8 +34,7 @@ function shiftDaysIso(days: number): string {
 }
 
 function currency(value: unknown): string {
-  const amount = Number(value || 0);
-  return `Rs ${money.format(amount)}`;
+  return formatPKR(value as number | string | null | undefined);
 }
 
 export function InvestorReportPanel({token, shop}: Props) {
@@ -56,15 +51,15 @@ export function InvestorReportPanel({token, shop}: Props) {
 
   const rangeLabel = useMemo(() => {
     if (dateFrom && dateTo) {
-      return `${dateFrom} to ${dateTo}`;
+      return formatDateRange(dateFrom, dateTo);
     }
 
     if (dateFrom) {
-      return `From ${dateFrom}`;
+      return `From ${formatDisplayDate(dateFrom)}`;
     }
 
     if (dateTo) {
-      return `Until ${dateTo}`;
+      return `Until ${formatDisplayDate(dateTo)}`;
     }
 
     return 'All dates';
@@ -218,7 +213,7 @@ export function InvestorReportPanel({token, shop}: Props) {
               <View style={styles.rowTop}>
                 <View style={styles.rowTitleWrap}>
                   <Text style={styles.rowTitle}>{item.investor?.name || 'Investor'}</Text>
-                  <Text style={styles.rowMeta}>{item.report_date}</Text>
+                  <Text style={styles.rowMeta}>{formatDisplayDate(item.report_date)}</Text>
                 </View>
                 <View style={styles.statusPill}>
                   <Text style={styles.statusText}>{item.status}</Text>

@@ -5,7 +5,7 @@ import {listSuppliersApi} from '../api/khata';
 import {createPurchaseApi, deletePurchaseApi, listPurchasesApi} from '../api/purchases';
 import {colors} from '../theme/theme';
 import type {Purchase, PurchaseSummary, Shop, Supplier, UploadAsset} from '../types/api';
-import {formatPKR, todayLocalDate} from '../utils/format';
+import {formatDateRange, formatPKR, formatTimeRange, todayLocalDate} from '../utils/format';
 import {DateTimeField} from './DateTimeField';
 import {Button, Field, Message} from './FormControls';
 import {LoadingOverlay} from './Loader';
@@ -365,10 +365,10 @@ export function PurchasePanel({token, shop}: Props) {
                     </View>
 
                     <Text style={styles.meta}>
-                      {item.end_date && item.end_date !== item.start_date
-                        ? `${item.start_date} → ${item.end_date}`
-                        : item.start_date}
-                      {item.start_time || item.end_time ? ` · ${item.start_time || '-'} - ${item.end_time || '-'}` : ''}
+                      {formatDateRange(item.start_date, item.end_date)}
+                      {formatTimeRange(item.start_time, item.end_time)
+                        ? ` · ${formatTimeRange(item.start_time, item.end_time)}`
+                        : ''}
                     </Text>
                     {due > 0 ? (
                       <Text style={styles.dueText}>
@@ -376,7 +376,11 @@ export function PurchasePanel({token, shop}: Props) {
                       </Text>
                     ) : null}
                     {item.description ? <Text style={styles.meta}>{item.description}</Text> : null}
-                    {item.slip_url || item.slip_path ? <Text style={styles.slipBadge}>Slip attached</Text> : null}
+                    {item.slip_url || item.slip_path ? (
+                      <View style={styles.slipPill}>
+                        <Text style={styles.slipBadge}>Slip Attached</Text>
+                      </View>
+                    ) : null}
                   </View>
                 );
               })
@@ -660,10 +664,19 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
   },
-  slipBadge: {
-    color: colors.primary,
-    fontSize: 11,
-    fontWeight: '800',
+  slipPill: {
+    alignSelf: 'flex-start',
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
     marginTop: 2,
+  },
+  slipBadge: {
+    color: colors.primaryDark,
+    fontSize: 10,
+    fontWeight: '800',
   },
 });

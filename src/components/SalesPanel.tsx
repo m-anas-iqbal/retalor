@@ -6,6 +6,7 @@ import {Button, Field, Message} from './FormControls';
 import {LoadingOverlay} from './Loader';
 import {colors} from '../theme/theme';
 import type {Sale, SaleSummary, Shop} from '../types/api';
+import {formatDateRange, formatPKR, formatTimeRange} from '../utils/format';
 
 type Props = {
   token: string;
@@ -42,7 +43,7 @@ function startOfMonth() {
 }
 
 function money(value: number | string) {
-  return `Rs ${Number(value || 0).toLocaleString('en-US', {maximumFractionDigits: 0})}`;
+  return formatPKR(value);
 }
 
 export function SalesPanel({token, shop}: Props) {
@@ -354,9 +355,7 @@ export function SalesPanel({token, shop}: Props) {
                     <View style={styles.cardMain}>
                       <Text style={styles.amount}>{money(item.sales)}</Text>
                       <Text style={styles.dateText}>
-                        {item.start_date && item.end_date && item.end_date !== item.start_date
-                          ? `${item.start_date} → ${item.end_date}`
-                          : item.sale_date}
+                        {formatDateRange(item.start_date || item.sale_date, item.end_date || item.sale_date)}
                       </Text>
                     </View>
                     <View style={styles.cardActions}>
@@ -368,10 +367,14 @@ export function SalesPanel({token, shop}: Props) {
                       </Pressable>
                     </View>
                   </View>
-                  {item.start_time || item.end_time ? (
-                    <Text style={styles.meta}>Shift: {item.start_time || '-'} – {item.end_time || '-'}</Text>
+                  {formatTimeRange(item.start_time, item.end_time) ? (
+                    <Text style={styles.meta}>
+                      {formatTimeRange(item.start_time, item.end_time)}
+                      {item.user?.name ? ` · By ${item.user.name}` : ''}
+                    </Text>
+                  ) : item.user?.name ? (
+                    <Text style={styles.meta}>By {item.user.name}</Text>
                   ) : null}
-                  {item.user?.name ? <Text style={styles.meta}>Added by {item.user.name}</Text> : null}
                 </View>
               ))
             )}
