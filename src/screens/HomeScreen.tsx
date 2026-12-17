@@ -42,19 +42,19 @@ type QuickTab = {
 const allMenuItems: MenuItem[] = [
   {key: 'dashboard', label: 'Home', hint: 'Aaj ka Hisaab & overview', icon: 'view-dashboard-outline', section: 'daily'},
   {key: 'sales', label: 'Sales', hint: 'Daily cash & sales entries', icon: 'chart-bar', section: 'daily'},
-  {key: 'purchases', label: 'Purchases', hint: 'Supplier bills & slip uploads', icon: 'cart-outline', section: 'daily'},
-  {key: 'khata', label: 'Khata', hint: 'Customer udhaar & supplier baqaya', icon: 'book-open-outline', section: 'daily'},
+  {key: 'purchases', label: 'Purchases', hint: 'Supplier bills & slips', icon: 'cart-outline', section: 'daily'},
+  {key: 'khata', label: 'Khata (Udhaar)', hint: 'Customer & supplier balances', icon: 'book-open-outline', section: 'daily'},
   {key: 'expenses', label: 'Expenses', hint: 'Daily shop expenses', icon: 'receipt-text-outline', section: 'daily'},
   {key: 'products', label: 'Products & Stock', hint: 'Items & quick stock +/-', icon: 'cube-outline', section: 'daily'},
-  {key: 'categories', label: 'Categories', hint: 'Organize product groups', icon: 'tag-outline', section: 'daily'},
-  {key: 'stockReport', label: 'Stock Report', hint: 'Total stock value & alerts', icon: 'chart-box-outline', section: 'daily'},
+  {key: 'categories', label: 'Categories', hint: 'Product groups', icon: 'tag-outline', section: 'daily'},
+  {key: 'stockReport', label: 'Stock Report', hint: 'Stock value & low alerts', icon: 'chart-box-outline', section: 'daily'},
   {key: 'stockAudits', label: 'Stock Audits', hint: 'Daily, weekly & monthly counts', icon: 'clipboard-check-outline', section: 'daily'},
-  {key: 'employees', label: 'Staff / Employees', hint: 'Manage team access', icon: 'account-group-outline', section: 'team'},
-  {key: 'investors', label: 'Investors', hint: 'Manage partner shares', icon: 'handshake-outline', section: 'team'},
+  {key: 'employees', label: 'Staff', hint: 'Manage team access', icon: 'account-group-outline', section: 'team'},
+  {key: 'investors', label: 'Investors', hint: 'Partner shares', icon: 'handshake-outline', section: 'team'},
   {key: 'investorReports', label: 'Investor Reports', hint: 'Daily partner payouts', icon: 'file-chart-outline', section: 'team'},
-  {key: 'shop', label: 'Shop Settings', hint: 'Edit shop name & address', icon: 'storefront-outline', section: 'account'},
-  {key: 'subscription', label: 'Subscription', hint: 'Plan & payment proof', icon: 'credit-card-outline', section: 'account'},
-  {key: 'profile', label: 'My Profile', hint: 'Edit your account', icon: 'account-outline', section: 'account'},
+  {key: 'shop', label: 'Shop Info', hint: 'Shop name, phone & address', icon: 'storefront-outline', section: 'account'},
+  {key: 'subscription', label: 'Plan & Billing', hint: 'Plan limits & payments', icon: 'credit-card-outline', section: 'account'},
+  {key: 'profile', label: 'Profile', hint: 'Your account & password', icon: 'account-outline', section: 'account'},
 ];
 
 const ownerOnlyPages: AppPage[] = ['investors', 'investorReports', 'subscription', 'employees'];

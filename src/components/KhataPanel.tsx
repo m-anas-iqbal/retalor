@@ -1,14 +1,18 @@
-import React, {useCallback, useEffect, useState} from 'react';
-import {ActivityIndicator, Linking, Modal, Pressable, StyleSheet, Text, View} from 'react-native';
+import React, {useCallback, useEffect, useMemo, useState} from 'react';
+import {ActivityIndicator, Alert, Linking, Modal, Pressable, StyleSheet, Text, TextInput, View} from 'react-native';
 import {
   createCustomerApi,
   createCustomerTransactionApi,
   createSupplierApi,
   createSupplierTransactionApi,
+  deleteCustomerApi,
+  deleteSupplierApi,
   listCustomersApi,
   listCustomerTransactionsApi,
   listSuppliersApi,
   listSupplierTransactionsApi,
+  updateCustomerApi,
+  updateSupplierApi,
 } from '../api/khata';
 import {colors} from '../theme/theme';
 import type {
@@ -57,12 +61,40 @@ export function KhataPanel({token, shop}: Props) {
     total_payable: 0,
   });
 
+  const [searchQuery, setSearchQuery] = useState('');
   const [showAddParty, setShowAddParty] = useState(false);
+  const [editingPartyId, setEditingPartyId] = useState<number | null>(null);
   const [partyName, setPartyName] = useState('');
   const [partyCompany, setPartyCompany] = useState('');
   const [partyPhone, setPartyPhone] = useState('');
   const [partyAddress, setPartyAddress] = useState('');
   const [partyOpening, setPartyOpening] = useState('');
+
+  const filteredCustomers = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) {
+      return customers;
+    }
+    return customers.filter(
+      c =>
+        c.name.toLowerCase().includes(q) ||
+        (c.phone || '').toLowerCase().includes(q) ||
+        (c.address || '').toLowerCase().includes(q),
+    );
+  }, [customers, searchQuery]);
+
+  const filteredSuppliers = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) {
+      return suppliers;
+    }
+    return suppliers.filter(
+      s =>
+        s.name.toLowerCase().includes(q) ||
+        (s.company || '').toLowerCase().includes(q) ||
+        (s.phone || '').toLowerCase().includes(q),
+    );
+  }, [searchQuery, suppliers]);
 
   const [txModal, setTxModal] = useState<TxModalState>(null);
   const [txAmount, setTxAmount] = useState('');
@@ -103,12 +135,36 @@ export function KhataPanel({token, shop}: Props) {
   }, [refresh]);
 
   function resetPartyForm() {
+    setEditingPartyId(null);
     setPartyName('');
     setPartyCompany('');
     setPartyPhone('');
     setPartyAddress('');
     setPartyOpening('');
     setShowAddParty(false);
+  }
+
+  function openEditCustomer(customer: Customer) {
+    setEditingPartyId(customer.id);
+    setPartyName(customer.name);
+    setPartyPhone(customer.phone || '');
+    setPartyAddress(customer.address || '');
+    setPartyOpening('');
+    setError('');
+    setMessage('');
+    setShowAddParty(true);
+  }
+
+  function openEditSupplier(supplier: Supplier) {
+    setEditingPartyId(supplier.id);
+    setPartyName(supplier.name);
+    setPartyCompany(supplier.company || '');
+    setPartyPhone(supplier.phone || '');
+    setPartyAddress(supplier.address || '');
+    setPartyOpening('');
+    setError('');
+    setMessage('');
+    setShowAddParty(true);
   }
 
   async function saveParty() {
@@ -118,7 +174,7 @@ export function KhataPanel({token, shop}: Props) {
     }
 
     const openingNum = partyOpening.trim() ? Number(partyOpening) : 0;
-    if (!Number.isFinite(openingNum) || openingNum < 0) {
+    if (!editingPartyId && (!Number.isFinite(openingNum) || openingNum < 0)) {
       setError('Enter a valid opening balance.');
       return;
     }
@@ -129,13 +185,30 @@ export function KhataPanel({token, shop}: Props) {
 
     try {
       if (tab === 'customers') {
-        await createCustomerApi(token, shop.id, {
+        if (editingPartyId) {
+          await updateCustomerApi(token, shop.id, editingPartyId, {
+            name: partyName.trim(),
+            phone: partyPhone.trim() || null,
+            address: partyAddress.trim() || null,
+          });
+          setMessage('Customer updated.');
+        } else {
+          await createCustomerApi(token, shop.id, {
+            name: partyName.trim(),
+            phone: partyPhone.trim() || undefined,
+            address: partyAddress.trim() || undefined,
+            opening_balance: openingNum > 0 ? openingNum : undefined,
+          });
+          setMessage('Customer added to Khata.');
+        }
+      } else if (editingPartyId) {
+        await updateSupplierApi(token, shop.id, editingPartyId, {
           name: partyName.trim(),
-          phone: partyPhone.trim() || undefined,
-          address: partyAddress.trim() || undefined,
-          opening_balance: openingNum > 0 ? openingNum : undefined,
+          company: partyCompany.trim() || null,
+          phone: partyPhone.trim() || null,
+          address: partyAddress.trim() || null,
         });
-        setMessage('Customer added to Khata.');
+        setMessage('Supplier updated.');
       } else {
         await createSupplierApi(token, shop.id, {
           name: partyName.trim(),
@@ -154,6 +227,45 @@ export function KhataPanel({token, shop}: Props) {
     } finally {
       setSaving(false);
     }
+  }
+
+  function confirmDeleteParty(kind: 'customer' | 'supplier', id: number, name: string) {
+    Alert.alert(
+      kind === 'customer' ? 'Delete Customer' : 'Delete Supplier',
+      `Remove ${name} from Khata?`,
+      [
+        {text: 'Cancel', style: 'cancel'},
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            setSaving(true);
+            setError('');
+            setMessage('');
+            try {
+              if (kind === 'customer') {
+                await deleteCustomerApi(token, shop.id, id);
+                setMessage('Customer deleted.');
+              } else {
+                await deleteSupplierApi(token, shop.id, id);
+                setMessage('Supplier deleted.');
+              }
+              if (editingPartyId === id) {
+                resetPartyForm();
+              }
+              if (expandedId === id) {
+                setExpandedId(null);
+              }
+              await refresh();
+            } catch (exception) {
+              setError(exception instanceof Error ? exception.message : 'Could not delete entry.');
+            } finally {
+              setSaving(false);
+            }
+          },
+        },
+      ],
+    );
   }
 
   function openTxModal(next: TxModalState) {
@@ -307,7 +419,15 @@ export function KhataPanel({token, shop}: Props) {
         <View style={styles.panel}>
           <View style={styles.rowBetween}>
             <View style={styles.formTitleWrap}>
-              <Text style={styles.panelTitle}>{tab === 'customers' ? 'Add Customer' : 'Add Supplier'}</Text>
+              <Text style={styles.panelTitle}>
+                {editingPartyId
+                  ? tab === 'customers'
+                    ? 'Edit Customer'
+                    : 'Edit Supplier'
+                  : tab === 'customers'
+                  ? 'Add Customer'
+                  : 'Add Supplier'}
+              </Text>
               <Text style={styles.shopBadge}>For: {shop.name}</Text>
             </View>
             <Pressable onPress={resetPartyForm} style={styles.cancelBtn}>
@@ -320,6 +440,22 @@ export function KhataPanel({token, shop}: Props) {
             onChangeText={setPartyName}
             placeholder={tab === 'customers' ? 'e.g. Tariq Mehmood' : 'e.g. Hamza Traders'}
           />
+          <Field
+            label="Phone Number (Optional)"
+            value={partyPhone}
+            onChangeText={setPartyPhone}
+            placeholder="03001234567"
+            keyboardType="phone-pad"
+          />
+          {!editingPartyId ? (
+            <Field
+              label="Opening Balance (Rs, Optional)"
+              value={partyOpening}
+              onChangeText={setPartyOpening}
+              placeholder="0"
+              keyboardType="decimal-pad"
+            />
+          ) : null}
           {tab === 'suppliers' ? (
             <Field
               label="Company (Optional)"
@@ -329,51 +465,61 @@ export function KhataPanel({token, shop}: Props) {
             />
           ) : null}
           <Field
-            label="Phone Number (Optional)"
-            value={partyPhone}
-            onChangeText={setPartyPhone}
-            placeholder="03001234567"
-            keyboardType="phone-pad"
-          />
-          <Field
             label="Address (Optional)"
             value={partyAddress}
             onChangeText={setPartyAddress}
             placeholder="e.g. Main Bazar"
           />
-          <Field
-            label="Opening Balance (Rs, Optional)"
-            value={partyOpening}
-            onChangeText={setPartyOpening}
-            placeholder="0"
-            keyboardType="decimal-pad"
-          />
           <Button
-            title={tab === 'customers' ? 'Save Customer' : 'Save Supplier'}
+            title={
+              editingPartyId
+                ? tab === 'customers'
+                  ? 'Update Customer'
+                  : 'Update Supplier'
+                : tab === 'customers'
+                ? 'Save Customer'
+                : 'Save Supplier'
+            }
             onPress={saveParty}
             loading={saving}
           />
         </View>
       ) : (
-        <Pressable onPress={() => setShowAddParty(true)} style={styles.addMainBtn}>
-          <Text style={styles.addMainText}>
-            {tab === 'customers' ? '+ Add Customer' : '+ Add Supplier'}
-          </Text>
-        </Pressable>
+        <View style={styles.searchRow}>
+          <TextInput
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder={tab === 'customers' ? 'Search customer or phone...' : 'Search supplier or phone...'}
+            placeholderTextColor="#94A3B8"
+            style={styles.searchInput}
+          />
+          <Pressable
+            onPress={() => {
+              resetPartyForm();
+              setShowAddParty(true);
+            }}
+            style={styles.addMainBtn}>
+            <Text style={styles.addMainText}>
+              {tab === 'customers' ? '+ Add Customer' : '+ Add Supplier'}
+            </Text>
+          </Pressable>
+        </View>
       )}
 
       <View style={styles.panel}>
         <Text style={styles.panelTitle}>
           {tab === 'customers'
-            ? `Customers (${customers.length})`
-            : `Suppliers (${suppliers.length})`}
+            ? `Customers (${filteredCustomers.length})`
+            : `Suppliers (${filteredSuppliers.length})`}
         </Text>
 
         {tab === 'customers' ? (
-          customers.length === 0 ? (
-            <Text style={styles.emptyText}>No customers yet. Tap “+ Add Customer” to track Udhaar.</Text>
+          filteredCustomers.length === 0 ? (
+            <Text style={styles.emptyText}>
+              {searchQuery ? 'No matching customers found.' : 'No customers yet. Tap “+ Add Customer” to track Udhaar.'}
+            </Text>
           ) : (
-            customers.map(customer => {
+            filteredCustomers.map(customer => {
               const balance = Number(customer.current_balance || 0);
               const expanded = expandedId === customer.id;
               const logs = customerLogs[customer.id] || [];
@@ -411,13 +557,23 @@ export function KhataPanel({token, shop}: Props) {
                     </Pressable>
                   </View>
 
-                  {customer.phone && balance > 0 ? (
-                    <Pressable
-                      onPress={() => sendWhatsAppReminder(customer)}
-                      style={styles.whatsappBtn}>
-                      <Text style={styles.whatsappText}>Send WhatsApp Reminder</Text>
+                  <View style={styles.crudRow}>
+                    <Pressable onPress={() => openEditCustomer(customer)} style={styles.miniEditBtn}>
+                      <Text style={styles.miniEditText}>Edit</Text>
                     </Pressable>
-                  ) : null}
+                    <Pressable
+                      onPress={() => confirmDeleteParty('customer', customer.id, customer.name)}
+                      style={styles.miniDeleteBtn}>
+                      <Text style={styles.miniDeleteText}>Delete</Text>
+                    </Pressable>
+                    {customer.phone && balance > 0 ? (
+                      <Pressable
+                        onPress={() => sendWhatsAppReminder(customer)}
+                        style={styles.whatsappBtnInline}>
+                        <Text style={styles.whatsappText}>WhatsApp</Text>
+                      </Pressable>
+                    ) : null}
+                  </View>
 
                   {expanded ? (
                     <View style={styles.historyWrap}>
@@ -447,10 +603,12 @@ export function KhataPanel({token, shop}: Props) {
               );
             })
           )
-        ) : suppliers.length === 0 ? (
-          <Text style={styles.emptyText}>No suppliers yet. Tap “+ Add Supplier” to track Baqaya.</Text>
+        ) : filteredSuppliers.length === 0 ? (
+          <Text style={styles.emptyText}>
+            {searchQuery ? 'No matching suppliers found.' : 'No suppliers yet. Tap “+ Add Supplier” to track Baqaya.'}
+          </Text>
         ) : (
-          suppliers.map(supplier => {
+          filteredSuppliers.map(supplier => {
             const balance = Number(supplier.current_balance || 0);
             const expanded = expandedId === supplier.id;
             const logs = supplierLogs[supplier.id] || [];
@@ -486,6 +644,17 @@ export function KhataPanel({token, shop}: Props) {
                     onPress={() => toggleHistory('supplier', supplier.id)}
                     style={styles.actionBtn}>
                     <Text style={styles.actionBtnText}>{expanded ? 'Hide' : 'History'}</Text>
+                  </Pressable>
+                </View>
+
+                <View style={styles.crudRow}>
+                  <Pressable onPress={() => openEditSupplier(supplier)} style={styles.miniEditBtn}>
+                    <Text style={styles.miniEditText}>Edit</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => confirmDeleteParty('supplier', supplier.id, supplier.name)}
+                    style={styles.miniDeleteBtn}>
+                    <Text style={styles.miniDeleteText}>Delete</Text>
                   </Pressable>
                 </View>
 
@@ -623,8 +792,25 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     marginTop: 4,
   },
+  searchRow: {
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'center',
+  },
+  searchInput: {
+    flex: 1,
+    minHeight: 42,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 10,
+    color: colors.text,
+    fontSize: 13,
+  },
   addMainBtn: {
     minHeight: 42,
+    paddingHorizontal: 12,
     borderRadius: 10,
     backgroundColor: colors.primary,
     alignItems: 'center',
@@ -632,8 +818,8 @@ const styles = StyleSheet.create({
   },
   addMainText: {
     color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '800',
+    fontSize: 12,
+    fontWeight: '900',
   },
   panel: {
     borderRadius: 12,
@@ -758,15 +944,46 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '900',
   },
-  whatsappBtn: {
-    borderRadius: 10,
-    paddingVertical: 9,
+  crudRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  miniEditBtn: {
+    flex: 1,
+    borderRadius: 8,
+    paddingVertical: 6,
+    alignItems: 'center',
+    backgroundColor: colors.successSoft,
+  },
+  miniEditText: {
+    color: colors.primary,
+    fontSize: 11,
+    fontWeight: '900',
+  },
+  miniDeleteBtn: {
+    flex: 1,
+    borderRadius: 8,
+    paddingVertical: 6,
+    alignItems: 'center',
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+  },
+  miniDeleteText: {
+    color: '#B91C1C',
+    fontSize: 11,
+    fontWeight: '900',
+  },
+  whatsappBtnInline: {
+    flex: 1.2,
+    borderRadius: 8,
+    paddingVertical: 6,
     alignItems: 'center',
     backgroundColor: '#16A34A',
   },
   whatsappText: {
     color: '#FFFFFF',
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '900',
   },
   historyWrap: {

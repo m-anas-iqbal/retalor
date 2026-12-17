@@ -35,13 +35,7 @@ type Props = {
 
 type ProductView = 'list' | 'form';
 
-const PAGE_SIZE = 15;
 const LOW_STOCK_LIMIT = 5;
-
-function isCloseToBottom(event: NativeSyntheticEvent<NativeScrollEvent>) {
-  const {layoutMeasurement, contentOffset, contentSize} = event.nativeEvent;
-  return layoutMeasurement.height + contentOffset.y >= contentSize.height - 80;
-}
 
 function money(value: number | string) {
   return formatPKR(value);
@@ -51,9 +45,12 @@ export function ProductsScreen({token, shop, shops}: Props) {
   const [view, setView] = useState<ProductView>('list');
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [page, setPage] = useState(1);
+  const [lastPage, setLastPage] = useState(1);
+  const [totalProducts, setTotalProducts] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterCategory, setFilterCategory] = useState<string>('all');
-  const [visibleProductCount, setVisibleProductCount] = useState(PAGE_SIZE);
   const [editingProductId, setEditingProductId] = useState<number | null>(null);
   const [updatingStockId, setUpdatingStockId] = useState<number | null>(null);
   const [productName, setProductName] = useState('');
@@ -130,12 +127,15 @@ export function ProductsScreen({token, shop, shops}: Props) {
       try {
         const [categoryResponse, productResponse] = await Promise.all([
           listCategoriesApi(token, shop.id),
-          listProductsApi(token, shop.id),
+          listProductsApi(token, shop.id, {page: 1}),
         ]);
 
+        const paginated = productResponse.data?.products;
         setCategories(categoryResponse.data?.categories.data || []);
-        setProducts(productResponse.data?.products.data || []);
-        setVisibleProductCount(PAGE_SIZE);
+        setProducts(paginated?.data || []);
+        setPage(paginated?.current_page || 1);
+        setLastPage(paginated?.last_page || 1);
+        setTotalProducts(paginated?.total || paginated?.data?.length || 0);
       } catch (exception) {
         setError(exception instanceof Error ? exception.message : 'Products load failed.');
       } finally {
@@ -145,6 +145,32 @@ export function ProductsScreen({token, shop, shops}: Props) {
     },
     [shop.id, token],
   );
+
+  async function loadMoreProducts() {
+    if (loadingMore || page >= lastPage) {
+      return;
+    }
+
+    setLoadingMore(true);
+    setError('');
+    try {
+      const nextPage = page + 1;
+      const productResponse = await listProductsApi(token, shop.id, {page: nextPage});
+      const paginated = productResponse.data?.products;
+      const nextItems = paginated?.data || [];
+      setProducts(prev => {
+        const existingIds = new Set(prev.map(item => item.id));
+        return [...prev, ...nextItems.filter(item => !existingIds.has(item.id))];
+      });
+      setPage(paginated?.current_page || nextPage);
+      setLastPage(paginated?.last_page || lastPage);
+      setTotalProducts(paginated?.total || totalProducts);
+    } catch (exception) {
+      setError(exception instanceof Error ? exception.message : 'Could not load more products.');
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   useEffect(() => {
     refresh();
@@ -273,12 +299,8 @@ export function ProductsScreen({token, shop, shops}: Props) {
     }
   }
 
-  function handleProductScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
-    if (view !== 'list' || !isCloseToBottom(event)) {
-      return;
-    }
-
-    setVisibleProductCount(current => Math.min(current + PAGE_SIZE, filteredProducts.length));
+  function handleProductScroll(_event: NativeSyntheticEvent<NativeScrollEvent>) {
+    // Pagination is handled explicitly via the Load More button below
   }
 
   async function adjustQuickStock(product: Product, delta: 1 | -1) {
@@ -488,7 +510,7 @@ export function ProductsScreen({token, shop, shops}: Props) {
                   : 'No products added yet. Tap “+ Add” to add your first item.'}
               </Text>
             ) : (
-              filteredProducts.slice(0, visibleProductCount).map(product => {
+              filteredProducts.map(product => {
                 const qty = Number(product.stock_quantity || 0);
                 const isOut = qty <= 0;
                 const isLow = qty > 0 && qty <= LOW_STOCK_LIMIT;
@@ -565,9 +587,16 @@ export function ProductsScreen({token, shop, shops}: Props) {
               })
             )}
 
-            {filteredProducts.length > visibleProductCount ? (
+            {page < lastPage ? (
+              <Button
+                title={`Load More (Showing ${products.length} of ${totalProducts})`}
+                onPress={loadMoreProducts}
+                loading={loadingMore}
+                variant="secondary"
+              />
+            ) : totalProducts > 0 ? (
               <Text style={styles.paginationText}>
-                Showing {Math.min(visibleProductCount, filteredProducts.length)} of {filteredProducts.length}
+                Showing {filteredProducts.length} of {totalProducts} products
               </Text>
             ) : null}
           </View>

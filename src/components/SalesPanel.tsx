@@ -49,6 +49,10 @@ function money(value: number | string) {
 export function SalesPanel({token, shop}: Props) {
   const [view, setView] = useState<SalesView>('list');
   const [salesItems, setSalesItems] = useState<Sale[]>([]);
+  const [page, setPage] = useState(1);
+  const [lastPage, setLastPage] = useState(1);
+  const [totalSales, setTotalSales] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [summary, setSummary] = useState<SaleSummary>(emptySummary);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [saleDate, setSaleDate] = useState(formatLocalDate(new Date()));
@@ -73,8 +77,12 @@ export function SalesPanel({token, shop}: Props) {
       setError('');
 
       try {
-        const response = await listSalesApi(token, shop.id, filters);
-        setSalesItems(response.data?.sales.data || []);
+        const response = await listSalesApi(token, shop.id, {...filters, page: 1});
+        const paginated = response.data?.sales;
+        setSalesItems(paginated?.data || []);
+        setPage(paginated?.current_page || 1);
+        setLastPage(paginated?.last_page || 1);
+        setTotalSales(paginated?.total || paginated?.data?.length || 0);
         setSummary(response.data?.summary || emptySummary);
       } catch (exception) {
         setError(exception instanceof Error ? exception.message : 'Sales load failed.');
@@ -84,6 +92,36 @@ export function SalesPanel({token, shop}: Props) {
     },
     [shop.id, token],
   );
+
+  async function loadMoreSales() {
+    if (loadingMore || page >= lastPage) {
+      return;
+    }
+
+    setLoadingMore(true);
+    setError('');
+    try {
+      const nextPage = page + 1;
+      const response = await listSalesApi(token, shop.id, {
+        date_from: dateFrom || undefined,
+        date_to: dateTo || undefined,
+        page: nextPage,
+      });
+      const paginated = response.data?.sales;
+      const nextItems = paginated?.data || [];
+      setSalesItems(prev => {
+        const existingIds = new Set(prev.map(item => item.id));
+        return [...prev, ...nextItems.filter(item => !existingIds.has(item.id))];
+      });
+      setPage(paginated?.current_page || nextPage);
+      setLastPage(paginated?.last_page || lastPage);
+      setTotalSales(paginated?.total || totalSales);
+    } catch (exception) {
+      setError(exception instanceof Error ? exception.message : 'Could not load more sales.');
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   useEffect(() => {
     refresh();
@@ -378,6 +416,14 @@ export function SalesPanel({token, shop}: Props) {
                 </View>
               ))
             )}
+            {page < lastPage ? (
+              <Button
+                title={`Load More (Showing ${salesItems.length} of ${totalSales})`}
+                onPress={loadMoreSales}
+                loading={loadingMore}
+                variant="secondary"
+              />
+            ) : null}
           </View>
         </>
       )}

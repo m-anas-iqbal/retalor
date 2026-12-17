@@ -32,6 +32,29 @@ export function createSupplierApi(
   });
 }
 
+export function updateSupplierApi(
+  token: string,
+  shopId: number,
+  supplierId: number,
+  input: {
+    name?: string;
+    company?: string | null;
+    phone?: string | null;
+    address?: string | null;
+  },
+) {
+  return apiRequest<{supplier: Supplier}>(`/shops/${shopId}/suppliers/${supplierId}`, 'PUT', {
+    token,
+    body: input,
+  });
+}
+
+export function deleteSupplierApi(token: string, shopId: number, supplierId: number) {
+  return apiRequest<null>(`/shops/${shopId}/suppliers/${supplierId}`, 'DELETE', {
+    token,
+  });
+}
+
 export function listSupplierTransactionsApi(token: string, shopId: number, supplierId: number) {
   return apiRequest<{supplier: Supplier; transactions: Paginated<SupplierTransaction> | SupplierTransaction[]}>(
     `/shops/${shopId}/suppliers/${supplierId}/transactions`,
@@ -77,6 +100,28 @@ export function createCustomerApi(
   return apiRequest<{customer: Customer}>(`/shops/${shopId}/customers`, 'POST', {
     token,
     body: input,
+  });
+}
+
+export function updateCustomerApi(
+  token: string,
+  shopId: number,
+  customerId: number,
+  input: {
+    name?: string;
+    phone?: string | null;
+    address?: string | null;
+  },
+) {
+  return apiRequest<{customer: Customer}>(`/shops/${shopId}/customers/${customerId}`, 'PUT', {
+    token,
+    body: input,
+  });
+}
+
+export function deleteCustomerApi(token: string, shopId: number, customerId: number) {
+  return apiRequest<null>(`/shops/${shopId}/customers/${customerId}`, 'DELETE', {
+    token,
   });
 }
 

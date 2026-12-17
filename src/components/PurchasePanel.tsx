@@ -1,7 +1,7 @@
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {Alert, Image, Pressable, StyleSheet, Text, View} from 'react-native';
 import {launchImageLibrary} from 'react-native-image-picker';
-import {listSuppliersApi} from '../api/khata';
+import {createSupplierApi, listSuppliersApi} from '../api/khata';
 import {createPurchaseApi, deletePurchaseApi, listPurchasesApi} from '../api/purchases';
 import {colors} from '../theme/theme';
 import type {Purchase, PurchaseSummary, Shop, Supplier, UploadAsset} from '../types/api';
@@ -43,6 +43,12 @@ export function PurchasePanel({token, shop}: Props) {
   const [endTime, setEndTime] = useState('21:00');
   const [description, setDescription] = useState('');
   const [slip, setSlip] = useState<UploadAsset | undefined>();
+
+  const [showQuickSupplier, setShowQuickSupplier] = useState(false);
+  const [quickSupplierName, setQuickSupplierName] = useState('');
+  const [quickSupplierPhone, setQuickSupplierPhone] = useState('');
+  const [quickSupplierCompany, setQuickSupplierCompany] = useState('');
+  const [savingSupplier, setSavingSupplier] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -98,9 +104,42 @@ export function PurchasePanel({token, shop}: Props) {
     setEndTime('21:00');
     setDescription('');
     setSlip(undefined);
+    setShowQuickSupplier(false);
+    setQuickSupplierName('');
+    setQuickSupplierPhone('');
+    setQuickSupplierCompany('');
     setError('');
     setMessage('');
     setView('form');
+  }
+
+  async function saveQuickSupplier() {
+    if (!quickSupplierName.trim()) {
+      setError('Enter supplier name.');
+      return;
+    }
+
+    setSavingSupplier(true);
+    setError('');
+    try {
+      const response = await createSupplierApi(token, shop.id, {
+        name: quickSupplierName.trim(),
+        phone: quickSupplierPhone.trim() || undefined,
+        company: quickSupplierCompany.trim() || undefined,
+      });
+      const created = response.data!.supplier;
+      setSuppliers(prev => [created, ...prev]);
+      setSupplierId(String(created.id));
+      setQuickSupplierName('');
+      setQuickSupplierPhone('');
+      setQuickSupplierCompany('');
+      setShowQuickSupplier(false);
+      setMessage(`Supplier "${created.name}" added & selected.`);
+    } catch (exception) {
+      setError(exception instanceof Error ? exception.message : 'Could not add supplier.');
+    } finally {
+      setSavingSupplier(false);
+    }
   }
 
   async function pickSlip() {
@@ -216,13 +255,58 @@ export function PurchasePanel({token, shop}: Props) {
             keyboardType="decimal-pad"
           />
 
+          <View style={styles.supplierHeaderRow}>
+            <Text style={styles.fieldLabelInline}>Supplier (Optional)</Text>
+            <Pressable
+              onPress={() => {
+                setShowQuickSupplier(prev => !prev);
+                setError('');
+              }}
+              style={styles.quickAddLink}>
+              <Text style={styles.quickAddLinkText}>
+                {showQuickSupplier ? 'Close' : '+ New Supplier'}
+              </Text>
+            </Pressable>
+          </View>
+
+          {showQuickSupplier ? (
+            <View style={styles.quickSupplierBox}>
+              <Field
+                label="Supplier Name"
+                value={quickSupplierName}
+                onChangeText={setQuickSupplierName}
+                placeholder="e.g. Hamza Traders"
+              />
+              <View style={styles.twoCol}>
+                <View style={styles.col}>
+                  <Field
+                    label="Phone (Optional)"
+                    value={quickSupplierPhone}
+                    onChangeText={setQuickSupplierPhone}
+                    placeholder="03001234567"
+                    keyboardType="phone-pad"
+                  />
+                </View>
+                <View style={styles.col}>
+                  <Field
+                    label="Company (Optional)"
+                    value={quickSupplierCompany}
+                    onChangeText={setQuickSupplierCompany}
+                    placeholder="Wholesale Co."
+                  />
+                </View>
+              </View>
+              <Button title="Save & Select Supplier" onPress={saveQuickSupplier} loading={savingSupplier} />
+            </View>
+          ) : null}
+
           <SelectField
-            label="Supplier (Optional)"
+            label=""
             value={supplierId}
             options={supplierOptions}
             onChange={setSupplierId}
             placeholder="Choose supplier"
-            emptyLabel="Add suppliers in Khata first"
+            emptyLabel="Tap + New Supplier above"
           />
 
           <Text style={styles.fieldLabel}>Payment Type</Text>
@@ -504,6 +588,38 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '800',
     marginBottom: 8,
+  },
+  supplierHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
+  fieldLabelInline: {
+    color: colors.text,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  quickAddLink: {
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    backgroundColor: colors.successSoft,
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+  },
+  quickAddLinkText: {
+    color: colors.primaryDark,
+    fontSize: 11,
+    fontWeight: '900',
+  },
+  quickSupplierBox: {
+    borderRadius: 12,
+    padding: 10,
+    marginBottom: 10,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
   },
   pillRow: {
     flexDirection: 'row',
