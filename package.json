@@ -4,6 +4,9 @@
   "private": true,
   "scripts": {
     "android": "react-native run-android",
+    "build:apk": "set GRADLE_OPTS=-Djava.net.preferIPv4Stack=true && set JAVA_TOOL_OPTIONS=-Djava.net.preferIPv4Stack=true && cd android && gradlew.bat assembleRelease",
+    "build:apk:clean": "set GRADLE_OPTS=-Djava.net.preferIPv4Stack=true && set JAVA_TOOL_OPTIONS=-Djava.net.preferIPv4Stack=true && cd android && gradlew.bat clean assembleRelease",
+    "build:aab": "set GRADLE_OPTS=-Djava.net.preferIPv4Stack=true && set JAVA_TOOL_OPTIONS=-Djava.net.preferIPv4Stack=true && cd android && gradlew.bat bundleRelease",
     "ios": "react-native run-ios",
     "lint": "eslint .",
     "start": "react-native start",
