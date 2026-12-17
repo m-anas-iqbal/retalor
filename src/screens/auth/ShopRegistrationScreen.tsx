@@ -1,6 +1,6 @@
 import React, {useEffect, useMemo, useState} from 'react';
 import {Image, Pressable, StyleSheet, Switch, Text, View} from 'react-native';
-import {launchImageLibrary} from 'react-native-image-picker';
+import {launchCamera, launchImageLibrary} from 'react-native-image-picker';
 import {registerShopApi} from '../../api/auth';
 import {listShopTypesApi} from '../../api/shop';
 import {listPlansApi} from '../../api/subscriptions';
@@ -105,24 +105,41 @@ export function ShopRegistrationScreen({navigate, onAuthenticated}: AuthScreenPr
     }
   }
 
-  async function pickScreenshot() {
-    const result = await launchImageLibrary({
-      mediaType: 'photo',
-      selectionLimit: 1,
-      quality: 0.8,
-    });
+  async function pickScreenshot(source: 'camera' | 'gallery') {
+    setError('');
+    try {
+      const options = {
+        mediaType: 'photo' as const,
+        selectionLimit: 1,
+        maxWidth: 1280,
+        maxHeight: 1280,
+        quality: 0.7 as const,
+      };
+      const result = source === 'camera' ? await launchCamera(options) : await launchImageLibrary(options);
 
-    const asset = result.assets?.[0];
+      if (result.didCancel) {
+        return;
+      }
 
-    if (!asset?.uri) {
-      return;
+      if (result.errorCode) {
+        setError(result.errorMessage || 'Could not access camera or gallery.');
+        return;
+      }
+
+      const asset = result.assets?.[0];
+
+      if (!asset?.uri) {
+        return;
+      }
+
+      setScreenshot({
+        uri: asset.uri,
+        type: asset.type || 'image/jpeg',
+        fileName: asset.fileName || 'payment-proof.jpg',
+      });
+    } catch {
+      setError('Could not open camera or gallery.');
     }
-
-    setScreenshot({
-      uri: asset.uri,
-      type: asset.type || 'image/jpeg',
-      fileName: asset.fileName || 'payment-proof.jpg',
-    });
   }
 
   function goNext() {
@@ -481,11 +498,14 @@ export function ShopRegistrationScreen({navigate, onAuthenticated}: AuthScreenPr
                   ) : (
                     <Text style={styles.muted}>Upload your transfer receipt screenshot.</Text>
                   )}
-                  <Button
-                    title={screenshot ? 'Change Screenshot' : 'Choose Screenshot'}
-                    onPress={pickScreenshot}
-                    variant="secondary"
-                  />
+                  <View style={styles.navRow}>
+                    <View style={styles.navCell}>
+                      <Button title="Take Photo" onPress={() => pickScreenshot('camera')} variant="secondary" />
+                    </View>
+                    <View style={styles.navCell}>
+                      <Button title="Gallery" onPress={() => pickScreenshot('gallery')} variant="secondary" />
+                    </View>
+                  </View>
                 </View>
               ) : null}
             </>

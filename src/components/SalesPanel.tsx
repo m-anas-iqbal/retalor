@@ -7,6 +7,7 @@ import {LoadingOverlay} from './Loader';
 import {colors} from '../theme/theme';
 import type {Sale, SaleSummary, Shop} from '../types/api';
 import {formatDateRange, formatPKR, formatTimeRange} from '../utils/format';
+import {enqueueOfflineAction, isOfflineNetworkError} from '../utils/offlineQueue';
 
 type Props = {
   token: string;
@@ -173,16 +174,16 @@ export function SalesPanel({token, shop}: Props) {
     setError('');
     setMessage('');
 
-    try {
-      const resolvedEndDate = showShiftTime ? endDate || saleDate : saleDate;
-      const payload = {
-        sale_date: saleDate,
-        start_date: saleDate,
-        end_date: resolvedEndDate,
-        sales: amountNum,
-        ...(showShiftTime ? {start_time: startTime, end_time: endTime} : {}),
-      };
+    const resolvedEndDate = showShiftTime ? endDate || saleDate : saleDate;
+    const payload = {
+      sale_date: saleDate,
+      start_date: saleDate,
+      end_date: resolvedEndDate,
+      sales: amountNum,
+      ...(showShiftTime ? {start_time: startTime, end_time: endTime} : {}),
+    };
 
+    try {
       if (editingId) {
         await updateSaleApi(token, shop.id, editingId, payload);
         setMessage('Sale updated.');
@@ -199,7 +200,14 @@ export function SalesPanel({token, shop}: Props) {
         date_to: dateTo || undefined,
       });
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Could not save sale.');
+      if (!editingId && isOfflineNetworkError(exception)) {
+        await enqueueOfflineAction({kind: 'sale', shopId: shop.id, payload});
+        setSalesAmount('');
+        setView('list');
+        setMessage('Saved offline — tap Sync when internet returns.');
+      } else {
+        setError(exception instanceof Error ? exception.message : 'Could not save sale.');
+      }
     } finally {
       setSaving(false);
     }

@@ -3,6 +3,7 @@ import {Modal, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native
 import {ModuleBadge} from './ModuleBadge';
 import type {AppPage} from '../types/navigation';
 import {colors} from '../theme/theme';
+import {useLang} from '../utils/i18n';
 
 export type MenuSectionKey = 'daily' | 'team' | 'account';
 
@@ -26,22 +27,22 @@ type Props = {
   onClose: () => void;
 };
 
-const sectionTitles: Array<{key: MenuSectionKey; title: string}> = [
-  {key: 'daily', title: 'Daily Business'},
-  {key: 'team', title: 'Team & Partners'},
-  {key: 'account', title: 'Shop & Account'},
-];
-
 export function AppMenu({visible, items, activePage, shopName, userName, role, onSelect, onLogout, onClose}: Props) {
+  const {lang, setLang, t} = useLang();
+
   const groupedSections = useMemo(
     () =>
-      sectionTitles
+      [
+        {key: 'daily' as MenuSectionKey, title: t('Daily Business', 'Rozana Kaam')},
+        {key: 'team' as MenuSectionKey, title: t('Team & Partners', 'Team aur Partners')},
+        {key: 'account' as MenuSectionKey, title: t('Shop & Account', 'Dukaan aur Account')},
+      ]
         .map(section => ({
           ...section,
           items: items.filter(item => item.section === section.key),
         }))
         .filter(section => section.items.length > 0),
-    [items],
+    [items, t],
   );
 
   return (
@@ -61,6 +62,22 @@ export function AppMenu({visible, items, activePage, shopName, userName, role, o
               <Pressable onPress={onClose} style={styles.closeIconButton} accessibilityLabel="Close menu">
                 <Text style={styles.closeIconText}>✕</Text>
               </Pressable>
+            </View>
+
+            <View style={styles.langRow}>
+              <Text style={styles.langLabel}>{t('Language', 'Zaban')}</Text>
+              <View style={styles.langSegment}>
+                <Pressable
+                  onPress={() => setLang('en')}
+                  style={[styles.langBtn, lang === 'en' && styles.langBtnActive]}>
+                  <Text style={[styles.langBtnText, lang === 'en' && styles.langBtnTextActive]}>English</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setLang('ur')}
+                  style={[styles.langBtn, lang === 'ur' && styles.langBtnActive]}>
+                  <Text style={[styles.langBtnText, lang === 'ur' && styles.langBtnTextActive]}>Roman Urdu</Text>
+                </Pressable>
+              </View>
             </View>
           </View>
 
@@ -91,7 +108,7 @@ export function AppMenu({visible, items, activePage, shopName, userName, role, o
 
           <View style={styles.footer}>
             <Pressable onPress={onLogout} style={styles.logoutButton}>
-              <Text style={styles.logoutText}>Sign Out</Text>
+              <Text style={styles.logoutText}>{t('Sign Out', 'Logout')}</Text>
             </Pressable>
           </View>
         </Pressable>
@@ -154,6 +171,44 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 16,
     fontWeight: '900',
+  },
+  langRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+  },
+  langLabel: {
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  langSegment: {
+    flexDirection: 'row',
+    backgroundColor: '#F1F5F9',
+    borderRadius: 999,
+    padding: 3,
+    gap: 2,
+  },
+  langBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  langBtnActive: {
+    backgroundColor: colors.primary,
+  },
+  langBtnText: {
+    color: colors.muted,
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  langBtnTextActive: {
+    color: '#FFFFFF',
   },
   list: {
     gap: 16,

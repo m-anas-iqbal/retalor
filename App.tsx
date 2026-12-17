@@ -7,7 +7,8 @@ import {HomeScreen} from './src/screens/HomeScreen';
 import {InvestorPortalScreen} from './src/screens/InvestorPortalScreen';
 import {SplashScreen} from './src/screens/SplashScreen';
 import type {Shop, User} from './src/types/api';
-import {clearSession, loadSession, saveSession} from './src/utils/sessionStorage';
+import {LanguageProvider} from './src/utils/i18n';
+import {clearSession, hydrateSession, loadSession, saveSession} from './src/utils/sessionStorage';
 
 function App() {
   const initialSession = loadSession();
@@ -29,42 +30,73 @@ function App() {
   }, [handleLogout]);
 
   useEffect(() => {
-    const timer = setTimeout(() => setBooting(false), 400);
+    let active = true;
+    let hydrated = false;
+    let minDelayDone = false;
 
-    return () => clearTimeout(timer);
+    const finishIfReady = () => {
+      if (active && hydrated && minDelayDone) {
+        setBooting(false);
+      }
+    };
+
+    const timer = setTimeout(() => {
+      minDelayDone = true;
+      finishIfReady();
+    }, 300);
+
+    hydrateSession()
+      .then(stored => {
+        if (active && stored?.token && stored?.user) {
+          setToken(stored.token);
+          setUser(stored.user);
+          setShop(stored.shop || stored.user.shops?.[0]);
+        }
+      })
+      .finally(() => {
+        hydrated = true;
+        finishIfReady();
+      });
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, []);
 
   return (
-    <SafeAreaProvider>
-      <StatusBar
-        barStyle={booting ? 'light-content' : 'dark-content'}
-        backgroundColor={booting ? '#064E3B' : '#F6F8F4'}
-      />
-      {booting ? (
-        <SplashScreen />
-      ) : token && user ? (
-        (user.investor_profiles?.length ?? 0) > 0 && (user.shops?.length ?? 0) === 0 && !shop ? (
-          <InvestorPortalScreen token={token} user={user} onLogout={handleLogout} />
-        ) : (
-          <HomeScreen
-            token={token}
-            user={user}
-            shop={shop}
-            onLogout={handleLogout}
-          />
-        )
-      ) : (
-        <AuthScreen
-          onAuthenticated={(nextToken, nextUser, nextShop) => {
-            const resolvedShop = nextShop || nextUser.shops?.[0];
-            saveSession({token: nextToken, user: nextUser, shop: resolvedShop});
-            setToken(nextToken);
-            setUser(nextUser);
-            setShop(resolvedShop);
-          }}
+    <LanguageProvider>
+      <SafeAreaProvider>
+        <StatusBar
+          barStyle={booting ? 'light-content' : 'dark-content'}
+          backgroundColor={booting ? '#064E3B' : '#F6F8F4'}
         />
-      )}
-    </SafeAreaProvider>
+        {booting ? (
+          <SplashScreen />
+        ) : token && user ? (
+          (user.investor_profiles?.length ?? 0) > 0 && (user.shops?.length ?? 0) === 0 && !shop ? (
+            <InvestorPortalScreen token={token} user={user} onLogout={handleLogout} />
+          ) : (
+            <HomeScreen
+              token={token}
+              user={user}
+              shop={shop}
+              onLogout={handleLogout}
+            />
+          )
+        ) : (
+          <AuthScreen
+            onAuthenticated={(nextToken, nextUser, nextShop) => {
+              const resolvedShop = nextShop || nextUser.shops?.[0];
+              saveSession({token: nextToken, user: nextUser, shop: resolvedShop});
+              setToken(nextToken);
+              setUser(nextUser);
+              setShop(resolvedShop);
+            }}
+          />
+        )}
+      </SafeAreaProvider>
+    </LanguageProvider>
   );
 }
 

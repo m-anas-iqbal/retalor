@@ -7,21 +7,8 @@ jest.mock('react-native-config', () => ({
  */
 
 jest.mock('react-native-image-picker', () => ({
+  launchCamera: jest.fn().mockResolvedValue({assets: []}),
   launchImageLibrary: jest.fn().mockResolvedValue({assets: []}),
-}));
-
-jest.mock('@react-native-documents/picker', () => ({
-  pick: jest.fn().mockResolvedValue([
-    {
-      uri: 'file:///products.csv',
-      type: 'text/csv',
-      name: 'products.csv',
-    },
-  ]),
-  types: {
-    csv: 'text/csv',
-    plainText: 'text/plain',
-  },
 }));
 
 import React from 'react';

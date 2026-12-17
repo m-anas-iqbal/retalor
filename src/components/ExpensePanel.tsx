@@ -15,6 +15,7 @@ import {SelectField} from './SelectField';
 import {colors} from '../theme/theme';
 import type {Expense, ExpenseSummary, ExpenseType, Shop} from '../types/api';
 import {formatDisplayDate, formatPKR} from '../utils/format';
+import {enqueueOfflineAction, isOfflineNetworkError} from '../utils/offlineQueue';
 
 type Props = {
   token: string;
@@ -45,6 +46,10 @@ export function ExpensePanel({token, shop}: Props) {
   const [view, setView] = useState<ExpenseView>('list');
   const [types, setTypes] = useState<ExpenseType[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [page, setPage] = useState(1);
+  const [lastPage, setLastPage] = useState(1);
+  const [totalExpenses, setTotalExpenses] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [summary, setSummary] = useState<ExpenseSummary>(emptySummary);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [typeName, setTypeName] = useState('');
@@ -72,11 +77,15 @@ export function ExpensePanel({token, shop}: Props) {
     try {
       const [typesResponse, expensesResponse] = await Promise.all([
         listExpenseTypesApi(token, shop.id),
-        listExpensesApi(token, shop.id),
+        listExpensesApi(token, shop.id, {page: 1}),
       ]);
       const nextTypes = typesResponse.data?.expense_types.data || [];
+      const paginated = expensesResponse.data?.expenses;
       setTypes(nextTypes);
-      setExpenses(expensesResponse.data?.expenses.data || []);
+      setExpenses(paginated?.data || []);
+      setPage(paginated?.current_page || 1);
+      setLastPage(paginated?.last_page || 1);
+      setTotalExpenses(paginated?.total || paginated?.data?.length || 0);
       setSummary(expensesResponse.data?.summary || emptySummary);
     } catch (exception) {
       setError(exception instanceof Error ? exception.message : 'Expense load failed.');
@@ -84,6 +93,32 @@ export function ExpensePanel({token, shop}: Props) {
       setLoading(false);
     }
   }, [shop.id, token]);
+
+  async function loadMoreExpenses() {
+    if (loadingMore || page >= lastPage) {
+      return;
+    }
+
+    setLoadingMore(true);
+    setError('');
+    try {
+      const nextPage = page + 1;
+      const expensesResponse = await listExpensesApi(token, shop.id, {page: nextPage});
+      const paginated = expensesResponse.data?.expenses;
+      const nextItems = paginated?.data || [];
+      setExpenses(prev => {
+        const existingIds = new Set(prev.map(item => item.id));
+        return [...prev, ...nextItems.filter(item => !existingIds.has(item.id))];
+      });
+      setPage(paginated?.current_page || nextPage);
+      setLastPage(paginated?.last_page || lastPage);
+      setTotalExpenses(paginated?.total || totalExpenses);
+    } catch (exception) {
+      setError(exception instanceof Error ? exception.message : 'Could not load more expenses.');
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   useEffect(() => {
     refresh();
@@ -154,14 +189,14 @@ export function ExpensePanel({token, shop}: Props) {
     setError('');
     setMessage('');
 
-    try {
-      const payload = {
-        expense_type_id: selectedTypeId ? Number(selectedTypeId) : undefined,
-        amount: amountNum,
-        expense_date: expenseDate,
-        description: description.trim() || undefined,
-      };
+    const payload = {
+      expense_type_id: selectedTypeId ? Number(selectedTypeId) : undefined,
+      amount: amountNum,
+      expense_date: expenseDate,
+      description: description.trim() || undefined,
+    };
 
+    try {
       if (editingId) {
         await updateExpenseApi(token, shop.id, editingId, payload);
         setMessage('Expense updated.');
@@ -177,7 +212,16 @@ export function ExpensePanel({token, shop}: Props) {
       setView('list');
       await refresh();
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Could not save expense.');
+      if (!editingId && isOfflineNetworkError(exception)) {
+        await enqueueOfflineAction({kind: 'expense', shopId: shop.id, payload});
+        setAmount('');
+        setDescription('');
+        setExpenseDate(formatLocalDate(new Date()));
+        setView('list');
+        setMessage('Saved offline — tap Sync when internet returns.');
+      } else {
+        setError(exception instanceof Error ? exception.message : 'Could not save expense.');
+      }
     } finally {
       setSaving(false);
     }
@@ -336,6 +380,14 @@ export function ExpensePanel({token, shop}: Props) {
                 </View>
               ))
             )}
+            {page < lastPage ? (
+              <Button
+                title={`Load More (Showing ${expenses.length} of ${totalExpenses})`}
+                onPress={loadMoreExpenses}
+                loading={loadingMore}
+                variant="secondary"
+              />
+            ) : null}
           </View>
         </>
       )}

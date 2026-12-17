@@ -1,6 +1,6 @@
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {Alert, Image, Pressable, StyleSheet, Text, View} from 'react-native';
-import {launchImageLibrary} from 'react-native-image-picker';
+import {launchCamera, launchImageLibrary} from 'react-native-image-picker';
 import {createSupplierApi, listSuppliersApi} from '../api/khata';
 import {createPurchaseApi, deletePurchaseApi, listPurchasesApi} from '../api/purchases';
 import {colors} from '../theme/theme';
@@ -29,6 +29,10 @@ const emptySummary: PurchaseSummary = {
 export function PurchasePanel({token, shop}: Props) {
   const [view, setView] = useState<PurchaseView>('list');
   const [purchases, setPurchases] = useState<Purchase[]>([]);
+  const [page, setPage] = useState(1);
+  const [lastPage, setLastPage] = useState(1);
+  const [totalPurchases, setTotalPurchases] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [summary, setSummary] = useState<PurchaseSummary>(emptySummary);
 
@@ -72,10 +76,14 @@ export function PurchasePanel({token, shop}: Props) {
 
     try {
       const [purchasesRes, suppliersRes] = await Promise.all([
-        listPurchasesApi(token, shop.id),
+        listPurchasesApi(token, shop.id, {page: 1}),
         listSuppliersApi(token, shop.id).catch(() => null),
       ]);
-      setPurchases(purchasesRes.data?.purchases.data || []);
+      const paginated = purchasesRes.data?.purchases;
+      setPurchases(paginated?.data || []);
+      setPage(paginated?.current_page || 1);
+      setLastPage(paginated?.last_page || 1);
+      setTotalPurchases(paginated?.total || paginated?.data?.length || 0);
       setSummary(purchasesRes.data?.summary || emptySummary);
       if (suppliersRes?.data?.suppliers) {
         setSuppliers(suppliersRes.data.suppliers);
@@ -86,6 +94,32 @@ export function PurchasePanel({token, shop}: Props) {
       setLoading(false);
     }
   }, [shop.id, token]);
+
+  async function loadMorePurchases() {
+    if (loadingMore || page >= lastPage) {
+      return;
+    }
+
+    setLoadingMore(true);
+    setError('');
+    try {
+      const nextPage = page + 1;
+      const purchasesRes = await listPurchasesApi(token, shop.id, {page: nextPage});
+      const paginated = purchasesRes.data?.purchases;
+      const nextItems = paginated?.data || [];
+      setPurchases(prev => {
+        const existingIds = new Set(prev.map(item => item.id));
+        return [...prev, ...nextItems.filter(item => !existingIds.has(item.id))];
+      });
+      setPage(paginated?.current_page || nextPage);
+      setLastPage(paginated?.last_page || lastPage);
+      setTotalPurchases(paginated?.total || totalPurchases);
+    } catch (exception) {
+      setError(exception instanceof Error ? exception.message : 'Could not load more purchases.');
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   useEffect(() => {
     refresh();
@@ -142,23 +176,40 @@ export function PurchasePanel({token, shop}: Props) {
     }
   }
 
-  async function pickSlip() {
-    const result = await launchImageLibrary({
-      mediaType: 'photo',
-      selectionLimit: 1,
-      quality: 0.8,
-    });
+  async function pickSlip(source: 'camera' | 'gallery') {
+    setError('');
+    try {
+      const options = {
+        mediaType: 'photo' as const,
+        selectionLimit: 1,
+        maxWidth: 1280,
+        maxHeight: 1280,
+        quality: 0.7 as const,
+      };
+      const result = source === 'camera' ? await launchCamera(options) : await launchImageLibrary(options);
 
-    const asset = result.assets?.[0];
-    if (!asset?.uri) {
-      return;
+      if (result.didCancel) {
+        return;
+      }
+
+      if (result.errorCode) {
+        setError(result.errorMessage || 'Could not access camera or gallery.');
+        return;
+      }
+
+      const asset = result.assets?.[0];
+      if (!asset?.uri) {
+        return;
+      }
+
+      setSlip({
+        uri: asset.uri,
+        type: asset.type || 'image/jpeg',
+        fileName: asset.fileName || 'purchase-slip.jpg',
+      });
+    } catch {
+      setError('Could not open camera or gallery.');
     }
-
-    setSlip({
-      uri: asset.uri,
-      type: asset.type || 'image/jpeg',
-      fileName: asset.fileName || 'purchase-slip.jpg',
-    });
   }
 
   async function savePurchase() {
@@ -381,14 +432,13 @@ export function PurchasePanel({token, shop}: Props) {
             )}
             <View style={styles.twoCol}>
               <View style={styles.col}>
-                <Button title={slip ? 'Change Photo' : 'Upload Bill Slip'} onPress={pickSlip} variant="secondary" />
+                <Button title="Take Photo" onPress={() => pickSlip('camera')} variant="secondary" />
               </View>
-              {slip ? (
-                <View style={styles.col}>
-                  <Button title="Remove" onPress={() => setSlip(undefined)} variant="secondary" />
-                </View>
-              ) : null}
+              <View style={styles.col}>
+                <Button title="Gallery" onPress={() => pickSlip('gallery')} variant="secondary" />
+              </View>
             </View>
+            {slip ? <Button title="Remove Photo" onPress={() => setSlip(undefined)} variant="secondary" /> : null}
           </View>
 
           <Button title="Save Purchase" onPress={savePurchase} loading={saving} />
@@ -469,6 +519,14 @@ export function PurchasePanel({token, shop}: Props) {
                 );
               })
             )}
+            {page < lastPage ? (
+              <Button
+                title={`Load More (Showing ${purchases.length} of ${totalPurchases})`}
+                onPress={loadMorePurchases}
+                loading={loadingMore}
+                variant="secondary"
+              />
+            ) : null}
           </View>
         </>
       )}

@@ -7,9 +7,11 @@ import type {Shop} from '../../types/api';
 type Props = {
   token: string;
   shop?: Shop;
+  onOpenCategories?: () => void;
+  onOpenStockReport?: () => void;
 };
 
-export function ProductsPage({token, shop}: Props) {
+export function ProductsPage({token, shop, onOpenCategories, onOpenStockReport}: Props) {
   if (!shop) {
     return (
       <PageShell title="Products" copy="Add and edit products in a separate page.">
@@ -18,5 +20,12 @@ export function ProductsPage({token, shop}: Props) {
     );
   }
 
-  return <ProductsScreen token={token} shop={shop} />;
+  return (
+    <ProductsScreen
+      token={token}
+      shop={shop}
+      onOpenCategories={onOpenCategories}
+      onOpenStockReport={onOpenStockReport}
+    />
+  );
 }

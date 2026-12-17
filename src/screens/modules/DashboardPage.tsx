@@ -8,6 +8,8 @@ import {colors} from '../../theme/theme';
 import type {DashboardSummary, Shop, User} from '../../types/api';
 import type {AppPage} from '../../types/navigation';
 import {formatDisplayDate, formatPKR} from '../../utils/format';
+import {useLang} from '../../utils/i18n';
+import {flushOfflineQueue, getOfflineQueueCount} from '../../utils/offlineQueue';
 
 type Props = {
   token: string;
@@ -35,10 +37,22 @@ const emptyData: DashboardSummary = {
 };
 
 export function DashboardPage({token, user, shop, role, onNavigate}: Props) {
+  const {t} = useLang();
   const [data, setData] = useState<DashboardSummary>(emptyData);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [pendingOfflineCount, setPendingOfflineCount] = useState(0);
+  const [syncingOffline, setSyncingOffline] = useState(false);
   const [error, setError] = useState('');
+
+  const refreshOfflineCount = useCallback(async () => {
+    try {
+      const count = await getOfflineQueueCount();
+      setPendingOfflineCount(Number(count || 0));
+    } catch {
+      setPendingOfflineCount(0);
+    }
+  }, []);
 
   const loadDashboard = useCallback(
     async (isPull = false) => {
@@ -78,14 +92,33 @@ export function DashboardPage({token, user, shop, role, onNavigate}: Props) {
       } finally {
         setLoading(false);
         setRefreshing(false);
+        refreshOfflineCount();
       }
     },
-    [shop, token],
+    [refreshOfflineCount, shop, token],
   );
+
+  async function handleSyncOffline() {
+    if (syncingOffline) {
+      return;
+    }
+    setSyncingOffline(true);
+    setError('');
+    try {
+      await flushOfflineQueue(token);
+      await refreshOfflineCount();
+      await loadDashboard(true);
+    } catch (exception) {
+      setError(exception instanceof Error ? exception.message : 'Could not sync offline entries.');
+    } finally {
+      setSyncingOffline(false);
+    }
+  }
 
   useEffect(() => {
     loadDashboard();
-  }, [loadDashboard]);
+    refreshOfflineCount();
+  }, [loadDashboard, refreshOfflineCount]);
 
   if (!shop) {
     return (
@@ -150,28 +183,44 @@ export function DashboardPage({token, user, shop, role, onNavigate}: Props) {
 
       {error ? <Message type="error" text={error} /> : null}
 
+      {pendingOfflineCount > 0 ? (
+        <Pressable
+          onPress={handleSyncOffline}
+          disabled={syncingOffline}
+          style={styles.syncBanner}>
+          <Text style={styles.syncBannerText}>
+            {syncingOffline
+              ? t('Syncing offline entries...', 'Offline entries sync ho rahi hain...')
+              : `${pendingOfflineCount} ${t(
+                  pendingOfflineCount === 1 ? 'offline entry pending · Sync Now' : 'offline entries pending · Sync Now',
+                  'offline entries baqi · Abhi Sync Karein',
+                )}`}
+          </Text>
+        </Pressable>
+      ) : null}
+
       <View style={styles.hisaabCard}>
         <View style={styles.rowBetween}>
-          <Text style={styles.hisaabLabel}>Today’s Net Cash</Text>
+          <Text style={styles.hisaabLabel}>{t('Today’s Net Cash', 'Aaj ki Bachat')}</Text>
           {loading ? <Loader size="small" /> : null}
         </View>
         <Text style={[styles.hisaabNet, !netPositive && styles.redText]}>{formatPKR(data.today_net)}</Text>
 
         <View style={styles.triRow}>
           <Pressable onPress={() => onNavigate('sales')} style={[styles.triBox, styles.greenBox]}>
-            <Text style={styles.triLabel}>Sales</Text>
+            <Text style={styles.triLabel}>{t('Today Sales', 'Aaj ki Bikri')}</Text>
             <Text style={styles.greenVal} numberOfLines={1}>
               {formatPKR(data.today_sales)}
             </Text>
           </Pressable>
           <Pressable onPress={() => onNavigate('expenses')} style={[styles.triBox, styles.redBox]}>
-            <Text style={styles.triLabel}>Expenses</Text>
+            <Text style={styles.triLabel}>{t('Today Expenses', 'Aaj ka Kharcha')}</Text>
             <Text style={styles.redVal} numberOfLines={1}>
               {formatPKR(data.today_expenses)}
             </Text>
           </Pressable>
           <Pressable onPress={() => onNavigate('purchases')} style={[styles.triBox, styles.amberBox]}>
-            <Text style={styles.triLabel}>Purchases</Text>
+            <Text style={styles.triLabel}>{t('Today Purchases', 'Khareedari')}</Text>
             <Text style={styles.amberVal} numberOfLines={1}>
               {formatPKR(data.today_purchases)}
             </Text>
@@ -181,31 +230,31 @@ export function DashboardPage({token, user, shop, role, onNavigate}: Props) {
 
       <View style={styles.quickGrid}>
         <Pressable onPress={() => onNavigate('sales')} style={[styles.quickBtn, styles.quickSale]}>
-          <Text style={styles.quickBtnLight}>+ Sale</Text>
+          <Text style={styles.quickBtnLight}>{t('+ Sale', '+ Bikri')}</Text>
         </Pressable>
         <Pressable onPress={() => onNavigate('purchases')} style={[styles.quickBtn, styles.quickPurchase]}>
-          <Text style={styles.quickPurchaseText}>+ Purchase</Text>
+          <Text style={styles.quickPurchaseText}>{t('+ Purchase', '+ Maal')}</Text>
         </Pressable>
         <Pressable onPress={() => onNavigate('expenses')} style={[styles.quickBtn, styles.quickExpense]}>
-          <Text style={styles.quickExpenseText}>+ Expense</Text>
+          <Text style={styles.quickExpenseText}>{t('+ Expense', '+ Kharcha')}</Text>
         </Pressable>
         <Pressable onPress={() => onNavigate('khata')} style={[styles.quickBtn, styles.quickKhata]}>
-          <Text style={styles.quickKhataText}>+ Khata</Text>
+          <Text style={styles.quickKhataText}>{t('+ Khata', '+ Udhaar')}</Text>
         </Pressable>
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.sectionTitle}>Khata & Stock Snapshot</Text>
+        <Text style={styles.sectionTitle}>{t('Khata & Stock Snapshot', 'Khata aur Stock')}</Text>
         <View style={styles.grid}>
           <Pressable onPress={() => onNavigate('khata')} style={[styles.tile, styles.greenBox]}>
-            <Text style={styles.tileLabel}>Customer Udhaar (Lena)</Text>
+            <Text style={styles.tileLabel}>{t('Customer Udhaar (Lena)', 'Gahak Udhaar (Lena)')}</Text>
             <Text style={styles.greenVal} numberOfLines={1}>
               {formatPKR(data.customer_receivable)}
             </Text>
           </Pressable>
 
           <Pressable onPress={() => onNavigate('khata')} style={[styles.tile, styles.redBox]}>
-            <Text style={styles.tileLabel}>Supplier Baqaya (Dena)</Text>
+            <Text style={styles.tileLabel}>{t('Supplier Baqaya (Dena)', 'Supplier Baqaya (Dena)')}</Text>
             <Text style={styles.redVal} numberOfLines={1}>
               {formatPKR(data.supplier_payable)}
             </Text>
@@ -214,7 +263,7 @@ export function DashboardPage({token, user, shop, role, onNavigate}: Props) {
           <Pressable
             onPress={() => onNavigate('products')}
             style={[styles.tile, data.low_stock_count > 0 && styles.amberBox]}>
-            <Text style={styles.tileLabel}>Low Stock / Total</Text>
+            <Text style={styles.tileLabel}>{t('Low Stock / Total', 'Kam Maal / Kul')}</Text>
             <Text style={[styles.tileVal, data.low_stock_count > 0 && styles.amberVal]}>
               {data.low_stock_count} / {data.total_products}
             </Text>
@@ -223,31 +272,31 @@ export function DashboardPage({token, user, shop, role, onNavigate}: Props) {
           <Pressable
             onPress={() => onNavigate('stockAudits')}
             style={[styles.tile, draftAudits > 0 && styles.amberBox]}>
-            <Text style={styles.tileLabel}>Draft Stock Audits</Text>
+            <Text style={styles.tileLabel}>{t('Draft Stock Audits', 'Adhoori Stock Ginti')}</Text>
             <Text style={[styles.tileVal, draftAudits > 0 && styles.amberVal]}>
-              {draftAudits > 0 ? `${draftAudits} Pending` : 'All Clear'}
+              {draftAudits > 0 ? `${draftAudits} ${t('Pending', 'Baqi')}` : t('All Clear', 'Sab Theek')}
             </Text>
           </Pressable>
         </View>
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.sectionTitle}>This Month</Text>
+        <Text style={styles.sectionTitle}>{t('This Month', 'Is Mahine')}</Text>
         <View style={styles.triRow}>
           <Pressable onPress={() => onNavigate('sales')} style={styles.monthBox}>
-            <Text style={styles.triLabel}>Sales</Text>
+            <Text style={styles.triLabel}>{t('Sales', 'Bikri')}</Text>
             <Text style={styles.greenVal} numberOfLines={1}>
               {formatPKR(data.month_sales)}
             </Text>
           </Pressable>
           <Pressable onPress={() => onNavigate('purchases')} style={styles.monthBox}>
-            <Text style={styles.triLabel}>Purchases</Text>
+            <Text style={styles.triLabel}>{t('Purchases', 'Khareedari')}</Text>
             <Text style={styles.amberVal} numberOfLines={1}>
               {formatPKR(data.month_purchases)}
             </Text>
           </Pressable>
           <Pressable onPress={() => onNavigate('expenses')} style={styles.monthBox}>
-            <Text style={styles.triLabel}>Expenses</Text>
+            <Text style={styles.triLabel}>{t('Expenses', 'Kharcha')}</Text>
             <Text style={styles.redVal} numberOfLines={1}>
               {formatPKR(data.month_expenses)}
             </Text>
@@ -323,6 +372,20 @@ const styles = StyleSheet.create({
   },
   subDangerText: {
     color: '#B91C1C',
+  },
+  syncBanner: {
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    backgroundColor: '#FFFBEB',
+    borderWidth: 1,
+    borderColor: '#F59E0B',
+    alignItems: 'center',
+  },
+  syncBannerText: {
+    color: '#B45309',
+    fontSize: 12,
+    fontWeight: '900',
   },
   hisaabCard: {
     borderRadius: 12,

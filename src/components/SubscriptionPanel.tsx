@@ -1,6 +1,6 @@
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {Image, Pressable, StyleSheet, Text, View} from 'react-native';
-import {launchImageLibrary} from 'react-native-image-picker';
+import {launchCamera, launchImageLibrary} from 'react-native-image-picker';
 import {shopSubscriptionApi, submitSubscriptionPaymentApi} from '../api/subscriptions';
 import {Button, Field, Message} from './FormControls';
 import {LoadingOverlay} from './Loader';
@@ -102,24 +102,41 @@ export function SubscriptionPanel({token, shop}: Props) {
   );
   const selectedIsEligibleFreeTrial = isFreeTrialPlan(selectedPlan) && !selectedPlanLocked;
 
-  async function pickScreenshot() {
-    const result = await launchImageLibrary({
-      mediaType: 'photo',
-      selectionLimit: 1,
-      quality: 0.8,
-    });
+  async function pickScreenshot(source: 'camera' | 'gallery') {
+    setError('');
+    try {
+      const options = {
+        mediaType: 'photo' as const,
+        selectionLimit: 1,
+        maxWidth: 1280,
+        maxHeight: 1280,
+        quality: 0.7 as const,
+      };
+      const result = source === 'camera' ? await launchCamera(options) : await launchImageLibrary(options);
 
-    const asset = result.assets?.[0];
+      if (result.didCancel) {
+        return;
+      }
 
-    if (!asset?.uri) {
-      return;
+      if (result.errorCode) {
+        setError(result.errorMessage || 'Could not access camera or gallery.');
+        return;
+      }
+
+      const asset = result.assets?.[0];
+
+      if (!asset?.uri) {
+        return;
+      }
+
+      setScreenshot({
+        uri: asset.uri,
+        type: asset.type || 'image/jpeg',
+        fileName: asset.fileName || 'payment-proof.jpg',
+      });
+    } catch {
+      setError('Could not open camera or gallery.');
     }
-
-    setScreenshot({
-      uri: asset.uri,
-      type: asset.type || 'image/jpeg',
-      fileName: asset.fileName || 'payment-proof.jpg',
-    });
   }
 
   async function submitPayment() {
@@ -421,11 +438,14 @@ export function SubscriptionPanel({token, shop}: Props) {
                   ) : (
                     <Text style={styles.uploadMeta}>No screenshot selected yet</Text>
                   )}
-                  <Button
-                    title={screenshot ? 'Change Screenshot' : 'Upload Payment Screenshot'}
-                    onPress={pickScreenshot}
-                    variant="secondary"
-                  />
+                  <View style={styles.photoBtnRow}>
+                    <View style={styles.photoBtnCell}>
+                      <Button title="Take Photo" onPress={() => pickScreenshot('camera')} variant="secondary" />
+                    </View>
+                    <View style={styles.photoBtnCell}>
+                      <Button title="Gallery" onPress={() => pickScreenshot('gallery')} variant="secondary" />
+                    </View>
+                  </View>
                 </View>
               ) : null}
             </>
@@ -816,5 +836,12 @@ const styles = StyleSheet.create({
     color: colors.muted,
     fontSize: 12,
     marginBottom: 8,
+  },
+  photoBtnRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  photoBtnCell: {
+    flex: 1,
   },
 });

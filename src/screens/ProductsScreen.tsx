@@ -31,6 +31,8 @@ type Props = {
   token: string;
   shop: Shop;
   shops?: Shop[];
+  onOpenCategories?: () => void;
+  onOpenStockReport?: () => void;
 };
 
 type ProductView = 'list' | 'form';
@@ -41,7 +43,7 @@ function money(value: number | string) {
   return formatPKR(value);
 }
 
-export function ProductsScreen({token, shop, shops}: Props) {
+export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStockReport}: Props) {
   const [view, setView] = useState<ProductView>('list');
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -502,6 +504,21 @@ export function ProductsScreen({token, shop, shops}: Props) {
                 <Text style={styles.importBtnText}>Import / Copy</Text>
               </Pressable>
             </View>
+
+            {onOpenCategories || onOpenStockReport ? (
+              <View style={styles.hubShortcuts}>
+                {onOpenCategories ? (
+                  <Pressable onPress={onOpenCategories} style={styles.hubPill}>
+                    <Text style={styles.hubPillText}># Categories</Text>
+                  </Pressable>
+                ) : null}
+                {onOpenStockReport ? (
+                  <Pressable onPress={onOpenStockReport} style={styles.hubPill}>
+                    <Text style={styles.hubPillText}>▤ Stock Report</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : null}
 
             {filteredProducts.length === 0 ? (
               <Text style={styles.emptyText}>
@@ -1071,6 +1088,27 @@ const styles = StyleSheet.create({
     color: colors.primaryDark,
     fontSize: 12,
     fontWeight: '900',
+  },
+  hubShortcuts: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 10,
+  },
+  hubPill: {
+    flex: 1,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hubPillText: {
+    color: colors.text,
+    fontSize: 12,
+    fontWeight: '800',
   },
   modalBackdrop: {
     flex: 1,

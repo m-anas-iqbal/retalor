@@ -2,6 +2,7 @@ import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {BackHandler, Modal, Pressable, SafeAreaView, ScrollView, StyleSheet, Switch, Text, View} from 'react-native';
 import {logoutApi} from '../api/auth';
 import {createShopApi, listShopsApi, listShopTypesApi} from '../api/shop';
+import {shopSubscriptionApi} from '../api/subscriptions';
 import {AppMenu, type MenuItem} from '../components/AppMenu';
 import {Button, Field, Message} from '../components/FormControls';
 import {LoadingOverlay} from '../components/Loader';
@@ -9,6 +10,8 @@ import {ModuleBadge} from '../components/ModuleBadge';
 import {colors} from '../theme/theme';
 import type {Shop, ShopQuota, ShopType, User} from '../types/api';
 import type {AppPage} from '../types/navigation';
+import {useLang} from '../utils/i18n';
+import {saveSession} from '../utils/sessionStorage';
 import {CategoriesPage} from './modules/CategoriesPage';
 import {DashboardPage} from './modules/DashboardPage';
 import {EmployeesPage} from './modules/EmployeesPage';
@@ -39,35 +42,11 @@ type QuickTab = {
   icon: string;
 };
 
-const allMenuItems: MenuItem[] = [
-  {key: 'dashboard', label: 'Home', hint: 'Aaj ka Hisaab & overview', icon: 'view-dashboard-outline', section: 'daily'},
-  {key: 'sales', label: 'Sales', hint: 'Daily cash & sales entries', icon: 'chart-bar', section: 'daily'},
-  {key: 'purchases', label: 'Purchases', hint: 'Supplier bills & slips', icon: 'cart-outline', section: 'daily'},
-  {key: 'khata', label: 'Khata (Udhaar)', hint: 'Customer & supplier balances', icon: 'book-open-outline', section: 'daily'},
-  {key: 'expenses', label: 'Expenses', hint: 'Daily shop expenses', icon: 'receipt-text-outline', section: 'daily'},
-  {key: 'products', label: 'Products & Stock', hint: 'Items & quick stock +/-', icon: 'cube-outline', section: 'daily'},
-  {key: 'categories', label: 'Categories', hint: 'Product groups', icon: 'tag-outline', section: 'daily'},
-  {key: 'stockReport', label: 'Stock Report', hint: 'Stock value & low alerts', icon: 'chart-box-outline', section: 'daily'},
-  {key: 'stockAudits', label: 'Stock Audits', hint: 'Daily, weekly & monthly counts', icon: 'clipboard-check-outline', section: 'daily'},
-  {key: 'employees', label: 'Staff', hint: 'Manage team access', icon: 'account-group-outline', section: 'team'},
-  {key: 'investors', label: 'Investors', hint: 'Partner shares', icon: 'handshake-outline', section: 'team'},
-  {key: 'investorReports', label: 'Investor Reports', hint: 'Daily partner payouts', icon: 'file-chart-outline', section: 'team'},
-  {key: 'shop', label: 'Shop Info', hint: 'Shop name, phone & address', icon: 'storefront-outline', section: 'account'},
-  {key: 'subscription', label: 'Plan & Billing', hint: 'Plan limits & payments', icon: 'credit-card-outline', section: 'account'},
-  {key: 'profile', label: 'Profile', hint: 'Your account & password', icon: 'account-outline', section: 'account'},
-];
-
 const ownerOnlyPages: AppPage[] = ['investors', 'investorReports', 'subscription', 'employees'];
-
-const quickTabs: QuickTab[] = [
-  {key: 'dashboard', label: 'Home', icon: 'view-dashboard-outline'},
-  {key: 'sales', label: 'Sales', icon: 'chart-bar'},
-  {key: 'products', label: 'Stock', icon: 'cube-outline'},
-  {key: 'khata', label: 'Khata', icon: 'book-open-outline'},
-  {key: 'more', label: 'More', icon: 'menu'},
-];
+const investorPages: AppPage[] = ['investors', 'investorReports'];
 
 export function HomeScreen({token, user, shop, onLogout}: Props) {
+  const {t} = useLang();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [menuVisible, setMenuVisible] = useState(false);
@@ -75,6 +54,7 @@ export function HomeScreen({token, user, shop, onLogout}: Props) {
   const [activePage, setActivePage] = useState<AppPage>('dashboard');
   const [currentUser, setCurrentUser] = useState(user);
   const [currentShop, setCurrentShop] = useState<Shop | undefined>(shop || user.shops?.[0]);
+  const [hideInvestors, setHideInvestors] = useState(false);
 
   const [shopQuota, setShopQuota] = useState<ShopQuota | null>(null);
   const [shopTypes, setShopTypes] = useState<ShopType[]>([]);
@@ -95,10 +75,69 @@ export function HomeScreen({token, user, shop, onLogout}: Props) {
   const shopList = currentUser.shops || [];
   const shopLimitReached = shopQuota !== null && shopQuota.remaining_shops === 0;
 
-  const visibleMenuItems = useMemo(
-    () => (isStaff ? allMenuItems.filter(item => !ownerOnlyPages.includes(item.key)) : allMenuItems),
-    [isStaff],
+  const visibleMenuItems = useMemo(() => {
+    const items: MenuItem[] = [
+      {key: 'dashboard', label: t('Home', 'Ghar'), hint: t('Aaj ka Hisaab & overview', 'Aaj ka hisaab aur khulasa'), icon: 'view-dashboard-outline', section: 'daily'},
+      {key: 'sales', label: t('Sales', 'Bikri'), hint: t('Daily cash & sales entries', 'Rozana cash aur bikri'), icon: 'chart-bar', section: 'daily'},
+      {key: 'purchases', label: t('Purchases', 'Khareedari'), hint: t('Supplier bills & slips', 'Supplier bills aur parchiyan'), icon: 'cart-outline', section: 'daily'},
+      {key: 'khata', label: t('Khata (Udhaar)', 'Khata / Udhaar'), hint: t('Customer & supplier balances', 'Gahak aur supplier baqaya'), icon: 'book-open-outline', section: 'daily'},
+      {key: 'expenses', label: t('Expenses', 'Kharcha'), hint: t('Daily shop expenses', 'Rozana dukaan ka kharcha'), icon: 'receipt-text-outline', section: 'daily'},
+      {key: 'products', label: t('Products & Stock', 'Maal aur Stock'), hint: t('Items, categories & reports', 'Saman, categories aur stock'), icon: 'cube-outline', section: 'daily'},
+      {key: 'stockAudits', label: t('Stock Audits', 'Stock Ginti'), hint: t('Daily, weekly & monthly counts', 'Rozana ya hafta waar ginti'), icon: 'clipboard-check-outline', section: 'daily'},
+      {key: 'employees', label: t('Staff', 'Mulaazim'), hint: t('Manage team access', 'Staff ka access manage karein'), icon: 'account-group-outline', section: 'team'},
+      {key: 'investors', label: t('Investors', 'Partners'), hint: t('Partner shares', 'Partner hissa aur setup'), icon: 'handshake-outline', section: 'team'},
+      {key: 'investorReports', label: t('Investor Reports', 'Partner Reports'), hint: t('Daily partner payouts', 'Rozana partner hisaab'), icon: 'file-chart-outline', section: 'team'},
+      {key: 'shop', label: t('Shop Info', 'Dukaan Info'), hint: t('Shop name, phone & address', 'Dukaan ka naam aur pata'), icon: 'storefront-outline', section: 'account'},
+      {key: 'subscription', label: t('Plan & Billing', 'Plan aur Payment'), hint: t('Plan limits & payments', 'Plan aur payment proof'), icon: 'credit-card-outline', section: 'account'},
+      {key: 'profile', label: t('Profile', 'Mera Account'), hint: t('Your account & password', 'Apna naam aur password'), icon: 'account-outline', section: 'account'},
+    ];
+
+    return items.filter(item => {
+      if (isStaff && ownerOnlyPages.includes(item.key)) {
+        return false;
+      }
+      if (hideInvestors && investorPages.includes(item.key)) {
+        return false;
+      }
+      return true;
+    });
+  }, [hideInvestors, isStaff, t]);
+
+  const quickTabs = useMemo<QuickTab[]>(
+    () => [
+      {key: 'dashboard', label: t('Home', 'Ghar'), icon: 'view-dashboard-outline'},
+      {key: 'sales', label: t('Sales', 'Bikri'), icon: 'chart-bar'},
+      {key: 'products', label: t('Stock', 'Maal'), icon: 'cube-outline'},
+      {key: 'khata', label: t('Khata', 'Udhaar'), icon: 'book-open-outline'},
+      {key: 'more', label: t('More', 'Mazeed'), icon: 'menu'},
+    ],
+    [t],
   );
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!activeShop?.id || isStaff) {
+      setHideInvestors(false);
+      return;
+    }
+
+    shopSubscriptionApi(token, activeShop.id)
+      .then(response => {
+        if (!cancelled) {
+          const maxInvestors = response.data?.subscription?.plan?.max_investors;
+          setHideInvestors(maxInvestors === 0);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setHideInvestors(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeShop?.id, isStaff, token]);
 
   const loadShops = useCallback(async () => {
     setShopsLoading(true);
@@ -165,11 +204,13 @@ export function HomeScreen({token, user, shop, onLogout}: Props) {
         setShopQuota(response.data.shop_quota);
       }
 
-      setCurrentUser(prev => ({
-        ...prev,
-        shops: [...(prev.shops || []), createdShop],
-      }));
+      const nextUser: User = {
+        ...currentUser,
+        shops: [...(currentUser.shops || []), createdShop],
+      };
+      setCurrentUser(nextUser);
       setCurrentShop(createdShop);
+      saveSession({token, user: nextUser, shop: createdShop});
       setNewShopName('');
       setNewShopPhone('');
       setNewShopCity('');
@@ -291,7 +332,14 @@ export function HomeScreen({token, user, shop, onLogout}: Props) {
     }
 
     if (activePage === 'products') {
-      return <ProductsPage token={token} shop={activeShop} />;
+      return (
+        <ProductsPage
+          token={token}
+          shop={activeShop}
+          onOpenCategories={() => setActivePage('categories')}
+          onOpenStockReport={() => setActivePage('stockReport')}
+        />
+      );
     }
 
     if (activePage === 'stockReport') {
@@ -419,6 +467,7 @@ export function HomeScreen({token, user, shop, onLogout}: Props) {
                       key={item.id}
                       onPress={() => {
                         setCurrentShop(item);
+                        saveSession({token, user: currentUser, shop: item});
                         closeShopSwitcher();
                       }}
                       style={[styles.shopOption, selected && styles.shopOptionActive]}>
