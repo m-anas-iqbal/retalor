@@ -148,7 +148,7 @@ export function DashboardPage({token, user, shop, role, onNavigate}: Props) {
       }>
       <View style={styles.headerRow}>
         <View style={styles.headerText}>
-          <Text style={styles.title}>Aaj ka Hisaab</Text>
+          <Text style={styles.title}>{t('Today’s Summary', 'Aaj ka Hisaab', 'آج کا خلاصہ')}</Text>
           <Text style={styles.subtitle}>
             {user.name.split(' ')[0]}
             {data.shop_type_name ? ` · ${data.shop_type_name}` : ''}
@@ -190,10 +190,11 @@ export function DashboardPage({token, user, shop, role, onNavigate}: Props) {
           style={styles.syncBanner}>
           <Text style={styles.syncBannerText}>
             {syncingOffline
-              ? t('Syncing offline entries...', 'Offline entries sync ho rahi hain...')
+              ? t('Syncing offline entries...', 'Offline indrajaat bheje ja rahe hain...', 'آف لائن اندراجات سنک ہو رہے ہیں...')
               : `${pendingOfflineCount} ${t(
                   pendingOfflineCount === 1 ? 'offline entry pending · Sync Now' : 'offline entries pending · Sync Now',
-                  'offline entries baqi · Abhi Sync Karein',
+                  'offline indrajaat baqi · Abhi Bhejein',
+                  'آف لائن اندراجات باقی · ابھی سنک کریں',
                 )}`}
           </Text>
         </Pressable>
@@ -201,26 +202,26 @@ export function DashboardPage({token, user, shop, role, onNavigate}: Props) {
 
       <View style={styles.hisaabCard}>
         <View style={styles.rowBetween}>
-          <Text style={styles.hisaabLabel}>{t('Today’s Net Cash', 'Aaj ki Bachat')}</Text>
+          <Text style={styles.hisaabLabel}>{t('Today’s Net Cash', 'Aaj ki Khalis Naqdi', 'آج کی خالص نقدی')}</Text>
           {loading ? <Loader size="small" /> : null}
         </View>
         <Text style={[styles.hisaabNet, !netPositive && styles.redText]}>{formatPKR(data.today_net)}</Text>
 
         <View style={styles.triRow}>
           <Pressable onPress={() => onNavigate('sales')} style={[styles.triBox, styles.greenBox]}>
-            <Text style={styles.triLabel}>{t('Today Sales', 'Aaj ki Bikri')}</Text>
+            <Text style={styles.triLabel}>{t('Today Sales', 'Aaj ki Bikri', 'آج کی فروخت')}</Text>
             <Text style={styles.greenVal} numberOfLines={1}>
               {formatPKR(data.today_sales)}
             </Text>
           </Pressable>
           <Pressable onPress={() => onNavigate('expenses')} style={[styles.triBox, styles.redBox]}>
-            <Text style={styles.triLabel}>{t('Today Expenses', 'Aaj ka Kharcha')}</Text>
+            <Text style={styles.triLabel}>{t('Today Expenses', 'Aaj ka Kharcha', 'آج کے اخراجات')}</Text>
             <Text style={styles.redVal} numberOfLines={1}>
               {formatPKR(data.today_expenses)}
             </Text>
           </Pressable>
           <Pressable onPress={() => onNavigate('purchases')} style={[styles.triBox, styles.amberBox]}>
-            <Text style={styles.triLabel}>{t('Today Purchases', 'Khareedari')}</Text>
+            <Text style={styles.triLabel}>{t('Today Purchases', 'Aaj ki Khareedari', 'آج کی خریداری')}</Text>
             <Text style={styles.amberVal} numberOfLines={1}>
               {formatPKR(data.today_purchases)}
             </Text>
@@ -230,31 +231,31 @@ export function DashboardPage({token, user, shop, role, onNavigate}: Props) {
 
       <View style={styles.quickGrid}>
         <Pressable onPress={() => onNavigate('sales')} style={[styles.quickBtn, styles.quickSale]}>
-          <Text style={styles.quickBtnLight}>{t('+ Sale', '+ Bikri')}</Text>
+          <Text style={styles.quickBtnLight}>{t('+ Sale', '+ Bikri', '+ فروخت')}</Text>
         </Pressable>
         <Pressable onPress={() => onNavigate('purchases')} style={[styles.quickBtn, styles.quickPurchase]}>
-          <Text style={styles.quickPurchaseText}>{t('+ Purchase', '+ Maal')}</Text>
+          <Text style={styles.quickPurchaseText}>{t('+ Purchase', '+ Khareedari', '+ خریداری')}</Text>
         </Pressable>
         <Pressable onPress={() => onNavigate('expenses')} style={[styles.quickBtn, styles.quickExpense]}>
-          <Text style={styles.quickExpenseText}>{t('+ Expense', '+ Kharcha')}</Text>
+          <Text style={styles.quickExpenseText}>{t('+ Expense', '+ Kharcha', '+ خرچ')}</Text>
         </Pressable>
         <Pressable onPress={() => onNavigate('khata')} style={[styles.quickBtn, styles.quickKhata]}>
-          <Text style={styles.quickKhataText}>{t('+ Khata', '+ Udhaar')}</Text>
+          <Text style={styles.quickKhataText}>{t('+ Ledger', '+ Khata', '+ کھاتہ')}</Text>
         </Pressable>
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.sectionTitle}>{t('Khata & Stock Snapshot', 'Khata aur Stock')}</Text>
+        <Text style={styles.sectionTitle}>{t('Ledger & Stock Snapshot', 'Khata aur Maal ka Jaiza', 'کھاتہ اور اسٹاک کا جائزہ')}</Text>
         <View style={styles.grid}>
           <Pressable onPress={() => onNavigate('khata')} style={[styles.tile, styles.greenBox]}>
-            <Text style={styles.tileLabel}>{t('Customer Udhaar (Lena)', 'Gahak Udhaar (Lena)')}</Text>
+            <Text style={styles.tileLabel}>{t('Total Receivable', 'Kul Lena Hai', 'کل وصولی (گاہک)')}</Text>
             <Text style={styles.greenVal} numberOfLines={1}>
               {formatPKR(data.customer_receivable)}
             </Text>
           </Pressable>
 
           <Pressable onPress={() => onNavigate('khata')} style={[styles.tile, styles.redBox]}>
-            <Text style={styles.tileLabel}>{t('Supplier Baqaya (Dena)', 'Supplier Baqaya (Dena)')}</Text>
+            <Text style={styles.tileLabel}>{t('Total Payable', 'Kul Dena Hai', 'کل بقایا (سپلائر)')}</Text>
             <Text style={styles.redVal} numberOfLines={1}>
               {formatPKR(data.supplier_payable)}
             </Text>
@@ -263,7 +264,7 @@ export function DashboardPage({token, user, shop, role, onNavigate}: Props) {
           <Pressable
             onPress={() => onNavigate('products')}
             style={[styles.tile, data.low_stock_count > 0 && styles.amberBox]}>
-            <Text style={styles.tileLabel}>{t('Low Stock / Total', 'Kam Maal / Kul')}</Text>
+            <Text style={styles.tileLabel}>{t('Low Stock / Total', 'Kam Maal / Kul', 'کم اسٹاک / کل')}</Text>
             <Text style={[styles.tileVal, data.low_stock_count > 0 && styles.amberVal]}>
               {data.low_stock_count} / {data.total_products}
             </Text>
@@ -272,31 +273,31 @@ export function DashboardPage({token, user, shop, role, onNavigate}: Props) {
           <Pressable
             onPress={() => onNavigate('stockAudits')}
             style={[styles.tile, draftAudits > 0 && styles.amberBox]}>
-            <Text style={styles.tileLabel}>{t('Draft Stock Audits', 'Adhoori Stock Ginti')}</Text>
+            <Text style={styles.tileLabel}>{t('Draft Stock Audits', 'Adhoori Maal Ginti', 'نامکمل اسٹاک گنتی')}</Text>
             <Text style={[styles.tileVal, draftAudits > 0 && styles.amberVal]}>
-              {draftAudits > 0 ? `${draftAudits} ${t('Pending', 'Baqi')}` : t('All Clear', 'Sab Theek')}
+              {draftAudits > 0 ? `${draftAudits} ${t('Pending', 'Baqi', 'باقی')}` : t('All Clear', 'Sab Theek', 'سب درست')}
             </Text>
           </Pressable>
         </View>
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.sectionTitle}>{t('This Month', 'Is Mahine')}</Text>
+        <Text style={styles.sectionTitle}>{t('This Month', 'Is Mahine', 'اس مہینے')}</Text>
         <View style={styles.triRow}>
           <Pressable onPress={() => onNavigate('sales')} style={styles.monthBox}>
-            <Text style={styles.triLabel}>{t('Sales', 'Bikri')}</Text>
+            <Text style={styles.triLabel}>{t('Sales', 'Bikri', 'فروخت')}</Text>
             <Text style={styles.greenVal} numberOfLines={1}>
               {formatPKR(data.month_sales)}
             </Text>
           </Pressable>
           <Pressable onPress={() => onNavigate('purchases')} style={styles.monthBox}>
-            <Text style={styles.triLabel}>{t('Purchases', 'Khareedari')}</Text>
+            <Text style={styles.triLabel}>{t('Purchases', 'Khareedari', 'خریداری')}</Text>
             <Text style={styles.amberVal} numberOfLines={1}>
               {formatPKR(data.month_purchases)}
             </Text>
           </Pressable>
           <Pressable onPress={() => onNavigate('expenses')} style={styles.monthBox}>
-            <Text style={styles.triLabel}>{t('Expenses', 'Kharcha')}</Text>
+            <Text style={styles.triLabel}>{t('Expenses', 'Kharcha', 'اخراجات')}</Text>
             <Text style={styles.redVal} numberOfLines={1}>
               {formatPKR(data.month_expenses)}
             </Text>
@@ -308,8 +309,8 @@ export function DashboardPage({token, user, shop, role, onNavigate}: Props) {
             onPress={() => (isOwner ? onNavigate('subscription') : undefined)}
             style={styles.subFooter}>
             <Text style={styles.subFooterText}>
-              Plan Ends {subEndsAt}
-              {typeof subDaysLeft === 'number' ? ` · ${subDaysLeft}d left` : ''}
+              {t('Plan Ends', 'Plan Khatam', 'پلان کی آخری تاریخ')} {subEndsAt}
+              {typeof subDaysLeft === 'number' ? ` · ${subDaysLeft} ${t('days left', 'din baqi', 'دن باقی')}` : ''}
             </Text>
           </Pressable>
         ) : null}

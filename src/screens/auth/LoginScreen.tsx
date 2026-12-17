@@ -26,7 +26,7 @@ export function LoginScreen({navigate, initialParams, onAuthenticated}: AuthScre
       const response = await loginApi(email.trim().toLowerCase(), password);
       onAuthenticated(response.data!.access_token, response.data!.user, response.data!.user.shops?.[0]);
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : t('Login failed.', 'Login nahi ho saka.'));
+      setError(exception instanceof Error ? exception.message : t('Login failed.', 'Dakhila nakaam raha.', 'لاگ ان ناکام رہا۔'));
     } finally {
       setLoading(false);
     }
@@ -34,12 +34,12 @@ export function LoginScreen({navigate, initialParams, onAuthenticated}: AuthScre
 
   return (
     <AuthLayout
-      title={t('Welcome back', 'Khush Aamdeed')}
-      copy={t('Sign in to open your shop hisaab, sales, and stock.', 'Apni dukaan ka hisaab, bikri aur maal kholne ke liye sign in karein.')}>
+      title={t('Welcome back', 'Khush Aamdeed', 'خوش آمدید')}
+      copy={t('Sign in to manage your shop accounts, sales, and inventory.', 'Apni dukaan ka hisaab, bikri aur maal dekhne ke liye dakhil hon.', 'اپنی دکان کا حساب، فروخت اور اسٹاک دیکھنے کے لیے لاگ ان کریں۔')}>
       {success ? <Message type="success" text={success} /> : null}
       {error ? <Message type="error" text={error} /> : null}
       <Field
-        label={t('Email', 'Email')}
+        label={t('Email', 'Barqi Pata', 'ای میل')}
         value={email}
         onChangeText={setEmail}
         placeholder="owner@example.com"
@@ -47,23 +47,23 @@ export function LoginScreen({navigate, initialParams, onAuthenticated}: AuthScre
       />
       <View style={styles.passwordWrap}>
         <Field
-          label={t('Password', 'Password')}
+          label={t('Password', 'Khufiya Lafz', 'پاس ورڈ')}
           value={password}
           onChangeText={setPassword}
-          placeholder={t('Enter your password', 'Apna password likhein')}
+          placeholder={t('Enter your password', 'Apna khufiya lafz likhein', 'اپنا پاس ورڈ درج کریں')}
           secureTextEntry={!showPassword}
         />
         <Pressable
           onPress={() => setShowPassword(prev => !prev)}
           style={styles.toggleBtn}
           accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}>
-          <Text style={styles.toggleText}>{showPassword ? t('Hide', 'Chupayein') : t('Show', 'Dikhayein')}</Text>
+          <Text style={styles.toggleText}>{showPassword ? t('Hide', 'Chhupayein', 'چھپائیں') : t('Show', 'Dikhayein', 'دکھائیں')}</Text>
         </Pressable>
       </View>
-      <Button title={t('Sign In', 'Sign In Karein')} onPress={submit} loading={loading} />
+      <Button title={t('Sign In', 'Dakhil Hon', 'لاگ ان کریں')} onPress={submit} loading={loading} />
       {__DEV__ ? (
         <Button
-          title={t('Fill Demo Owner (demo-owner@retalors.test)', 'Demo Owner Bharein (demo-owner@retalors.test)')}
+          title={t('Fill Demo Owner (demo-owner@retalors.test)', 'Namoona Malik Bharein (demo-owner@retalors.test)', 'ڈیمو مالک بھریں (demo-owner@retalors.test)')}
           variant="secondary"
           onPress={() => {
             setEmail('demo-owner@retalors.test');

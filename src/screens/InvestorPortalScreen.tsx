@@ -70,14 +70,14 @@ export function InvestorPortalScreen({token, user, onLogout}: Props) {
       <View style={styles.topBar}>
         <View style={styles.titleWrap}>
           <Text style={styles.title} numberOfLines={1}>
-            {t('Investor Portal', 'Partner Portal')}
+            {t('Investor Portal', 'Hissedar Hisaab', 'سرمایہ کار پورٹل')}
           </Text>
           <Text style={styles.subtitle} numberOfLines={1}>
-            {user.name} · {t('Read-Only', 'Sirf Dekhne ke Liye')}
+            {user.name} · {t('Read-Only', 'Sirf Dekhne ke Liye', 'صرف دیکھنے کے لیے')}
           </Text>
         </View>
         <Pressable onPress={logout} style={styles.logoutButton}>
-          <Text style={styles.logoutText}>{t('Logout', 'Logout')}</Text>
+          <Text style={styles.logoutText}>{t('Logout', 'Bahir Niklein', 'لاگ آؤٹ')}</Text>
         </Pressable>
       </View>
 
@@ -90,16 +90,16 @@ export function InvestorPortalScreen({token, user, onLogout}: Props) {
         {error ? (
           <View style={styles.errorWrap}>
             <Message type="error" text={error} />
-            <Button title={t('Try Again', 'Dobara Koshish Karein')} onPress={() => loadDashboard()} variant="secondary" />
+            <Button title={t('Try Again', 'Dobara Koshish Karein', 'دوبارہ کوشش کریں')} onPress={() => loadDashboard()} variant="secondary" />
           </View>
         ) : null}
 
         <View style={styles.panel}>
-          <Text style={styles.panelTitle}>{t('My Linked Shops', 'Meri Dukaanein')}</Text>
-          <Text style={styles.panelCopy}>{t('Your active shop investments and total earned payouts.', 'Aap ki active shirakat aur kul kamai.')}</Text>
+          <Text style={styles.panelTitle}>{t('My Linked Shops', 'Meri Dukaanein', 'میری دکانیں')}</Text>
+          <Text style={styles.panelCopy}>{t('Your active shop investments and total earned payouts.', 'Aap ki chalu shirakat aur kul kamai.', 'آپ کی فعال سرمایہ کاری اور کل کمائی۔')}</Text>
 
           {investments.length === 0 && !loading && !error ? (
-            <Text style={styles.emptyText}>{t('No active shop investments found.', 'Koi active dukaan nahi mili.')}</Text>
+            <Text style={styles.emptyText}>{t('No active shop investments found.', 'Koi chalu shirakat nahi mili.', 'کوئی فعال سرمایہ کاری نہیں ملی۔')}</Text>
           ) : (
             <View style={styles.list}>
               {investments.map(item => (
@@ -109,19 +109,19 @@ export function InvestorPortalScreen({token, user, onLogout}: Props) {
                     <View style={styles.sharePill}>
                       <Text style={styles.sharePillText}>
                         {item.payout_type === 'percentage'
-                          ? t(`${item.payout_value}% Share`, `${item.payout_value}% Hissa`)
-                          : t(`Fixed ${formatPKR(item.payout_value)}`, `Muqarrar ${formatPKR(item.payout_value)}`)}
+                          ? t(`${item.payout_value}% Share`, `${item.payout_value}% Hissa`, `${item.payout_value}% حصہ`)
+                          : t(`Fixed ${formatPKR(item.payout_value)}`, `Muqarrar ${formatPKR(item.payout_value)}`, `مقررہ ${formatPKR(item.payout_value)}`)}
                       </Text>
                     </View>
                   </View>
 
                   <View style={styles.kpiRow}>
                     <View style={styles.kpiBox}>
-                      <Text style={styles.kpiLabel}>{t('Total Payout', 'Kul Hissa')}</Text>
+                      <Text style={styles.kpiLabel}>{t('Total Payout', 'Kul Hissa', 'کل حصہ')}</Text>
                       <Text style={styles.kpiValue}>{formatPKR(item.total_payout)}</Text>
                     </View>
                     <View style={styles.kpiBox}>
-                      <Text style={styles.kpiLabel}>{t('Reports', 'Reports')}</Text>
+                      <Text style={styles.kpiLabel}>{t('Reports', 'Hisaab', 'رپورٹس')}</Text>
                       <Text style={styles.kpiValue}>{String(item.reports_count)}</Text>
                     </View>
                   </View>
@@ -133,12 +133,12 @@ export function InvestorPortalScreen({token, user, onLogout}: Props) {
 
         <View style={styles.panel}>
           <View style={styles.rowBetween}>
-            <Text style={styles.panelTitle}>{t('Daily Earnings', 'Rozana Kamai')}</Text>
-            <Text style={styles.countText}>{reports.length} {t('reports', 'reports')}</Text>
+            <Text style={styles.panelTitle}>{t('Daily Earnings', 'Rozana Kamai', 'روزانہ کمائی')}</Text>
+            <Text style={styles.countText}>{reports.length} {t('reports', 'hisaab', 'رپورٹس')}</Text>
           </View>
 
           {reports.length === 0 && !loading ? (
-            <Text style={styles.emptyText}>{t('No daily earnings reports generated yet.', 'Abhi koi rozana report nahi bani.')}</Text>
+            <Text style={styles.emptyText}>{t('No daily earnings reports generated yet.', 'Abhi koi rozana hisaab tayyar nahi hua.', 'ابھی کوئی روزانہ رپورٹ تیار نہیں ہوئی۔')}</Text>
           ) : (
             <View style={styles.list}>
               {reports.map(report => (
@@ -152,7 +152,7 @@ export function InvestorPortalScreen({token, user, onLogout}: Props) {
 
                   <View style={styles.rowBetween}>
                     <Text style={styles.reportMeta}>
-                      {t('Sales', 'Bikri')} {formatPKR(report.total_sales)} · {t('Net', 'Munafa')} {formatPKR(report.net_profit)}
+                      {t('Sales', 'Bikri', 'فروخت')} {formatPKR(report.total_sales)} · {t('Net', 'Munafa', 'منافع')} {formatPKR(report.net_profit)}
                     </Text>
                     <Text style={styles.payoutValue}>{formatPKR(report.payout_amount)}</Text>
                   </View>
@@ -165,8 +165,8 @@ export function InvestorPortalScreen({token, user, onLogout}: Props) {
         </View>
       </ScrollView>
 
-      {loading && !refreshing ? <LoadingOverlay text={t('Loading earnings', 'Hisaab load ho raha hai')} /> : null}
-      {signingOut ? <LoadingOverlay text={t('Signing out', 'Logout ho raha hai')} /> : null}
+      {loading && !refreshing ? <LoadingOverlay text={t('Loading earnings', 'Hisaab aa raha hai', 'حساب لوڈ ہو رہا ہے')} /> : null}
+      {signingOut ? <LoadingOverlay text={t('Signing out', 'Bahir nikal rahe hain', 'لاگ آؤٹ ہو رہا ہے')} /> : null}
     </SafeAreaView>
   );
 }

@@ -9,11 +9,11 @@ export function AuthLinks({navigate}: {navigate: (route: AuthRoute) => void}) {
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.link} onPress={() => navigate('login')}>{t('Login', 'Login')}</Text>
+      <Text style={styles.link} onPress={() => navigate('login')}>{t('Login', 'Dakhil Hon', 'لاگ ان')}</Text>
       <Text style={styles.dot}>/</Text>
-      <Text style={styles.link} onPress={() => navigate('shopRegister')}>{t('Register Shop', 'Dukaan Register')}</Text>
+      <Text style={styles.link} onPress={() => navigate('shopRegister')}>{t('Register Shop', 'Dukaan Darj Karein', 'دکان رجسٹر کریں')}</Text>
       <Text style={styles.dot}>/</Text>
-      <Text style={styles.link} onPress={() => navigate('forgotPassword')}>{t('Forgot Password', 'Password Bhool Gaye')}</Text>
+      <Text style={styles.link} onPress={() => navigate('forgotPassword')}>{t('Forgot Password', 'Khufiya Lafz Bhool Gaye?', 'پاس ورڈ بھول گئے؟')}</Text>
     </View>
   );
 }

@@ -33,9 +33,9 @@ export function AppMenu({visible, items, activePage, shopName, userName, role, o
   const groupedSections = useMemo(
     () =>
       [
-        {key: 'daily' as MenuSectionKey, title: t('Daily Business', 'Rozana Kaam')},
-        {key: 'team' as MenuSectionKey, title: t('Team & Partners', 'Team aur Partners')},
-        {key: 'account' as MenuSectionKey, title: t('Shop & Account', 'Dukaan aur Account')},
+        {key: 'daily' as MenuSectionKey, title: t('Daily Business', 'Rozana Karobar', 'روزانہ کاروبار')},
+        {key: 'team' as MenuSectionKey, title: t('Team & Partners', 'Amla aur Hissedar', 'عملہ اور شراکت دار')},
+        {key: 'account' as MenuSectionKey, title: t('Shop & Account', 'Dukaan aur Khata', 'دکان اور اکاؤنٹ')},
       ]
         .map(section => ({
           ...section,
@@ -56,28 +56,12 @@ export function AppMenu({visible, items, activePage, shopName, userName, role, o
                   {shopName || userName}
                 </Text>
                 <Text style={styles.copy}>
-                  {shopName ? `${userName} · ${role}` : 'No shop assigned'}
+                  {shopName ? `${userName} · ${role}` : t('No shop assigned', 'Koi dukaan munsalik nahi', 'کوئی دکان منسلک نہیں')}
                 </Text>
               </View>
               <Pressable onPress={onClose} style={styles.closeIconButton} accessibilityLabel="Close menu">
                 <Text style={styles.closeIconText}>✕</Text>
               </Pressable>
-            </View>
-
-            <View style={styles.langRow}>
-              <Text style={styles.langLabel}>{t('Language', 'Zaban')}</Text>
-              <View style={styles.langSegment}>
-                <Pressable
-                  onPress={() => setLang('en')}
-                  style={[styles.langBtn, lang === 'en' && styles.langBtnActive]}>
-                  <Text style={[styles.langBtnText, lang === 'en' && styles.langBtnTextActive]}>English</Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => setLang('ur')}
-                  style={[styles.langBtn, lang === 'ur' && styles.langBtnActive]}>
-                  <Text style={[styles.langBtnText, lang === 'ur' && styles.langBtnTextActive]}>Roman Urdu</Text>
-                </Pressable>
-              </View>
             </View>
           </View>
 
@@ -107,8 +91,29 @@ export function AppMenu({visible, items, activePage, shopName, userName, role, o
           </ScrollView>
 
           <View style={styles.footer}>
+            
+            <View style={styles.langRow}>
+              <Text style={styles.langLabel}>{t('Language', 'Zaban', 'زبان')}</Text>
+              <View style={styles.langSegment}>
+                <Pressable
+                  onPress={() => setLang('en')}
+                  style={[styles.langBtn, lang === 'en' && styles.langBtnActive]}>
+                  <Text style={[styles.langBtnText, lang === 'en' && styles.langBtnTextActive]}>English</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setLang('roman')}
+                  style={[styles.langBtn, lang === 'roman' && styles.langBtnActive]}>
+                  <Text style={[styles.langBtnText, lang === 'roman' && styles.langBtnTextActive]}>Roman</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setLang('ur')}
+                  style={[styles.langBtn, lang === 'ur' && styles.langBtnActive]}>
+                  <Text style={[styles.langBtnText, lang === 'ur' && styles.langBtnTextActive]}>اردو</Text>
+                </Pressable>
+              </View>
+            </View>
             <Pressable onPress={onLogout} style={styles.logoutButton}>
-              <Text style={styles.logoutText}>{t('Sign Out', 'Logout')}</Text>
+              <Text style={styles.logoutText}>{t('Sign Out', 'Bahar Niklein', 'لاگ آؤٹ')}</Text>
             </Pressable>
           </View>
         </Pressable>
@@ -176,10 +181,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
-    marginTop: 12,
-    paddingTop: 10,
-    borderTopWidth: 1,
+    marginBottom: 3,
+    paddingBottom: 3,
     borderTopColor: '#F1F5F9',
   },
   langLabel: {

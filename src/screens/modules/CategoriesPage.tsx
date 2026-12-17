@@ -38,8 +38,8 @@ export function CategoriesPage({token, shop}: Props) {
 
   const statusOptions = useMemo(
     () => [
-      {label: t('Active', 'Chalu'), value: 'active'},
-      {label: t('Inactive', 'Band'), value: 'inactive'},
+      {label: t('Active', 'Chalu', 'فعال'), value: 'active'},
+      {label: t('Inactive', 'Band', 'غیر فعال'), value: 'inactive'},
     ],
     [t],
   );
@@ -118,17 +118,17 @@ export function CategoriesPage({token, shop}: Props) {
 
       if (editingCategoryId) {
         await updateCategoryApi(token, shop.id, editingCategoryId, payload);
-        setMessage(t('Category updated.', 'Category update ho gayi.'));
+        setMessage(t('Category updated.', 'Qisam mehfooz ho gayi.', 'زمرہ محفوظ ہو گیا۔'));
       } else {
         await createCategoryApi(token, shop.id, payload);
-        setMessage(t('Category added.', 'Nayi category shaamil ho gayi.'));
+        setMessage(t('Category added.', 'Nayi qisam shaamil kar di gayi.', 'نیا زمرہ شامل کر دیا گیا۔'));
       }
 
       clearForm();
       setView('list');
       await refresh();
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : t('Category save failed.', 'Category save nahi ho saki.'));
+      setError(exception instanceof Error ? exception.message : t('Category save failed.', 'Qisam mehfooz nahi ho saki.', 'زمرہ محفوظ نہیں ہو سکا۔'));
     } finally {
       setLoading(false);
     }
@@ -136,7 +136,7 @@ export function CategoriesPage({token, shop}: Props) {
 
   if (!shop) {
     return (
-      <PageShell title={t('Categories', 'Categories')} copy={t('Manage product categories.', 'Items ki categories manage karein.')}>
+      <PageShell title={t('Categories', 'Qismein', 'زمرے')} copy={t('Manage product categories.', 'Saman ki qismein tarteeb dein.', 'مصنوعات کے زمرے ترتیب دیں۔')}>
         <ShopRequiredCard />
       </PageShell>
     );
@@ -144,8 +144,8 @@ export function CategoriesPage({token, shop}: Props) {
 
   return (
     <PageShell
-      title={t('Categories', 'Categories')}
-      copy={view === 'form' ? t('Add or edit a category.', 'Category banayein ya tabdeel karein.') : t('Manage product categories.', 'Items ki categories manage karein.')}
+      title={t('Categories', 'Qismein', 'زمرے')}
+      copy={view === 'form' ? t('Add or edit a category.', 'Qisam shaamil ya tabdeel karein.', 'زمرہ شامل کریں یا ترمیم کریں۔') : t('Manage product categories.', 'Saman ki qismein tarteeb dein.', 'مصنوعات کے زمرے ترتیب دیں۔')}
       onScroll={view === 'list' ? handleCategoryScroll : undefined}
       scrollEventThrottle={16}>
       {error ? <Message type="error" text={error} /> : null}
@@ -210,14 +210,14 @@ function CategoryForm({
   return (
     <View style={styles.panel}>
       <View style={styles.panelHeaderRow}>
-        <Text style={styles.panelTitle}>{editing ? t('Edit Category', 'Category Tabdeel Karein') : t('Add Category', '+ Nayi Category')}</Text>
+        <Text style={styles.panelTitle}>{editing ? t('Edit Category', 'Qisam Tabdeel Karein', 'زمرے میں ترمیم کریں') : t('Add Category', 'Nayi Qisam Shaamil Karein', 'نیا زمرہ شامل کریں')}</Text>
         <Pressable onPress={onBack} style={styles.linkButton}>
-          <Text style={styles.linkText}>{t('Back', 'Wapas')}</Text>
+          <Text style={styles.linkText}>{t('Back', 'Wapas', 'واپس')}</Text>
         </Pressable>
       </View>
-      <Field label={t('Category Name', 'Category ka Naam')} value={name} onChangeText={setName} placeholder={t('e.g. Beverages', 'Maslan Cold Drinks')} />
-      <SelectField label={t('Status', 'Haalat')} value={status} options={statusOptions} onChange={setStatus} />
-      <Button title={editing ? t('Update Category', 'Category Update Karein') : t('Save Category', 'Category Save Karein')} onPress={onSave} loading={loading} />
+      <Field label={t('Category Name', 'Qisam ka Naam', 'زمرے کا نام')} value={name} onChangeText={setName} placeholder={t('e.g. Beverages', 'Maslan Mashroobat', 'مثلاً مشروبات')} />
+      <SelectField label={t('Status', 'Haalat', 'حالت')} value={status} options={statusOptions} onChange={setStatus} />
+      <Button title={editing ? t('Update Category', 'Mehfooz Karein', 'محفوظ کریں') : t('Save Category', 'Qisam Mehfooz Karein', 'زمرہ محفوظ کریں')} onPress={onSave} loading={loading} />
     </View>
   );
 }
@@ -244,37 +244,41 @@ function CategoryList({
   return (
     <View style={styles.panel}>
       <View style={styles.panelHeaderRow}>
-        <Text style={styles.panelTitle}>{t('Category List', 'Categories ki Fehrist')}</Text>
+        <Text style={styles.panelTitle}>{t('Category List', 'Qismon ki Fehrist', 'زمروں کی فہرست')}</Text>
         <View style={styles.headerActions}>
           <Pressable onPress={onRefresh} disabled={loading} style={[styles.linkButton, loading && styles.disabledLink]}>
-            <Text style={styles.linkText}>{t('Refresh', 'Refresh')}</Text>
+            <Text style={styles.linkText}>{t('Refresh', 'Taaza Karein', 'تازہ کریں')}</Text>
           </Pressable>
           <Pressable onPress={onAdd} style={styles.primarySmallButton}>
-            <Text style={styles.primarySmallText}>{t('+ Add', '+ Nayi')}</Text>
+            <Text style={styles.primarySmallText}>{t('+ Add', '+ Nayi', '+ نیا')}</Text>
           </Pressable>
         </View>
       </View>
 
       {categories.length === 0 ? (
-        <Text style={styles.emptyText}>{t('No categories yet.', 'Abhi koi category nahi bani.')}</Text>
+        <Text style={styles.emptyText}>{t('No categories yet.', 'Abhi koi qisam maujood nahi.', 'ابھی کوئی زمرہ موجود نہیں ہے۔')}</Text>
       ) : (
         categories.map(category => (
           <View key={category.id} style={styles.listItem}>
             <View style={styles.listItemBody}>
               <Text style={styles.listItemTitle}>{category.name}</Text>
               <Text style={styles.listItemMeta}>
-                {t('Status', 'Haalat')}: {category.status === 'active' ? t('Active', 'Chalu') : t('Inactive', 'Band')}
+                {t('Status', 'Haalat', 'حالت')}: {category.status === 'active' ? t('Active', 'Chalu', 'فعال') : t('Inactive', 'Band', 'غیر فعال')}
               </Text>
             </View>
             <Pressable onPress={() => onEdit(category)} style={styles.actionButton}>
-              <Text style={styles.actionText}>{t('Edit', 'Tabdeel')}</Text>
+              <Text style={styles.actionText}>{t('Edit', 'Tabdeel Karein', 'ترمیم کریں')}</Text>
             </Pressable>
           </View>
         ))
       )}
       {totalCategories > PAGE_SIZE ? (
         <Text style={styles.paginationText}>
-          {t(`Showing ${Math.min(visibleCategoryCount, totalCategories)} of ${totalCategories}`, `${Math.min(visibleCategoryCount, totalCategories)} / ${totalCategories} dikha raha hai`)}
+          {t(
+            `Showing ${Math.min(visibleCategoryCount, totalCategories)} of ${totalCategories}`,
+            `${totalCategories} mein se ${Math.min(visibleCategoryCount, totalCategories)} dikha raha hai`,
+            `${totalCategories} میں سے ${Math.min(visibleCategoryCount, totalCategories)} دکھائے جا رہے ہیں`,
+          )}
         </Text>
       ) : null}
     </View>

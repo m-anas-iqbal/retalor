@@ -64,7 +64,7 @@ export function PurchasePanel({token, shop}: Props) {
 
   const supplierOptions = useMemo(
     () => [
-      {label: t('Walk-in / Cash Supplier', 'Naqad Supplier'), value: ''},
+      {label: t('Walk-in / Cash Supplier', 'Naqad Supplier', 'نقد سپلائر'), value: ''},
       ...suppliers.map(s => ({
         label: s.company ? `${s.name} (${s.company})` : s.name,
         value: String(s.id),
@@ -118,7 +118,7 @@ export function PurchasePanel({token, shop}: Props) {
       setLastPage(paginated?.last_page || lastPage);
       setTotalPurchases(paginated?.total || totalPurchases);
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : t('Could not load more purchases.', 'Mazeed khareedari load nahi ho saki.'));
+      setError(exception instanceof Error ? exception.message : t('Could not load more purchases.', 'Mazeed khareedari load nahi ho saki.', 'مزید خریداری لوڈ نہیں ہو سکی۔'));
     } finally {
       setLoadingMore(false);
     }
@@ -287,7 +287,7 @@ export function PurchasePanel({token, shop}: Props) {
 
   return (
     <View style={styles.container}>
-      {loading && purchases.length === 0 ? <LoadingOverlay text={t('Loading purchases', 'Khareedari load ho rahi hai')} /> : null}
+      {loading && purchases.length === 0 ? <LoadingOverlay text={t('Loading purchases', 'Khareedari load ho rahi hai', 'خریداری لوڈ ہو رہی ہے')} /> : null}
       {error ? <Message type="error" text={error} /> : null}
       {message ? <Message type="success" text={message} /> : null}
 
@@ -295,16 +295,16 @@ export function PurchasePanel({token, shop}: Props) {
         <View style={styles.panel}>
           <View style={styles.headerRow}>
             <View style={styles.formTitleWrap}>
-              <Text style={styles.panelTitle}>{t('Add Purchase', 'Nayi Khareedari')}</Text>
-              <Text style={styles.shopBadge}>{t('For:', 'Dukaan:')} {shop.name}</Text>
+              <Text style={styles.panelTitle}>{t('Add Purchase', 'Nayi Khareedari', 'نئی خریداری')}</Text>
+              <Text style={styles.shopBadge}>{t('Shop:', 'Dukaan:', 'دکان:')} {shop.name}</Text>
             </View>
             <Pressable onPress={() => setView('list')} style={styles.cancelBtn}>
-              <Text style={styles.cancelText}>{t('Cancel', 'Band Karein')}</Text>
+              <Text style={styles.cancelText}>{t('Cancel', 'Band Karein', 'منسوخ کریں')}</Text>
             </Pressable>
           </View>
 
           <Field
-            label={t('Total Bill Amount (Rs)', 'Kul Bill Raqam (Rs)')}
+            label={t('Total Bill Amount (Rs)', 'Kul Bill Raqam (Rs)', 'کل بل کی رقم (روپے)')}
             value={amount}
             onChangeText={setAmount}
             placeholder="e.g. 15000"
@@ -312,7 +312,7 @@ export function PurchasePanel({token, shop}: Props) {
           />
 
           <View style={styles.supplierHeaderRow}>
-            <Text style={styles.fieldLabelInline}>{t('Supplier (Optional)', 'Supplier (Ikhtiyari)')}</Text>
+            <Text style={styles.fieldLabelInline}>{t('Supplier (Optional)', 'Supplier (Ikhtiyari)', 'سپلائر (اختیاری)')}</Text>
             <Pressable
               onPress={() => {
                 setShowQuickSupplier(prev => !prev);
@@ -320,7 +320,7 @@ export function PurchasePanel({token, shop}: Props) {
               }}
               style={styles.quickAddLink}>
               <Text style={styles.quickAddLinkText}>
-                {showQuickSupplier ? t('Close', 'Band Karein') : t('+ New Supplier', '+ Naya Supplier')}
+                {showQuickSupplier ? t('Close', 'Band Karein', 'بند کریں') : t('+ New Supplier', '+ Naya Supplier', '+ نیا سپلائر')}
               </Text>
             </Pressable>
           </View>
@@ -328,7 +328,7 @@ export function PurchasePanel({token, shop}: Props) {
           {showQuickSupplier ? (
             <View style={styles.quickSupplierBox}>
               <Field
-                label={t('Supplier Name', 'Supplier ka Naam')}
+                label={t('Supplier Name', 'Supplier ka Naam', 'سپلائر کا نام')}
                 value={quickSupplierName}
                 onChangeText={setQuickSupplierName}
                 placeholder="e.g. Hamza Traders"
@@ -336,7 +336,7 @@ export function PurchasePanel({token, shop}: Props) {
               <View style={styles.twoCol}>
                 <View style={styles.col}>
                   <Field
-                    label={t('Phone (Optional)', 'Phone (Ikhtiyari)')}
+                    label={t('Phone (Optional)', 'Phone (Ikhtiyari)', 'فون (اختیاری)')}
                     value={quickSupplierPhone}
                     onChangeText={setQuickSupplierPhone}
                     placeholder="03001234567"
@@ -345,14 +345,14 @@ export function PurchasePanel({token, shop}: Props) {
                 </View>
                 <View style={styles.col}>
                   <Field
-                    label={t('Company (Optional)', 'Company (Ikhtiyari)')}
+                    label={t('Company (Optional)', 'Company (Ikhtiyari)', 'کمپنی (اختیاری)')}
                     value={quickSupplierCompany}
                     onChangeText={setQuickSupplierCompany}
                     placeholder="Wholesale Co."
                   />
                 </View>
               </View>
-              <Button title={t('Save & Select Supplier', 'Save aur Select Karein')} onPress={saveQuickSupplier} loading={savingSupplier} />
+              <Button title={t('Save & Select Supplier', 'Mehfooz aur Muntakhib Karein', 'محفوظ اور منتخب کریں')} onPress={saveQuickSupplier} loading={savingSupplier} />
             </View>
           ) : null}
 
@@ -361,20 +361,20 @@ export function PurchasePanel({token, shop}: Props) {
             value={supplierId}
             options={supplierOptions}
             onChange={setSupplierId}
-            placeholder={t('Choose supplier', 'Supplier chunein')}
-            emptyLabel={t('Tap + New Supplier above', 'Upar + Naya Supplier dabayein')}
+            placeholder={t('Choose supplier', 'Supplier chunein', 'سپلائر منتخب کریں')}
+            emptyLabel={t('Tap + New Supplier above', 'Upar + Naya Supplier dabayein', 'اوپر + نیا سپلائر دبائیں')}
           />
 
-          <Text style={styles.fieldLabel}>{t('Payment Type', 'Adaigi ka Tariqa')}</Text>
+          <Text style={styles.fieldLabel}>{t('Payment Type', 'Adayegi ka Tariqa', 'ادائیگی کا طریقہ')}</Text>
           <View style={styles.pillRow}>
-            <PaymentPill label={t('Cash', 'Naqad')} active={paymentStatus === 'cash'} onPress={() => setPaymentStatus('cash')} />
-            <PaymentPill label={t('Credit', 'Udhaar')} active={paymentStatus === 'credit'} onPress={() => setPaymentStatus('credit')} />
-            <PaymentPill label={t('Partial', 'Aadha')} active={paymentStatus === 'partial'} onPress={() => setPaymentStatus('partial')} />
+            <PaymentPill label={t('Cash', 'Naqad', 'نقد')} active={paymentStatus === 'cash'} onPress={() => setPaymentStatus('cash')} />
+            <PaymentPill label={t('Credit', 'Udhaar', 'ادھار')} active={paymentStatus === 'credit'} onPress={() => setPaymentStatus('credit')} />
+            <PaymentPill label={t('Partial', 'Aadha', 'جزوی')} active={paymentStatus === 'partial'} onPress={() => setPaymentStatus('partial')} />
           </View>
 
           {paymentStatus === 'partial' ? (
             <Field
-              label={t('Paid Now (Rs)', 'Abhi Ada Kiye (Rs)')}
+              label={t('Paid Now (Rs)', 'Abhi Ada Kiye (Rs)', 'ابھی ادا کیے (روپے)')}
               value={paidAmount}
               onChangeText={setPaidAmount}
               placeholder="e.g. 5000"
@@ -383,7 +383,7 @@ export function PurchasePanel({token, shop}: Props) {
           ) : null}
 
           <DateTimeField
-            label={showDateTime ? t('Start Date', 'Shuru ki Tareekh') : t('Purchase Date', 'Khareedari ki Tareekh')}
+            label={showDateTime ? t('Start Date', 'Shuru ki Tareekh', 'شروع کی تاریخ') : t('Purchase Date', 'Khareedari ki Tareekh', 'خریداری کی تاریخ')}
             value={startDate}
             mode="date"
             onChange={nextDate => {
@@ -398,35 +398,35 @@ export function PurchasePanel({token, shop}: Props) {
           <Pressable onPress={() => setShowDateTime(prev => !prev)} style={styles.toggleLink}>
             <Text style={styles.toggleLinkText}>
               {showDateTime
-                ? t('− Hide end date & time', '− Khatam tareekh aur waqt chupayein')
-                : t('+ Multi-day / shift date & time (optional)', '+ Tareekh aur waqt (ikhtiyari)')}
+                ? t('− Hide end date & time', '− Khatam tareekh aur waqt chupayein', '− اختتام تاریخ اور وقت چھپائیں')
+                : t('+ Multi-day / shift date & time (optional)', '+ Tareekh aur waqt (ikhtiyari)', '+ تاریخ اور وقت (اختیاری)')}
             </Text>
           </Pressable>
 
           {showDateTime ? (
             <>
-              <DateTimeField label={t('End Date', 'Khatam ki Tareekh')} value={endDate} mode="date" onChange={setEndDate} placeholder="YYYY-MM-DD" />
+              <DateTimeField label={t('End Date', 'Khatam ki Tareekh', 'اختتام کی تاریخ')} value={endDate} mode="date" onChange={setEndDate} placeholder="YYYY-MM-DD" />
               <View style={styles.twoCol}>
                 <View style={styles.col}>
-                  <DateTimeField label={t('Start time', 'Shuru waqt')} value={startTime} mode="time" onChange={setStartTime} />
+                  <DateTimeField label={t('Start time', 'Shuru waqt', 'شروع وقت')} value={startTime} mode="time" onChange={setStartTime} />
                 </View>
                 <View style={styles.col}>
-                  <DateTimeField label={t('End time', 'Khatam waqt')} value={endTime} mode="time" onChange={setEndTime} />
+                  <DateTimeField label={t('End time', 'Khatam waqt', 'اختتام وقت')} value={endTime} mode="time" onChange={setEndTime} />
                 </View>
               </View>
             </>
           ) : null}
 
           <Field
-            label={t('Items / Note (Optional)', 'Tafseel / Note (Ikhtiyari)')}
+            label={t('Items / Note (Optional)', 'Tafseel / Note (Ikhtiyari)', 'تفصیل / نوٹ (اختیاری)')}
             value={description}
             onChangeText={setDescription}
-            placeholder={t('e.g. 10 cartons oil & sugar', 'Maslan 10 carton oil aur cheeni')}
+            placeholder={t('e.g. 10 cartons oil & sugar', 'Maslan 10 carton tail aur cheeni', 'مثلاً 10 کارٹن تیل اور چینی')}
             multiline
           />
 
           <View style={styles.uploadBox}>
-            <Text style={styles.uploadTitle}>{t('Bill / Slip Photo (Optional)', 'Bill / Parchi Photo (Ikhtiyari)')}</Text>
+            <Text style={styles.uploadTitle}>{t('Bill / Slip Photo (Optional)', 'Bill / Parchi Tasveer (Ikhtiyari)', 'بل / رسید کی تصویر (اختیاری)')}</Text>
             {slip?.uri ? (
               <View style={styles.previewWrap}>
                 <Image source={{uri: slip.uri}} style={styles.previewImage} resizeMode="cover" />
@@ -435,39 +435,43 @@ export function PurchasePanel({token, shop}: Props) {
                 </Text>
               </View>
             ) : (
-              <Text style={styles.uploadMeta}>{t('Attach a photo of the supplier bill or receipt.', 'Supplier ke bill ya parchi ki photo lagayein.')}</Text>
+              <Text style={styles.uploadMeta}>{t('Attach a photo of the supplier bill or receipt.', 'Supplier ke bill ya parchi ki tasveer lagayein.', 'سپلائر کے بل یا رسید کی تصویر منسلک کریں۔')}</Text>
             )}
             <View style={styles.twoCol}>
               <View style={styles.col}>
-                <Button title={t('Take Photo', 'Photo Lein')} onPress={() => pickSlip('camera')} variant="secondary" />
+                <Button title={t('Take Photo', 'Tasveer Lein', 'تصویر لیں')} onPress={() => pickSlip('camera')} variant="secondary" />
               </View>
               <View style={styles.col}>
-                <Button title={t('Gallery', 'Gallery')} onPress={() => pickSlip('gallery')} variant="secondary" />
+                <Button title={t('Gallery', 'Gallery', 'گیلری')} onPress={() => pickSlip('gallery')} variant="secondary" />
               </View>
             </View>
-            {slip ? <Button title={t('Remove Photo', 'Photo Hatayein')} onPress={() => setSlip(undefined)} variant="secondary" /> : null}
+            {slip ? <Button title={t('Remove Photo', 'Tasveer Hatayein', 'تصویر ہٹائیں')} onPress={() => setSlip(undefined)} variant="secondary" /> : null}
           </View>
 
-          <Button title={t('Save Purchase', 'Mehfooz Karein')} onPress={savePurchase} loading={saving} />
+          <Button title={t('Save Purchase', 'Mehfooz Karein', 'محفوظ کریں')} onPress={savePurchase} loading={saving} />
         </View>
       ) : (
         <>
           <Pressable onPress={openAddForm} style={styles.addMainBtn}>
-            <Text style={styles.addMainText}>{t('+ Add Purchase', '+ Nayi Khareedari')}</Text>
+            <Text style={styles.addMainText}>{t('+ Add Purchase', '+ Nayi Khareedari', '+ نئی خریداری')}</Text>
           </Pressable>
 
           <View style={styles.summaryGrid}>
-            <SummaryCard label={t('Today', 'Aaj')} value={formatPKR(summary.today_total)} />
-            <SummaryCard label={t('This Month', 'Is Mahine')} value={formatPKR(summary.month_total)} />
-            <SummaryCard label={t('Credit Due', 'Udhaar Baqaya')} value={formatPKR(summary.credit_due)} warn={summary.credit_due > 0} />
-            <SummaryCard label={t('Entries', 'Entries')} value={String(summary.total_entries)} />
+            <SummaryCard label={t('Today', 'Aaj', 'آج')} value={formatPKR(summary.today_total)} />
+            <SummaryCard label={t('This Month', 'Is Mahine', 'اس مہینے')} value={formatPKR(summary.month_total)} />
+            <SummaryCard label={t('Credit Due', 'Udhaar Baqaya', 'بقایا ادھار')} value={formatPKR(summary.credit_due)} warn={summary.credit_due > 0} />
+            <SummaryCard label={t('Entries', 'Indrajaat', 'اندراجات')} value={String(summary.total_entries)} />
           </View>
 
           <View style={styles.panel}>
-            <Text style={styles.panelTitle}>{t('Recent Purchases', 'Haalia Khareedari')}</Text>
+            <Text style={styles.panelTitle}>{t('Recent Purchases', 'Haalia Khareedari', 'حالیہ خریداری')}</Text>
             {purchases.length === 0 ? (
               <Text style={styles.emptyText}>
-                {t('No purchases recorded yet. Tap “+ Add Purchase” above.', 'Abhi koi khareedari darj nahi. Upar “+ Nayi Khareedari” dabayein.')}
+                {t(
+                  'No purchases recorded yet. Tap “+ Add Purchase” above.',
+                  'Abhi koi khareedari darj nahi. Upar "+ Nayi Khareedari" dabayein.',
+                  'ابھی کوئی خریداری درج نہیں۔ اوپر "+ نئی خریداری" دبائیں۔',
+                )}
               </Text>
             ) : (
               purchases.map(item => {
@@ -477,7 +481,7 @@ export function PurchasePanel({token, shop}: Props) {
                     <View style={styles.rowBetween}>
                       <View style={styles.cardMain}>
                         <Text style={styles.amount}>{formatPKR(item.amount)}</Text>
-                        <Text style={styles.supplierName}>{item.supplier?.name || t('Cash Supplier', 'Naqad Supplier')}</Text>
+                        <Text style={styles.supplierName}>{item.supplier?.name || t('Cash Supplier', 'Naqad Supplier', 'نقد سپلائر')}</Text>
                       </View>
                       <View style={styles.cardRight}>
                         <View
@@ -499,14 +503,14 @@ export function PurchasePanel({token, shop}: Props) {
                                 : styles.statusPartialText,
                             ]}>
                             {item.payment_status === 'credit'
-                              ? t('UDHAAR', 'UDHAAR')
+                              ? t('CREDIT', 'UDHAAR', 'ادھار')
                               : item.payment_status === 'cash'
-                              ? t('CASH', 'NAQAD')
-                              : t('PARTIAL', 'AADHA')}
+                              ? t('CASH', 'NAQAD', 'نقد')
+                              : t('PARTIAL', 'AADHA', 'جزوی')}
                           </Text>
                         </View>
                         <Pressable onPress={() => confirmDelete(item)} style={styles.deleteBtn}>
-                          <Text style={styles.deleteBtnText}>{t('Delete', 'Delete')}</Text>
+                          <Text style={styles.deleteBtnText}>{t('Delete', 'Mitayein', 'حذف')}</Text>
                         </Pressable>
                       </View>
                     </View>
@@ -519,13 +523,13 @@ export function PurchasePanel({token, shop}: Props) {
                     </Text>
                     {due > 0 ? (
                       <Text style={styles.dueText}>
-                        {t('Paid', 'Ada')} {formatPKR(item.paid_amount)} · {t('Due', 'Baqaya')} {formatPKR(due)}
+                        {t('Paid', 'Ada', 'ادا')} {formatPKR(item.paid_amount)} · {t('Due', 'Baqaya', 'بقایا')} {formatPKR(due)}
                       </Text>
                     ) : null}
                     {item.description ? <Text style={styles.meta}>{item.description}</Text> : null}
                     {item.slip_url || item.slip_path ? (
                       <View style={styles.slipPill}>
-                        <Text style={styles.slipBadge}>{t('Slip Attached', 'Parchi Lagi Hai')}</Text>
+                        <Text style={styles.slipBadge}>{t('Slip Attached', 'Parchi Lagi Hai', 'رسید منسلک ہے')}</Text>
                       </View>
                     ) : null}
                   </View>
@@ -535,11 +539,15 @@ export function PurchasePanel({token, shop}: Props) {
             {loadingMore ? (
               <View style={styles.loadingMoreRow}>
                 <ActivityIndicator size="small" color={colors.primary} />
-                <Text style={styles.loadingMoreText}>{t('Loading more...', 'Mazeed load ho raha hai...')}</Text>
+                <Text style={styles.loadingMoreText}>{t('Loading more...', 'Mazeed load ho raha hai...', 'مزید لوڈ ہو رہا ہے...')}</Text>
               </View>
             ) : page < lastPage ? (
               <Text style={styles.paginationFooter}>
-                {t(`Showing ${purchases.length} of ${totalPurchases}`, `${totalPurchases} mein se ${purchases.length} dikhaye ja rahe hain`)}
+                {t(
+                  `Showing ${purchases.length} of ${totalPurchases}`,
+                  `${totalPurchases} mein se ${purchases.length} dikhaye ja rahe hain`,
+                  `${totalPurchases} میں سے ${purchases.length} دکھائے جا رہے ہیں`,
+                )}
               </Text>
             ) : null}
           </View>

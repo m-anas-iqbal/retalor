@@ -14,7 +14,7 @@ export function PurchasesPage({token, shop}: Props) {
   const {t} = useLang();
 
   return (
-    <PageShell title={t('Purchases', 'Khareedari')}>
+    <PageShell title={t('Purchases', 'Khareedari', 'خریداری')}>
       {shop ? <PurchasePanel token={token} shop={shop} /> : <ShopRequiredCard />}
     </PageShell>
   );

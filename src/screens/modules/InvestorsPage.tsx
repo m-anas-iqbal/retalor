@@ -12,8 +12,8 @@ type Props = {
 
 export function InvestorsPage({token, shop}: Props) {
   const {t} = useLang();
-  const title = t('Investors', 'Partners');
-  const copy = t('Manage shop investors and payout rules.', 'Dukaan ke partners aur un ka hissa manage karein.');
+  const title = t('Investors', 'Hissedar', 'سرمایہ کار');
+  const copy = t('Manage shop investors and payout rules.', 'Dukaan ke hissedar aur un ke hisse ka intizam karein.', 'دکان کے سرمایہ کار اور ان کے حصے کا انتظام کریں۔');
 
   if (!shop) {
     return (

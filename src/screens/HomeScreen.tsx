@@ -77,19 +77,19 @@ export function HomeScreen({token, user, shop, onLogout}: Props) {
 
   const visibleMenuItems = useMemo(() => {
     const items: MenuItem[] = [
-      {key: 'dashboard', label: t('Home', 'Ghar'), hint: t('Aaj ka Hisaab & overview', 'Aaj ka hisaab aur khulasa'), icon: 'view-dashboard-outline', section: 'daily'},
-      {key: 'sales', label: t('Sales', 'Bikri'), hint: t('Daily cash & sales entries', 'Rozana cash aur bikri'), icon: 'chart-bar', section: 'daily'},
-      {key: 'purchases', label: t('Purchases', 'Khareedari'), hint: t('Supplier bills & slips', 'Supplier bills aur parchiyan'), icon: 'cart-outline', section: 'daily'},
-      {key: 'khata', label: t('Khata (Udhaar)', 'Khata / Udhaar'), hint: t('Customer & supplier balances', 'Gahak aur supplier baqaya'), icon: 'book-open-outline', section: 'daily'},
-      {key: 'expenses', label: t('Expenses', 'Kharcha'), hint: t('Daily shop expenses', 'Rozana dukaan ka kharcha'), icon: 'receipt-text-outline', section: 'daily'},
-      {key: 'products', label: t('Products & Stock', 'Maal aur Stock'), hint: t('Items, categories & reports', 'Saman, categories aur stock'), icon: 'cube-outline', section: 'daily'},
-      {key: 'stockAudits', label: t('Stock Audits', 'Stock Ginti'), hint: t('Daily, weekly & monthly counts', 'Rozana ya hafta waar ginti'), icon: 'clipboard-check-outline', section: 'daily'},
-      {key: 'employees', label: t('Staff', 'Mulaazim'), hint: t('Manage team access', 'Staff ka access manage karein'), icon: 'account-group-outline', section: 'team'},
-      {key: 'investors', label: t('Investors', 'Partners'), hint: t('Partner shares', 'Partner hissa aur setup'), icon: 'handshake-outline', section: 'team'},
-      {key: 'investorReports', label: t('Investor Reports', 'Partner Reports'), hint: t('Daily partner payouts', 'Rozana partner hisaab'), icon: 'file-chart-outline', section: 'team'},
-      {key: 'shop', label: t('Shop Info', 'Dukaan Info'), hint: t('Shop name, phone & address', 'Dukaan ka naam aur pata'), icon: 'storefront-outline', section: 'account'},
-      {key: 'subscription', label: t('Plan & Billing', 'Plan aur Payment'), hint: t('Plan limits & payments', 'Plan aur payment proof'), icon: 'credit-card-outline', section: 'account'},
-      {key: 'profile', label: t('Profile', 'Mera Account'), hint: t('Your account & password', 'Apna naam aur password'), icon: 'account-outline', section: 'account'},
+      {key: 'dashboard', label: t('Home', 'Home', 'ہوم'), hint: t('Today’s summary ', 'Aaj ka khulasa aur jaiza', 'آج کا خلاصہہ'), icon: 'view-dashboard-outline', section: 'daily'},
+      {key: 'sales', label: t('Sales', 'Farokht', 'فروخت'), hint: t('Daily cash & sales entries', 'Rozana naqad aur farokht ka indiraaj', 'روزانہ نقد اور فروخت کا اندراج'), icon: 'chart-bar', section: 'daily'},
+      {key: 'purchases', label: t('Purchases', 'Kharidari', 'خریداری'), hint: t('Supplier bills & slips', 'Supplier ke bill aur raseedein', 'سپلائر کے بل اور رسیدیں'), icon: 'cart-outline', section: 'daily'},
+      {key: 'khata', label: t('Ledger', 'Khata', 'کھاتہ'), hint: t('Customer & supplier balances', 'Gahak aur supplier ka hisaab', 'گاہک اور سپلائر کا حساب'), icon: 'book-open-outline', section: 'daily'},
+      {key: 'expenses', label: t('Expenses', 'Akhrajaat', 'اخراجات'), hint: t('Daily shop expenses', 'Rozana dukaan ke akhrajaat', 'روزانہ دکان کے اخراجات'), icon: 'receipt-text-outline', section: 'daily'},
+      {key: 'products', label: t('Products & Stock', 'Samaan aur Stock', 'سامان اور اسٹاک'), hint: t('Items, categories & reports', 'Cheezein, qismein aur stock report', 'اشیاء، زمرے اور اسٹاک رپورٹ'), icon: 'cube-outline', section: 'daily'},
+      {key: 'stockAudits', label: t('Stock Audits', 'Stock Ginti', 'اسٹاک گنتی'), hint: t('Daily, weekly & monthly counts', 'Rozana, hafta waar aur mahana ginti', 'روزانہ، ہفتہ وار اور ماہانہ گنتی'), icon: 'clipboard-check-outline', section: 'daily'},
+      {key: 'employees', label: t('Staff', 'Amla', 'عملہ'), hint: t('Manage team access', 'Amle ki rasai ka intezaam', 'عملے کی رسائی منظم کریں'), icon: 'account-group-outline', section: 'team'},
+      {key: 'investors', label: t('Investors', 'Sarmayakaar', 'سرمایہ کار'), hint: t('Investor shares & setup', 'Sarmayakaaron ka hissa aur tafseel', 'سرمایہ کاروں کا حصہ اور تفصیل'), icon: 'handshake-outline', section: 'team'},
+      {key: 'investorReports', label: t('Investor Reports', 'Sarmayakaar Report', 'سرمایہ کار رپورٹس'), hint: t('Daily investor payouts', 'Rozana sarmayakaar adaigi', 'روزانہ سرمایہ کار ادائیگی'), icon: 'file-chart-outline', section: 'team'},
+      {key: 'shop', label: t('Shop Info', 'Dukaan Ki Maloomat', 'دکان کی معلومات'), hint: t('Shop name, phone & address', 'Dukaan ka naam, phone aur pata', 'دکان کا نام، فون اور پتہ'), icon: 'storefront-outline', section: 'account'},
+      {key: 'subscription', label: t('Plan & Billing', 'Plan aur Adaigi', 'پلان اور بلنگ'), hint: t('Plan limits & payments', 'Plan ki hudood aur adaigi', 'پلان کی حدود اور ادائیگی'), icon: 'credit-card-outline', section: 'account'},
+      {key: 'profile', label: t('Profile', 'Mera Khaata', 'میرا اکاؤنٹ'), hint: t('Your account & password', 'Aapka khaata aur khufiya lafz', 'آپ کا اکاؤنٹ اور پاس ورڈ'), icon: 'account-outline', section: 'account'},
     ];
 
     return items.filter(item => {
@@ -105,11 +105,11 @@ export function HomeScreen({token, user, shop, onLogout}: Props) {
 
   const quickTabs = useMemo<QuickTab[]>(
     () => [
-      {key: 'dashboard', label: t('Home', 'Ghar'), icon: 'view-dashboard-outline'},
-      {key: 'sales', label: t('Sales', 'Bikri'), icon: 'chart-bar'},
-      {key: 'products', label: t('Stock', 'Maal'), icon: 'cube-outline'},
-      {key: 'khata', label: t('Khata', 'Udhaar'), icon: 'book-open-outline'},
-      {key: 'more', label: t('More', 'Mazeed'), icon: 'menu'},
+      {key: 'dashboard', label: t('Home', 'Ghar', 'ہوم'), icon: 'view-dashboard-outline'},
+      {key: 'sales', label: t('Sales', 'Farokht', 'فروخت'), icon: 'chart-bar'},
+      {key: 'products', label: t('Stock', 'Samaan', 'اسٹاک'), icon: 'cube-outline'},
+      {key: 'khata', label: t('Ledger', 'Khata', 'کھاتہ'), icon: 'book-open-outline'},
+      {key: 'more', label: t('More', 'Mazeed', 'مزید'), icon: 'menu'},
     ],
     [t],
   );
@@ -382,7 +382,7 @@ export function HomeScreen({token, user, shop, onLogout}: Props) {
         </Pressable>
 
         <Pressable onPress={() => setMenuVisible(true)} style={styles.menuButton} accessibilityLabel="Open menu">
-          <Text style={styles.menuButtonText}>☰ Menu</Text>
+          <Text style={styles.menuButtonText}>☰ {t('Menu', 'Fehrist', 'مینو')}</Text>
         </Pressable>
       </View>
 

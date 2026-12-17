@@ -87,37 +87,37 @@ export function StockReportPage({token, shop}: Props) {
 
   if (!shop) {
     return (
-      <PageShell title={t('Stock Report', 'Stock Report')} copy={t('Review stock totals, current product balances, and price history.', 'Kul maal, qeemat aur stock ki tafseel dekhein.')}>
+      <PageShell title={t('Stock Report', 'Maal ka Hisaab', 'اسٹاک رپورٹ')} copy={t('Review stock totals, current product balances, and price history.', 'Kul maal, qeemat aur maujooda saman ki tafseel dekhein.', 'کل اسٹاک، قیمت اور موجودہ مال کی تفصیل دیکھیں۔')}>
         <ShopRequiredCard />
       </PageShell>
     );
   }
 
   return (
-    <PageShell title={t('Stock Report', 'Stock Report')} copy={t('Tap any product to load its stock movement history on demand.', 'Kisi bhi item par tap kar ke us ka stock record dekhein.')}>
-      {loading ? <LoadingOverlay text={t('Loading stock report', 'Stock report load ho rahi hai')} /> : null}
+    <PageShell title={t('Stock Report', 'Maal ka Hisaab', 'اسٹاک رپورٹ')} copy={t('Tap any product to load its stock movement history on demand.', 'Kisi bhi saman par daba kar us ka purana record dekhein.', 'کسی بھی آئٹم پر ٹیپ کر کے اس کی اسٹاک ہسٹری دیکھیں۔')}>
+      {loading ? <LoadingOverlay text={t('Loading stock report', 'Maal ka hisaab aa raha hai', 'اسٹاک رپورٹ لوڈ ہو رہی ہے')} /> : null}
       {error ? <Message type="error" text={error} /> : null}
 
       <View style={styles.toolbar}>
-        <Button title={t('Refresh Report', 'Report Refresh Karein')} onPress={loadReport} variant="secondary" loading={loading} />
+        <Button title={t('Refresh Report', 'Hisaab Taaza Karein', 'رپورٹ تازہ کریں')} onPress={loadReport} variant="secondary" loading={loading} />
       </View>
 
       {summary ? (
         <View style={styles.summaryGrid}>
-          <SummaryCard label={t('Products', 'Kul Items')} value={String(summary.total_products)} />
-          <SummaryCard label={t('Remaining Qty', 'Baqi Maal')} value={String(summary.total_stock_quantity)} />
-          <SummaryCard label={t('Purchase Value', 'Khareed Qeemat')} value={formatPKR(summary.total_purchase_value)} />
-          <SummaryCard label={t('Sale Value', 'Farokht Qeemat')} value={formatPKR(summary.total_sale_value)} />
-          <SummaryCard label={t('Low Stock', 'Kam Maal')} value={String(summary.low_stock_products)} />
+          <SummaryCard label={t('Products', 'Kul Saman', 'کل مصنوعات')} value={String(summary.total_products)} />
+          <SummaryCard label={t('Remaining Qty', 'Baqi Tadaad', 'موجودہ تعداد')} value={String(summary.total_stock_quantity)} />
+          <SummaryCard label={t('Purchase Value', 'Khareed Maliyat', 'خرید کی مالیت')} value={formatPKR(summary.total_purchase_value)} />
+          <SummaryCard label={t('Sale Value', 'Bikri Maliyat', 'فروخت کی مالیت')} value={formatPKR(summary.total_sale_value)} />
+          <SummaryCard label={t('Low Stock', 'Kam Maal', 'کم اسٹاک')} value={String(summary.low_stock_products)} />
         </View>
       ) : null}
 
       <View style={styles.panel}>
-        <Text style={styles.panelTitle}>{t('All Products', 'Tamam Items')}</Text>
-        <Text style={styles.helperText}>{t('Tap a product card to view its stock history.', 'Stock history dekhne ke liye item par tap karein.')}</Text>
+        <Text style={styles.panelTitle}>{t('All Products', 'Tamam Saman', 'تمام مصنوعات')}</Text>
+        <Text style={styles.helperText}>{t('Tap a product card to view its stock history.', 'Maal ka record dekhne ke liye saman par dabayein.', 'اسٹاک ہسٹری دیکھنے کے لیے آئٹم پر ٹیپ کریں۔')}</Text>
 
         {products.length === 0 ? (
-          <Text style={styles.emptyText}>{t('No products found.', 'Koi item nahi mila.')}</Text>
+          <Text style={styles.emptyText}>{t('No products found.', 'Koi saman nahi mila.', 'کوئی آئٹم نہیں ملا۔')}</Text>
         ) : (
           products.map(product => {
             const expanded = expandedProductId === product.id;
@@ -133,26 +133,26 @@ export function StockReportPage({token, shop}: Props) {
                   <View style={styles.productHeader}>
                     <Text style={styles.productName}>{product.name}</Text>
                     <Text style={styles.productMeta}>
-                      {product.category?.name || t('Uncategorized', 'Bina Category')} · {product.status}
+                      {product.category?.name || t('Uncategorized', 'Bina Qisam', 'بغیر زمرہ')} · {product.status}
                     </Text>
                   </View>
-                  <Text style={styles.stockBadge}>{t('Qty', 'Tadaad')} {product.stock_quantity}</Text>
+                  <Text style={styles.stockBadge}>{t('Qty', 'Tadaad', 'تعداد')} {product.stock_quantity}</Text>
                 </View>
 
                 <Text style={styles.productMeta}>
-                  {t('Purchase', 'Khareed')} {formatPKR(product.purchase_price)} | {t('Sale', 'Farokht')} {formatPKR(product.sale_price)}
+                  {t('Purchase', 'Khareed', 'خرید')} {formatPKR(product.purchase_price)} | {t('Sale', 'Bikri', 'فروخت')} {formatPKR(product.sale_price)}
                 </Text>
-                <Text style={styles.tapHint}>{expanded ? t('Hide history', 'History chupayein') : t('Tap to view history', 'History dekhne ke liye tap karein')}</Text>
+                <Text style={styles.tapHint}>{expanded ? t('Hide history', 'Record chhupayein', 'ہسٹری چھپائیں') : t('Tap to view history', 'Record dekhne ke liye dabayein', 'ہسٹری دیکھنے کے لیے ٹیپ کریں')}</Text>
 
                 {expanded ? (
                   <View style={styles.historyWrap}>
                     {isLoadingLogs ? (
                       <View style={styles.inlineLoader}>
                         <ActivityIndicator size="small" color={colors.primary} />
-                        <Text style={styles.emptyText}>{t('Loading history...', 'History load ho rahi hai...')}</Text>
+                        <Text style={styles.emptyText}>{t('Loading history...', 'Record aa raha hai...', 'ہسٹری لوڈ ہو رہی ہے...')}</Text>
                       </View>
                     ) : !productLogs || productLogs.length === 0 ? (
-                      <Text style={styles.emptyText}>{t('No stock logs for this product.', 'Is item ka koi stock record nahi.')}</Text>
+                      <Text style={styles.emptyText}>{t('No stock logs for this product.', 'Is saman ka koi record nahi.', 'اس آئٹم کا کوئی اسٹاک ریکارڈ نہیں ہے۔')}</Text>
                     ) : (
                       productLogs.map(log => (
                         <View key={log.id} style={styles.logCard}>
@@ -163,13 +163,13 @@ export function StockReportPage({token, shop}: Props) {
                             </Text>
                           </View>
                           <Text style={styles.logMeta}>
-                            {t('Stock', 'Maal')} {log.previous_stock_quantity} → {log.new_stock_quantity}
+                            {t('Stock', 'Maal', 'اسٹاک')} {log.previous_stock_quantity} → {log.new_stock_quantity}
                           </Text>
                           <Text style={styles.logMeta}>
-                            {t('Purchase', 'Khareed')} {log.previous_purchase_price ?? '-'} → {log.new_purchase_price ?? '-'}
+                            {t('Purchase', 'Khareed', 'خرید')} {log.previous_purchase_price ?? '-'} → {log.new_purchase_price ?? '-'}
                           </Text>
                           <Text style={styles.logMeta}>
-                            {t('Sale', 'Farokht')} {log.previous_sale_price ?? '-'} → {log.new_sale_price ?? '-'}
+                            {t('Sale', 'Bikri', 'فروخت')} {log.previous_sale_price ?? '-'} → {log.new_sale_price ?? '-'}
                           </Text>
                           {log.note ? <Text style={styles.logNote}>{log.note}</Text> : null}
                           <Text style={styles.logMeta}>{log.user?.name || 'System'}</Text>

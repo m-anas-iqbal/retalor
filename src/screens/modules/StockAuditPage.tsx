@@ -15,7 +15,7 @@ export function StockAuditPage({token, shop, role}: Props) {
   const {t} = useLang();
 
   return (
-    <PageShell title={t('Stock Audits', 'Stock Ginti')}>
+    <PageShell title={t('Stock Audits', 'Maal ki Ginti', 'اسٹاک گنتی')}>
       {shop ? <StockAuditPanel token={token} shop={shop} role={role} /> : <ShopRequiredCard />}
     </PageShell>
   );

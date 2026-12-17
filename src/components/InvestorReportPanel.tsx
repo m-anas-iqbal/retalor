@@ -62,14 +62,14 @@ export function InvestorReportPanel({token, shop}: Props) {
     }
 
     if (dateFrom) {
-      return `${t('From', 'Shuru')} ${formatDisplayDate(dateFrom)}`;
+      return `${t('From', 'Az', 'از')} ${formatDisplayDate(dateFrom)}`;
     }
 
     if (dateTo) {
-      return `${t('Until', 'Tak')} ${formatDisplayDate(dateTo)}`;
+      return `${t('Until', 'Tak', 'تک')} ${formatDisplayDate(dateTo)}`;
     }
 
-    return t('All dates', 'Tamam tareekhein');
+    return t('All dates', 'Tamam tareekhein', 'تمام تاریخیں');
   }, [dateFrom, dateTo, t]);
 
   const load = useCallback(async () => {
@@ -88,7 +88,7 @@ export function InvestorReportPanel({token, shop}: Props) {
       setTotalReports(paginated?.total || paginated?.data?.length || 0);
       setSummary(response.data?.summary || null);
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : t('Failed to load investor reports.', 'Partner reports load nahi ho sakein.'));
+      setError(exception instanceof Error ? exception.message : t('Failed to load investor reports.', 'Hissedar hisaab nahi khul saka.', 'سرمایہ کار رپورٹس لوڈ نہیں ہو سکیں۔'));
     } finally {
       setLoading(false);
     }
@@ -170,12 +170,12 @@ export function InvestorReportPanel({token, shop}: Props) {
         report_date: reportDate,
         notes: notes || undefined,
       });
-      setSuccess(t(`Report generated for ${response.data!.report_date}.`, `${response.data!.report_date} ki report ban gayi.`));
+      setSuccess(t(`Report generated for ${response.data!.report_date}.`, `${response.data!.report_date} ka hisaab tayyar ho gaya.`, `${response.data!.report_date} کی رپورٹ تیار ہو گئی۔`));
       setReportDate(toIsoDate(new Date()));
       setNotes('');
       await load();
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : t('Failed to generate report.', 'Report nahi ban saki.'));
+      setError(exception instanceof Error ? exception.message : t('Failed to generate report.', 'Hisaab tayyar nahi ho saka.', 'رپورٹ تیار نہیں ہو سکی۔'));
     } finally {
       setSaving(false);
     }
@@ -185,11 +185,11 @@ export function InvestorReportPanel({token, shop}: Props) {
     <View style={styles.panel}>
       <View style={styles.header}>
         <View style={styles.titleWrap}>
-          <Text style={styles.title}>{t('Daily Investor Report', 'Rozana Partner Report')}</Text>
-          <Text style={styles.copy}>{t('Sales, operating expense, investor payout, and net profit in one place.', 'Bikri, kharcha, partner hissa aur saaf munafa aik jagah.')}</Text>
+          <Text style={styles.title}>{t('Daily Investor Report', 'Rozana Hissedar Hisaab', 'روزانہ سرمایہ کار رپورٹ')}</Text>
+          <Text style={styles.copy}>{t('Sales, operating expense, investor payout, and net profit in one place.', 'Bikri, kharcha, hissedar ka hissa aur saaf munafa aik jagah.', 'فروخت، اخراجات، سرمایہ کار کا حصہ اور خالص منافع ایک جگہ۔')}</Text>
         </View>
         <View style={styles.badge}>
-          <Text style={styles.badgeText}>{t('Daily', 'Rozana')}</Text>
+          <Text style={styles.badgeText}>{t('Daily', 'Rozana', 'روزانہ')}</Text>
         </View>
       </View>
 
@@ -197,59 +197,59 @@ export function InvestorReportPanel({token, shop}: Props) {
       {success ? <Message type="success" text={success} /> : null}
 
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>{t('Generate report', 'Report Banayein')}</Text>
-        <DateTimeField label={t('Report date', 'Report ki Tareekh')} value={reportDate} mode="date" onChange={setReportDate} placeholder="2026-06-29" />
-        <Field label={t('Notes', 'Note')} value={notes} onChangeText={setNotes} placeholder={t('Optional note', 'Ikhtiyari note')} />
-        <Button title={t('Generate daily report', 'Rozana Report Banayein')} onPress={generate} loading={saving} />
+        <Text style={styles.sectionTitle}>{t('Generate Report', 'Hisaab Tayyar Karein', 'رپورٹ تیار کریں')}</Text>
+        <DateTimeField label={t('Report Date', 'Tareekh', 'رپورٹ کی تاریخ')} value={reportDate} mode="date" onChange={setReportDate} placeholder="2026-06-29" />
+        <Field label={t('Notes', 'Tafseel', 'نوٹس')} value={notes} onChangeText={setNotes} placeholder={t('Optional note', 'Ikhtiyari tafseel', 'اختیاری نوٹ')} />
+        <Button title={t('Generate Daily Report', 'Rozana Hisaab Banayein', 'روزانہ رپورٹ تیار کریں')} onPress={generate} loading={saving} />
       </View>
 
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>{t('Date filters', 'Tareekh Filter')}</Text>
+          <Text style={styles.sectionTitle}>{t('Date Filters', 'Tareekh ka Chunaav', 'تاریخ کے فلٹرز')}</Text>
           <Text style={styles.filterLabel}>{rangeLabel}</Text>
         </View>
 
         <View style={styles.segmentRow}>
-          <FilterChip label={t('Today', 'Aaj')} active={dateFrom === dateTo && dateFrom !== ''} onPress={() => applyQuickRange('today')} />
-          <FilterChip label={t('7 Days', '7 Din')} active={dateFrom === shiftDaysIso(-6) && dateTo === toIsoDate(new Date())} onPress={() => applyQuickRange('7d')} />
-          <FilterChip label={t('This Month', 'Is Mahine')} active={dateFrom === startOfMonthIso() && dateTo === toIsoDate(new Date())} onPress={() => applyQuickRange('month')} />
-          <FilterChip label={t('Clear', 'Saaf')} active={!dateFrom && !dateTo} onPress={() => applyQuickRange('clear')} />
+          <FilterChip label={t('Today', 'Aaj', 'آج')} active={dateFrom === dateTo && dateFrom !== ''} onPress={() => applyQuickRange('today')} />
+          <FilterChip label={t('7 Days', '7 Din', '7 دن')} active={dateFrom === shiftDaysIso(-6) && dateTo === toIsoDate(new Date())} onPress={() => applyQuickRange('7d')} />
+          <FilterChip label={t('This Month', 'Is Mahine', 'اس ماہ')} active={dateFrom === startOfMonthIso() && dateTo === toIsoDate(new Date())} onPress={() => applyQuickRange('month')} />
+          <FilterChip label={t('Clear', 'Saaf Karein', 'صاف کریں')} active={!dateFrom && !dateTo} onPress={() => applyQuickRange('clear')} />
         </View>
 
         <View style={styles.filterRow}>
-          <DateTimeField label={t('From', 'Shuru')} value={dateFrom} mode="date" onChange={setDateFrom} placeholder="2026-06-01" />
-          <DateTimeField label={t('To', 'Tak')} value={dateTo} mode="date" onChange={setDateTo} placeholder="2026-06-30" />
+          <DateTimeField label={t('From', 'Shuru', 'شروع')} value={dateFrom} mode="date" onChange={setDateFrom} placeholder="2026-06-01" />
+          <DateTimeField label={t('To', 'Aakhir', 'اختتام')} value={dateTo} mode="date" onChange={setDateTo} placeholder="2026-06-30" />
         </View>
 
         <View style={styles.actionRow}>
           <View style={styles.actionGrow}>
-            <Button title={t('Apply filters', 'Filter Lagayein')} onPress={load} loading={loading} variant="secondary" />
+            <Button title={t('Apply Filters', 'Talaash Karein', 'فلٹر لگائیں')} onPress={load} loading={loading} variant="secondary" />
           </View>
           <View style={styles.actionGrow}>
-            <Button title={t('Reset', 'Reset')} onPress={() => applyQuickRange('clear')} variant="secondary" />
+            <Button title={t('Reset', 'Dobara Tarteeb', 'دوبارہ ترتیب')} onPress={() => applyQuickRange('clear')} variant="secondary" />
           </View>
         </View>
       </View>
 
       {summary ? (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>{t('Overview', 'Khulasa')}</Text>
+          <Text style={styles.sectionTitle}>{t('Overview', 'Khulasa', 'خلاصہ')}</Text>
           <View style={styles.summaryGrid}>
-            <MetricCard label={t('Reports', 'Reports')} value={String(summary.total_reports)} accent={colors.primary} />
-            <MetricCard label={t('Sales', 'Bikri')} value={currency(summary.total_sales)} accent={colors.amber} />
-            <MetricCard label={t('Operating', 'Dukaan Kharcha')} value={currency(summary.operating_expenses)} accent="#0F766E" />
-            <MetricCard label={t('Investor', 'Partner Kharcha')} value={currency(summary.investor_expenses)} accent="#7C3AED" />
-            <MetricCard label={t('Before payout', 'Hisse se Pehle')} value={currency(summary.profit_before_investor_payout)} accent="#2563EB" />
-            <MetricCard label={t('Total exp', 'Kul Kharcha')} value={currency(summary.total_expenses)} accent="#DC2626" />
-            <MetricCard label={t('Net profit', 'Saaf Munafa')} value={currency(summary.total_net_profit)} accent={colors.primaryDark} />
-            <MetricCard label={t('Payout', 'Partner Hissa')} value={currency(summary.total_payout)} accent="#EA580C" />
+            <MetricCard label={t('Reports', 'Hisaab', 'رپورٹس')} value={String(summary.total_reports)} accent={colors.primary} />
+            <MetricCard label={t('Sales', 'Bikri', 'فروخت')} value={currency(summary.total_sales)} accent={colors.amber} />
+            <MetricCard label={t('Operating', 'Dukaan Kharcha', 'کاروباری خرچ')} value={currency(summary.operating_expenses)} accent="#0F766E" />
+            <MetricCard label={t('Investor', 'Hissedar Kharcha', 'سرمایہ کار خرچ')} value={currency(summary.investor_expenses)} accent="#7C3AED" />
+            <MetricCard label={t('Before Payout', 'Hisse se Pehle', 'حصے سے پہلے')} value={currency(summary.profit_before_investor_payout)} accent="#2563EB" />
+            <MetricCard label={t('Total Expenses', 'Kul Kharcha', 'کل اخراجات')} value={currency(summary.total_expenses)} accent="#DC2626" />
+            <MetricCard label={t('Net Profit', 'Saaf Munafa', 'خالص منافع')} value={currency(summary.total_net_profit)} accent={colors.primaryDark} />
+            <MetricCard label={t('Payout', 'Adayegi', 'ادائیگی')} value={currency(summary.total_payout)} accent="#EA580C" />
           </View>
         </View>
       ) : null}
 
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>{t('Reports', 'Reports')}</Text>
+          <Text style={styles.sectionTitle}>{t('Reports', 'Hisaab', 'رپورٹس')}</Text>
           <Text style={styles.filterLabel}>
             {reports.length} / {totalReports || reports.length}
           </Text>
@@ -260,7 +260,7 @@ export function InvestorReportPanel({token, shop}: Props) {
             <View key={item.id} style={styles.row}>
               <View style={styles.rowTop}>
                 <View style={styles.rowTitleWrap}>
-                  <Text style={styles.rowTitle}>{item.investor?.name || t('Investor', 'Partner')}</Text>
+                  <Text style={styles.rowTitle}>{item.investor?.name || t('Investor', 'Hissedar', 'سرمایہ کار')}</Text>
                   <Text style={styles.rowMeta}>{formatDisplayDate(item.report_date)}</Text>
                 </View>
                 <View style={styles.statusPill}>
@@ -269,33 +269,33 @@ export function InvestorReportPanel({token, shop}: Props) {
               </View>
 
               <View style={styles.statsLine}>
-                <StatPill label={t('Sales', 'Bikri')} value={currency(item.total_sales)} />
-                <StatPill label={t('Net', 'Munafa')} value={currency(item.net_profit)} tone="success" />
-                <StatPill label={t('Payout', 'Hissa')} value={currency(item.payout_amount)} tone="warn" />
+                <StatPill label={t('Sales', 'Bikri', 'فروخت')} value={currency(item.total_sales)} />
+                <StatPill label={t('Net Profit', 'Saaf Munafa', 'خالص منافع')} value={currency(item.net_profit)} tone="success" />
+                <StatPill label={t('Payout', 'Hissa', 'حصہ')} value={currency(item.payout_amount)} tone="warn" />
               </View>
 
               <View style={styles.detailGrid}>
-                <DetailLine label={t('Operating exp', 'Dukaan kharcha')} value={currency(item.operating_expenses)} />
-                <DetailLine label={t('Investor exp', 'Partner kharcha')} value={currency(item.investor_expenses)} />
-                <DetailLine label={t('Before payout', 'Hisse se pehle')} value={currency(item.profit_before_investor_payout)} />
-                <DetailLine label={t('Total exp', 'Kul kharcha')} value={currency(item.total_expenses)} />
+                <DetailLine label={t('Operating Expense', 'Dukaan Kharcha', 'کاروباری خرچ')} value={currency(item.operating_expenses)} />
+                <DetailLine label={t('Investor Expense', 'Hissedar Kharcha', 'سرمایہ کار خرچ')} value={currency(item.investor_expenses)} />
+                <DetailLine label={t('Before Payout', 'Hisse se Pehle', 'حصے سے پہلے')} value={currency(item.profit_before_investor_payout)} />
+                <DetailLine label={t('Total Expenses', 'Kul Kharcha', 'کل اخراجات')} value={currency(item.total_expenses)} />
               </View>
 
               <View style={styles.footerRow}>
                 <Text style={styles.footerText}>
                   {item.payout_type === 'percentage'
-                    ? t(`${item.payout_value}% share`, `${item.payout_value}% hissa`)
-                    : t(`Fixed ${currency(item.payout_value)}`, `Muqarrar ${currency(item.payout_value)}`)}
+                    ? t(`${item.payout_value}% share`, `${item.payout_value}% hissa`, `${item.payout_value}% حصہ`)
+                    : t(`Fixed ${currency(item.payout_value)}`, `Muqarrar ${currency(item.payout_value)}`, `مقررہ ${currency(item.payout_value)}`)}
                 </Text>
                 {item.notes ? <Text style={styles.footerText}>{item.notes}</Text> : null}
               </View>
             </View>
           )) : (
-            <Text style={styles.empty}>{t('No investor reports found for this range.', 'Is tareekh mein koi partner report nahi mili.')}</Text>
+            <Text style={styles.empty}>{t('No investor reports found for this range.', 'Is tareekh mein koi hissedar hisaab nahi mila.', 'اس تاریخ میں کوئی سرمایہ کار رپورٹ نہیں ملی۔')}</Text>
           )}
         </View>
         {loadingMore ? (
-          <Text style={styles.loadingMore}>{t('Loading more reports...', 'Mazeed reports load ho rahi hain...')}</Text>
+          <Text style={styles.loadingMore}>{t('Loading more reports...', 'Mazeed hisaab aa raha hai...', 'مزید رپورٹس لوڈ ہو رہی ہیں...')}</Text>
         ) : null}
       </View>
     </View>

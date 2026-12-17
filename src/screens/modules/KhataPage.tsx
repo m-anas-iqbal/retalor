@@ -14,7 +14,7 @@ export function KhataPage({token, shop}: Props) {
   const {t} = useLang();
 
   return (
-    <PageShell title={t('Khata (Udhaar & Baqaya)', 'Khata (Udhaar aur Baqaya)')}>
+    <PageShell title={t('Ledger (Credit & Payable)', 'Khata (Udhaar aur Baqaya)', 'کھاتہ (ادھار اور بقایا)')}>
       {shop ? <KhataPanel token={token} shop={shop} /> : <ShopRequiredCard />}
     </PageShell>
   );

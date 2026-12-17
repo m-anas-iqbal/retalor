@@ -15,7 +15,7 @@ export function ExpensesPage({token, shop}: Props) {
 
   if (!shop) {
     return (
-      <PageShell title={t('Expenses', 'Kharcha')}>
+      <PageShell title={t('Expenses', 'Kharcha', 'اخراجات')}>
         <ShopRequiredCard />
       </PageShell>
     );

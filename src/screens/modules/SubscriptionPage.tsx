@@ -12,8 +12,8 @@ type Props = {
 
 export function SubscriptionPage({token, shop}: Props) {
   const {t} = useLang();
-  const title = t('Plan & Billing', 'Plan aur Payment');
-  const copy = t('Manage plans, cash payments, and bank transfers.', 'Plan aur payment proof manage karein.');
+  const title = t('Plan & Billing', 'Plan aur Adayegi', 'پلان اور بلنگ');
+  const copy = t('Manage plans, cash payments, and bank transfers.', 'Plan aur adayegiyon ka intizam karein.', 'پلان اور ادائیگیوں کا انتظام کریں۔');
 
   if (!shop) {
     return (

@@ -17,7 +17,7 @@ export function ProductsPage({token, shop, onOpenCategories, onOpenStockReport}:
 
   if (!shop) {
     return (
-      <PageShell title={t('Products & Stock', 'Maal & Stock')}>
+      <PageShell title={t('Products & Stock', 'Saman aur Maal', 'سامان اور اسٹاک')}>
         <ShopRequiredCard />
       </PageShell>
     );

@@ -13,8 +13,8 @@ type Props = {
 
 export function EmployeesPage({token, shop, user}: Props) {
   const {t} = useLang();
-  const title = t('Staff', 'Mulazim');
-  const copy = t('Add staff and manage shop access.', 'Mulazim shaamil karein aur access manage karein.');
+  const title = t('Staff', 'Mulaazim', 'عملہ');
+  const copy = t('Add staff and manage shop access.', 'Mulaazim shaamil karein aur dukaan ki rasai tarteeb dein.', 'عملہ شامل کریں اور دکان کی رسائی کا انتظام کریں۔');
 
   if (!shop) {
     return (

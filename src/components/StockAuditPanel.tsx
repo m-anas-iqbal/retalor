@@ -70,7 +70,7 @@ export function StockAuditPanel({token, shop, role}: Props) {
 
   const categoryOptions = useMemo(
     () => [
-      {label: t('All Categories', 'Tamam Categories'), value: ''},
+      {label: t('All Categories', 'Tamam Qismein', 'تمام زمرے'), value: ''},
       ...categories.map(c => ({label: c.name, value: String(c.id)})),
     ],
     [categories, t],
@@ -99,7 +99,7 @@ export function StockAuditPanel({token, shop, role}: Props) {
       setTotalAudits(paginated?.total || paginated?.data?.length || 0);
       setSummary(response.data?.summary || emptySummary);
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : t('Could not load stock audits.', 'Stock ginti load nahi ho saki.'));
+      setError(exception instanceof Error ? exception.message : t('Could not load stock audits.', 'Stock ginti load nahi ho saki.', 'اسٹاک گنتی لوڈ نہیں ہو سکی۔'));
     } finally {
       setLoading(false);
     }
@@ -128,7 +128,7 @@ export function StockAuditPanel({token, shop, role}: Props) {
       setLastPage(paginated?.last_page || lastPage);
       setTotalAudits(paginated?.total || totalAudits);
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : t('Could not load more audits.', 'Mazeed audits load nahi ho sake.'));
+      setError(exception instanceof Error ? exception.message : t('Could not load more audits.', 'Mazeed stock ginti load nahi ho saki.', 'مزید اسٹاک گنتی لوڈ نہیں ہو سکی۔'));
     } finally {
       setLoadingMore(false);
     }
@@ -304,7 +304,7 @@ export function StockAuditPanel({token, shop, role}: Props) {
   return (
     <View style={styles.container}>
       {loading && audits.length === 0 && view === 'list' ? (
-        <LoadingOverlay text={t('Loading audits', 'Stock ginti load ho rahi hai')} />
+        <LoadingOverlay text={t('Loading audits', 'Stock ginti load ho rahi hai', 'اسٹاک گنتی لوڈ ہو رہی ہے')} />
       ) : null}
       {error ? <Message type="error" text={error} /> : null}
       {message ? <Message type="success" text={message} /> : null}
@@ -313,15 +313,15 @@ export function StockAuditPanel({token, shop, role}: Props) {
         <View style={styles.panel}>
           <View style={styles.rowBetween}>
             <View style={styles.formTitleWrap}>
-              <Text style={styles.panelTitle}>{t('New Stock Audit', 'Nayi Stock Ginti')}</Text>
-              <Text style={styles.shopBadge}>{t('For:', 'Dukaan:')} {shop.name}</Text>
+              <Text style={styles.panelTitle}>{t('New Stock Audit', 'Nayi Stock Ginti', 'نئی اسٹاک گنتی')}</Text>
+              <Text style={styles.shopBadge}>{t('Shop:', 'Dukaan:', 'دکان:')} {shop.name}</Text>
             </View>
             <Pressable onPress={() => setView('list')} style={styles.cancelBtn}>
-              <Text style={styles.cancelText}>{t('Cancel', 'Band Karein')}</Text>
+              <Text style={styles.cancelText}>{t('Cancel', 'Mansookh', 'منسوخ کریں')}</Text>
             </Pressable>
           </View>
 
-          <Text style={styles.fieldLabel}>{t('Audit Frequency', 'Ginti ki Qism')}</Text>
+          <Text style={styles.fieldLabel}>{t('Audit Frequency', 'Ginti Ki Qism', 'گنتی کی نوعیت')}</Text>
           <View style={styles.freqRow}>
             {(['daily', 'weekly', 'monthly'] as const).map(freq => (
               <Pressable
@@ -330,37 +330,37 @@ export function StockAuditPanel({token, shop, role}: Props) {
                 style={[styles.freqBtn, newFreq === freq && styles.freqBtnActive]}>
                 <Text style={[styles.freqBtnText, newFreq === freq && styles.freqBtnTextActive]}>
                   {freq === 'daily'
-                    ? t('Daily', 'Rozana')
+                    ? t('Daily', 'Rozana', 'روزانہ')
                     : freq === 'weekly'
-                    ? t('Weekly', 'Haftawar')
-                    : t('Monthly', 'Mahana')}
+                    ? t('Weekly', 'Hafta Waar', 'ہفتہ وار')
+                    : t('Monthly', 'Mahana', 'ماہانہ')}
                 </Text>
               </Pressable>
             ))}
           </View>
 
           <SelectField
-            label={t('Category Filter (Optional)', 'Category Filter (Ikhtiyari)')}
+            label={t('Category Filter (Optional)', 'Qism Chunein (Ikhtiyari)', 'زمرہ فلٹر (اختیاری)')}
             value={selectedCategoryId}
             options={categoryOptions}
             onChange={setSelectedCategoryId}
-            placeholder={t('All Categories', 'Tamam Categories')}
+            placeholder={t('All Categories', 'Tamam Qismein', 'تمام زمرے')}
           />
 
           <Field
-            label={t('Audit Note (Optional)', 'Note (Ikhtiyari)')}
+            label={t('Audit Note (Optional)', 'Note (Ikhtiyari)', 'نوٹ (اختیاری)')}
             value={notes}
             onChangeText={setNotes}
-            placeholder={t('e.g. Evening shelf count', 'Maslan shaam ki ginti')}
+            placeholder={t('e.g. Evening shelf count', 'Maslan shaam ki ginti', 'مثلاً شام کی گنتی')}
           />
 
           <Text style={styles.fieldLabel}>
-            {t(`Count Physical Stock (${filteredProducts.length} items)`, `Asal Ginti (${filteredProducts.length} items)`)}
+            {t(`Count Physical Stock (${filteredProducts.length} items)`, `Asal Ginti (${filteredProducts.length} cheezein)`, `اصل گنتی (${filteredProducts.length} اشیاء)`)}
           </Text>
           {loading ? (
             <ActivityIndicator size="small" color={colors.primary} />
           ) : filteredProducts.length === 0 ? (
-            <Text style={styles.emptyText}>{t('No products available for this category.', 'Is category mein koi item nahi.')}</Text>
+            <Text style={styles.emptyText}>{t('No products available for this category.', 'Is qism mein koi cheez nahi.', 'اس زمرے میں کوئی چیز موجود نہیں۔')}</Text>
           ) : (
             <View style={styles.productList}>
               {filteredProducts.map(product => {
@@ -376,7 +376,7 @@ export function StockAuditPanel({token, shop, role}: Props) {
                       <View style={styles.titleCol}>
                         <Text style={styles.productName}>{product.name}</Text>
                         <Text style={styles.productMeta}>
-                          {t('System Stock:', 'System Stock:')} {systemQty}
+                          {t('System Stock:', 'System Stock:', 'سسٹم اسٹاک:')} {systemQty}
                         </Text>
                       </View>
                       <View
@@ -397,13 +397,13 @@ export function StockAuditPanel({token, shop, role}: Props) {
                               ? styles.varShortText
                               : styles.varOverText,
                           ]}>
-                          {variance === 0 ? t('Match', 'Barabar') : variance > 0 ? `+${variance}` : String(variance)}
+                          {variance === 0 ? t('Match', 'Barabar', 'برابر') : variance > 0 ? `+${variance}` : String(variance)}
                         </Text>
                       </View>
                     </View>
 
                     <View style={styles.countInputRow}>
-                      <Text style={styles.countLabel}>{t('Physical:', 'Asal Ginti:')}</Text>
+                      <Text style={styles.countLabel}>{t('Physical:', 'Asal Ginti:', 'اصل گنتی:')}</Text>
                       <TextInput
                         value={rawCount}
                         onChangeText={val => setProductCount(product.id, val)}
@@ -415,7 +415,7 @@ export function StockAuditPanel({token, shop, role}: Props) {
                       <Pressable
                         onPress={() => setProductCount(product.id, String(systemQty))}
                         style={styles.matchBtn}>
-                        <Text style={styles.matchBtnText}>{t('✓ Match', '✓ Barabar')}</Text>
+                        <Text style={styles.matchBtnText}>{t('✓ Match', '✓ Barabar', '✓ برابر')}</Text>
                       </Pressable>
                     </View>
                   </View>
@@ -424,12 +424,12 @@ export function StockAuditPanel({token, shop, role}: Props) {
             </View>
           )}
 
-          <Button title={t('Save Draft Audit', 'Draft Save Karein')} onPress={saveDraftAudit} loading={saving} />
+          <Button title={t('Save Draft Audit', 'Kacha Record Mehfooz Karein', 'ڈرافٹ محفوظ کریں')} onPress={saveDraftAudit} loading={saving} />
         </View>
       ) : (
         <>
           <Pressable onPress={openNewAudit} style={styles.addMainBtn}>
-            <Text style={styles.addMainText}>{t('+ Start New Audit', '+ Nayi Stock Ginti')}</Text>
+            <Text style={styles.addMainText}>{t('+ Start New Audit', '+ Nayi Stock Ginti', '+ نئی اسٹاک گنتی')}</Text>
           </Pressable>
 
           <View style={styles.freqRow}>
@@ -440,12 +440,12 @@ export function StockAuditPanel({token, shop, role}: Props) {
                 style={[styles.freqBtn, filterFreq === freq && styles.freqBtnActive]}>
                 <Text style={[styles.freqBtnText, filterFreq === freq && styles.freqBtnTextActive]}>
                   {freq === 'all'
-                    ? t('All', 'Sab')
+                    ? t('All', 'Sab', 'سب')
                     : freq === 'daily'
-                    ? t('Daily', 'Rozana')
+                    ? t('Daily', 'Rozana', 'روزانہ')
                     : freq === 'weekly'
-                    ? t('Weekly', 'Haftawar')
-                    : t('Monthly', 'Mahana')}
+                    ? t('Weekly', 'Hafta Waar', 'ہفتہ وار')
+                    : t('Monthly', 'Mahana', 'ماہانہ')}
                 </Text>
               </Pressable>
             ))}
@@ -453,20 +453,20 @@ export function StockAuditPanel({token, shop, role}: Props) {
 
           <View style={styles.summaryRow}>
             <View style={[styles.summaryCard, styles.summaryAmber]}>
-              <Text style={styles.summaryLabel}>{t('Drafts', 'Drafts')}</Text>
+              <Text style={styles.summaryLabel}>{t('Drafts', 'Kacha', 'ڈرافٹ')}</Text>
               <Text style={styles.summaryValueAmber}>{String(summary.draft_count)}</Text>
             </View>
             <View style={[styles.summaryCard, styles.summaryGreen]}>
-              <Text style={styles.summaryLabel}>{t('Completed', 'Mukammal')}</Text>
+              <Text style={styles.summaryLabel}>{t('Completed', 'Mukammal', 'مکمل')}</Text>
               <Text style={styles.summaryValueGreen}>{String(summary.completed_count)}</Text>
             </View>
           </View>
 
           <View style={styles.panel}>
-            <Text style={styles.panelTitle}>{t('Audit History', 'Stock Ginti Record')}</Text>
+            <Text style={styles.panelTitle}>{t('Audit History', 'Stock Ginti Ka Record', 'اسٹاک گنتی کا ریکارڈ')}</Text>
             {audits.length === 0 ? (
               <Text style={styles.emptyText}>
-                {t('No stock audits yet. Tap “+ Start New Audit” to count stock.', 'Abhi koi stock ginti nahi. Upar “+ Nayi Stock Ginti” dabayein.')}
+                {t('No stock audits yet. Tap “+ Start New Audit” to count stock.', 'Abhi koi stock ginti nahi. Oopar "+ Nayi Stock Ginti" dabayein.', 'ابھی کوئی اسٹاک گنتی نہیں۔ اوپر "+ نئی اسٹاک گنتی" دبائیں۔')}
               </Text>
             ) : (
               audits.map(audit => {
@@ -481,19 +481,19 @@ export function StockAuditPanel({token, shop, role}: Props) {
                       <View style={styles.titleCol}>
                         <Text style={styles.auditTitle}>
                           {(audit.frequency === 'daily'
-                            ? t('DAILY', 'ROZANA')
+                            ? t('DAILY', 'ROZANA', 'روزانہ')
                             : audit.frequency === 'weekly'
-                            ? t('WEEKLY', 'HAFTAWAR')
-                            : t('MONTHLY', 'MAHANA'))}{' '}
+                            ? t('WEEKLY', 'HAFTA WAAR', 'ہفتہ وار')
+                            : t('MONTHLY', 'MAHANA', 'ماہانہ'))}{' '}
                           · {formatDisplayDate(audit.audit_date)}
                         </Text>
                         <Text style={styles.productMeta}>
-                          {t('Matched:', 'Barabar:')} {audit.matched_items} · {t('Variance:', 'Farq:')} {audit.variance_items} / {audit.total_items}
+                          {t('Matched:', 'Barabar:', 'برابر:')} {audit.matched_items} · {t('Variance:', 'Farq:', 'فرق:')} {audit.variance_items} / {audit.total_items}
                         </Text>
                       </View>
                       <View style={[styles.statusPill, isDraft ? styles.statusDraft : styles.statusDone]}>
                         <Text style={[styles.statusText, isDraft ? styles.statusDraftText : styles.statusDoneText]}>
-                          {isDraft ? t('DRAFT', 'DRAFT') : t('COMPLETED', 'MUKAMMAL')}
+                          {isDraft ? t('DRAFT', 'KACHA', 'ڈرافٹ') : t('COMPLETED', 'MUKAMMAL', 'مکمل')}
                         </Text>
                       </View>
                     </View>
@@ -503,15 +503,15 @@ export function StockAuditPanel({token, shop, role}: Props) {
                         styles.varianceLine,
                         valNum < 0 ? styles.varShortText : valNum > 0 ? styles.varOverText : styles.varMatchText,
                       ]}>
-                      {t('Variance Value:', 'Farq ki Qeemat:')} {valNum > 0 ? `+${formatPKR(valNum)}` : formatPKR(valNum)}
+                      {t('Variance Value:', 'Farq Ki Qeemat:', 'فرق کی قیمت:')} {valNum > 0 ? `+${formatPKR(valNum)}` : formatPKR(valNum)}
                     </Text>
 
-                    {audit.notes ? <Text style={styles.productMeta}>{t('Note:', 'Note:')} {audit.notes}</Text> : null}
+                    {audit.notes ? <Text style={styles.productMeta}>{t('Note:', 'Note:', 'نوٹ:')} {audit.notes}</Text> : null}
 
                     <View style={styles.auditActions}>
                       <Pressable onPress={() => toggleAuditItems(audit)} style={styles.secondaryBtn}>
                         <Text style={styles.secondaryBtnText}>
-                          {expanded ? t('Hide Items', 'Items Chupayein') : t('View Items', 'Items Dekhein')}
+                          {expanded ? t('Hide Items', 'Cheezein Chhupayein', 'اشیاء چھپائیں') : t('View Items', 'Cheezein Dekhein', 'اشیاء دیکھیں')}
                         </Text>
                       </Pressable>
                       {isDraft && isOwner ? (
@@ -520,18 +520,18 @@ export function StockAuditPanel({token, shop, role}: Props) {
                             onPress={() => confirmFinalize(audit)}
                             disabled={saving}
                             style={styles.finalizeBtn}>
-                            <Text style={styles.finalizeBtnText}>{t('Approve & Finalize', 'Manzoor Karein')}</Text>
+                            <Text style={styles.finalizeBtnText}>{t('Approve & Finalize', 'Manzoor Karein', 'منظور کریں')}</Text>
                           </Pressable>
                           <Pressable
                             onPress={() => confirmDeleteDraft(audit)}
                             disabled={saving}
                             style={styles.deleteBtn}>
-                            <Text style={styles.deleteBtnText}>{t('Delete', 'Delete')}</Text>
+                            <Text style={styles.deleteBtnText}>{t('Delete', 'Mitayein', 'حذف')}</Text>
                           </Pressable>
                         </>
                       ) : isDraft ? (
                         <View style={styles.waitingBadge}>
-                          <Text style={styles.waitingText}>{t('Waiting for Owner approval', 'Owner ki manzoori ka intezar')}</Text>
+                          <Text style={styles.waitingText}>{t('Waiting for Owner approval', 'Malik ki manzoori ka intezaar', 'مالک کی منظوری کا انتظار')}</Text>
                         </View>
                       ) : null}
                     </View>
@@ -541,14 +541,14 @@ export function StockAuditPanel({token, shop, role}: Props) {
                         {loadingAuditId === audit.id ? (
                           <ActivityIndicator size="small" color={colors.primary} />
                         ) : items.length === 0 ? (
-                          <Text style={styles.emptyText}>{t('No items recorded.', 'Koi item darj nahi.')}</Text>
+                          <Text style={styles.emptyText}>{t('No items recorded.', 'Koi cheez darj nahi.', 'کوئی چیز درج نہیں۔')}</Text>
                         ) : (
                           items.map(item => (
                             <View key={item.id} style={styles.itemRow}>
                               <View style={styles.titleCol}>
                                 <Text style={styles.itemName}>{item.product?.name || `Product #${item.product_id}`}</Text>
                                 <Text style={styles.itemMeta}>
-                                  {t('System', 'System')} {item.system_quantity} → {t('Counted', 'Ginti')} {item.counted_quantity}
+                                  {t('System', 'System', 'سسٹم')} {item.system_quantity} → {t('Counted', 'Ginti', 'گنتی')} {item.counted_quantity}
                                 </Text>
                               </View>
                               <Text
@@ -561,7 +561,7 @@ export function StockAuditPanel({token, shop, role}: Props) {
                                     : styles.varOverText,
                                 ]}>
                                 {item.variance_quantity === 0
-                                  ? t('Match', 'Barabar')
+                                  ? t('Match', 'Barabar', 'برابر')
                                   : item.variance_quantity > 0
                                   ? `+${item.variance_quantity}`
                                   : String(item.variance_quantity)}
@@ -578,11 +578,11 @@ export function StockAuditPanel({token, shop, role}: Props) {
             {loadingMore ? (
               <View style={styles.loadingMoreRow}>
                 <ActivityIndicator size="small" color={colors.primary} />
-                <Text style={styles.loadingMoreText}>{t('Loading more...', 'Mazeed load ho raha hai...')}</Text>
+                <Text style={styles.loadingMoreText}>{t('Loading more...', 'Mazeed load ho raha hai...', 'مزید لوڈ ہو رہا ہے...')}</Text>
               </View>
             ) : page < lastPage ? (
               <Text style={styles.paginationFooter}>
-                {t(`Showing ${audits.length} of ${totalAudits}`, `${totalAudits} mein se ${audits.length} dikhaye ja rahe hain`)}
+                {t(`Showing ${audits.length} of ${totalAudits}`, `${totalAudits} mein se ${audits.length} dikhaye ja rahe hain`, `${totalAudits} میں سے ${audits.length} دکھائے جا رہے ہیں`)}
               </Text>
             ) : null}
           </View>

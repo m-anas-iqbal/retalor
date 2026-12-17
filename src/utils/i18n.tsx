@@ -3,13 +3,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const LANG_KEY = '@retalors_lang_v1';
 
-export type AppLanguage = 'en' | 'ur';
+export type AppLanguage = 'en' | 'roman' | 'ur';
 
 type LanguageContextValue = {
   lang: AppLanguage;
   setLang: (next: AppLanguage) => void;
   toggleLang: () => void;
-  t: (en: string, ur?: string) => string;
+  t: (en: string, roman?: string, ur?: string) => string;
 };
 
 const LanguageContext = createContext<LanguageContextValue>({
@@ -26,7 +26,7 @@ export function LanguageProvider({children}: {children: ReactNode}) {
     let active = true;
     AsyncStorage.getItem(LANG_KEY)
       .then(stored => {
-        if (active && (stored === 'en' || stored === 'ur')) {
+        if (active && (stored === 'en' || stored === 'roman' || stored === 'ur')) {
           setLangState(stored);
         }
       })
@@ -44,16 +44,19 @@ export function LanguageProvider({children}: {children: ReactNode}) {
 
   const toggleLang = useCallback(() => {
     setLangState(prev => {
-      const next: AppLanguage = prev === 'en' ? 'ur' : 'en';
+      const next: AppLanguage = prev === 'en' ? 'roman' : prev === 'roman' ? 'ur' : 'en';
       AsyncStorage.setItem(LANG_KEY, next).catch(() => {});
       return next;
     });
   }, []);
 
   const t = useCallback(
-    (en: string, ur?: string) => {
-      if (lang === 'ur' && ur) {
-        return ur;
+    (en: string, roman?: string, ur?: string) => {
+      if (lang === 'ur') {
+        return ur || roman || en;
+      }
+      if (lang === 'roman') {
+        return roman || en;
       }
       return en;
     },

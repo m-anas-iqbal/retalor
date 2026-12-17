@@ -33,9 +33,9 @@ export function ProfilePanel({token, user, onUpdated}: Props) {
     try {
       const response = await updateProfileApi(token, {name, email});
       onUpdated(response.data!.user);
-      setSuccess(t('Profile updated.', 'Profile save ho gaya.'));
+      setSuccess(t('Profile updated.', 'Maloomat mehfooz ho gayi.', 'پروفائل محفوظ ہو گئی۔'));
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : t('Profile update failed.', 'Profile save nahi ho saka.'));
+      setError(exception instanceof Error ? exception.message : t('Profile update failed.', 'Maloomat mehfooz nahi ho sakein.', 'پروفائل محفوظ نہیں ہو سکی۔'));
     } finally {
       setLoading(false);
     }
@@ -43,13 +43,13 @@ export function ProfilePanel({token, user, onUpdated}: Props) {
 
   return (
     <View style={styles.panel}>
-      <Text style={styles.title}>{t('Profile Edit', 'Mera Account')}</Text>
-      <Text style={styles.copy}>{t('Update your name and email.', 'Apna naam aur email tabdeel karein.')}</Text>
+      <Text style={styles.title}>{t('Profile Edit', 'Mera Khata', 'میرا اکاؤنٹ')}</Text>
+      <Text style={styles.copy}>{t('Update your name and email.', 'Apna naam aur barqi pata tabdeel karein.', 'اپنا نام اور ای میل تبدیل کریں۔')}</Text>
       {error ? <Message type="error" text={error} /> : null}
       {success ? <Message type="success" text={success} /> : null}
-      <Field label={t('Name', 'Naam')} value={name} onChangeText={setName} placeholder={t('Your name', 'Aap ka naam')} />
-      <Field label={t('Email', 'Email')} value={email} onChangeText={setEmail} placeholder="you@example.com" keyboardType="email-address" />
-      <Button title={t('Save Profile', 'Profile Save Karein')} onPress={submit} loading={loading} />
+      <Field label={t('Name', 'Naam', 'نام')} value={name} onChangeText={setName} placeholder={t('Your name', 'Aap ka naam', 'آپ کا نام')} />
+      <Field label={t('Email', 'Barqi Pata', 'ای میل')} value={email} onChangeText={setEmail} placeholder="you@example.com" keyboardType="email-address" />
+      <Button title={t('Save Profile', 'Mehfooz Karein', 'محفوظ کریں')} onPress={submit} loading={loading} />
     </View>
   );
 }

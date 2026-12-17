@@ -14,7 +14,7 @@ export function ProfilePage({token, user, onUpdated}: Props) {
   const {t} = useLang();
 
   return (
-    <PageShell title={t('Profile', 'Mera Account')} copy={t('Update your account name and email from this page.', 'Apna naam aur email tabdeel karein.')}>
+    <PageShell title={t('Profile', 'Mera Khata', 'میرا اکاؤنٹ')} copy={t('Update your account name and email from this page.', 'Apna naam aur barqi pata tabdeel karein.', 'اپنا نام اور ای میل تبدیل کریں۔')}>
       <ProfilePanel token={token} user={user} onUpdated={onUpdated} />
     </PageShell>
   );

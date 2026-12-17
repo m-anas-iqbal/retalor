@@ -14,8 +14,8 @@ type Props = {
 
 export function ShopPage({token, user, shop, onUpdated}: Props) {
   const {t} = useLang();
-  const title = t('Shop Info', 'Dukaan Info');
-  const copy = t('Edit shop details, address, and contact information.', 'Dukaan ka naam, phone aur pata tabdeel karein.');
+  const title = t('Shop Info', 'Dukaan ki Maloomat', 'دکان کی معلومات');
+  const copy = t('Edit shop details, address, and contact information.', 'Dukaan ka naam, raabta number aur pata tabdeel karein.', 'دکان کا نام، فون اور پتہ تبدیل کریں۔');
 
   if (!shop) {
     return (

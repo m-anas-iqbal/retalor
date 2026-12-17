@@ -54,9 +54,9 @@ export function ShopPanel({token, user, shop, onUpdated}: Props) {
         address: address.trim() || null,
       });
       onUpdated(response.data!.shop);
-      setSuccess(t('Shop details saved.', 'Dukaan ki maloomat save ho gayi.'));
+      setSuccess(t('Shop details saved.', 'Dukaan ki maloomat mehfooz ho gayi.', 'دکان کی معلومات محفوظ ہو گئیں۔'));
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : t('Shop update failed.', 'Dukaan ki maloomat save nahi ho saki.'));
+      setError(exception instanceof Error ? exception.message : t('Shop update failed.', 'Dukaan ki maloomat mehfooz nahi ho sakein.', 'دکان کی معلومات محفوظ نہیں ہو سکیں۔'));
     } finally {
       setLoading(false);
     }
@@ -68,20 +68,20 @@ export function ShopPanel({token, user, shop, onUpdated}: Props) {
 
   return (
     <View style={styles.panel}>
-      <Text style={styles.title}>{t('Shop Details', 'Dukaan ki Maloomat')}</Text>
+      <Text style={styles.title}>{t('Shop Details', 'Dukaan ki Maloomat', 'دکان کی معلومات')}</Text>
       <Text style={styles.copy}>
         {isOwner
-          ? t('Update your shop name, phone, and address.', 'Apni dukaan ka naam, phone aur pata tabdeel karein.')
-          : t('View-only mode. Only the shop owner can edit shop details.', 'Sirf dekhne ki ijazat hai. Dukaan ka malik hi tabdeeli kar sakta hai.')}
+          ? t('Update your shop name, phone, and address.', 'Apni dukaan ka naam, raabta number aur pata tabdeel karein.', 'اپنی دکان کا نام، فون اور پتہ تبدیل کریں۔')
+          : t('View-only mode. Only the shop owner can edit shop details.', 'Sirf dekhne ki ijazat hai. Dukaan ka malik hi tabdeeli kar sakta hai.', 'صرف دیکھنے کی اجازت ہے۔ دکان کا مالک ہی تبدیلی کر سکتا ہے۔')}
       </Text>
       {error ? <Message type="error" text={error} /> : null}
       {success ? <Message type="success" text={success} /> : null}
-      <Field label={t('Shop Name', 'Dukaan ka Naam')} value={name} onChangeText={setName} placeholder="City Mart" editable={isOwner} />
-      <Field label={t('Phone', 'Phone Number')} value={phone} onChangeText={setPhone} placeholder="03001234567" keyboardType="phone-pad" editable={isOwner} />
-      <Field label={t('City', 'Shehar')} value={city} onChangeText={setCity} placeholder="Lahore" editable={isOwner} />
-      <Field label={t('Address', 'Pata')} value={address} onChangeText={setAddress} placeholder="Main Market" editable={isOwner} />
-      <Field label={t('Email (Optional)', 'Email (Ikhtiyari)')} value={email} onChangeText={setEmail} placeholder="shop@example.com" keyboardType="email-address" editable={isOwner} />
-      {isOwner ? <Button title={t('Save Shop Details', 'Maloomat Save Karein')} onPress={submit} loading={loading} /> : null}
+      <Field label={t('Shop Name', 'Dukaan ka Naam', 'دکان کا نام')} value={name} onChangeText={setName} placeholder={t('City Mart', 'City Mart', 'سٹی مارٹ')} editable={isOwner} />
+      <Field label={t('Phone', 'Raabta Number', 'فون نمبر')} value={phone} onChangeText={setPhone} placeholder="03001234567" keyboardType="phone-pad" editable={isOwner} />
+      <Field label={t('City', 'Shehar', 'شہر')} value={city} onChangeText={setCity} placeholder={t('Lahore', 'Lahore', 'لاہور')} editable={isOwner} />
+      <Field label={t('Address', 'Pata', 'پتہ')} value={address} onChangeText={setAddress} placeholder={t('Main Market', 'Bara Bazaar', 'مین مارکیٹ')} editable={isOwner} />
+      <Field label={t('Email (Optional)', 'Barqi Pata (Ikhtiyari)', 'ای میل (اختیاری)')} value={email} onChangeText={setEmail} placeholder="shop@example.com" keyboardType="email-address" editable={isOwner} />
+      {isOwner ? <Button title={t('Save Shop Details', 'Mehfooz Karein', 'معلومات محفوظ کریں')} onPress={submit} loading={loading} /> : null}
     </View>
   );
 }

@@ -13,7 +13,7 @@ type Props = {
 
 export function AuthLayout({eyebrow, title, copy, children}: Props) {
   const {lang, setLang, t} = useLang();
-  const displayEyebrow = eyebrow || t('Shop Management', 'Dukaan Hisaab');
+  const displayEyebrow = eyebrow || t('Shop Management', 'Dukaan ka Nizam', 'دکان کا انتظام');
 
   return (
     <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
@@ -25,7 +25,12 @@ export function AuthLayout({eyebrow, title, copy, children}: Props) {
           <Pressable
             onPress={() => setLang('en')}
             style={[styles.langBtn, lang === 'en' && styles.langBtnActive]}>
-            <Text style={[styles.langText, lang === 'en' && styles.langTextActive]}>EN</Text>
+            <Text style={[styles.langText, lang === 'en' && styles.langTextActive]}>English</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setLang('roman')}
+            style={[styles.langBtn, lang === 'roman' && styles.langBtnActive]}>
+            <Text style={[styles.langText, lang === 'roman' && styles.langTextActive]}>Roman</Text>
           </Pressable>
           <Pressable
             onPress={() => setLang('ur')}
@@ -88,7 +93,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   langBtn: {
-    paddingHorizontal: 10,
+    paddingHorizontal: 8,
     paddingVertical: 5,
     borderRadius: 999,
   },
@@ -97,7 +102,7 @@ const styles = StyleSheet.create({
   },
   langText: {
     color: colors.muted,
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '900',
   },
   langTextActive: {

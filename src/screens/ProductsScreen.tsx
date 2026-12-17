@@ -405,7 +405,7 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={() => refresh(true)} tintColor={colors.primary} />
       }>
-      {loading && products.length === 0 ? <LoadingOverlay text={t('Loading products', 'Maal load ho raha hai')} /> : null}
+      {loading && products.length === 0 ? <LoadingOverlay text={t('Loading products', 'Samaan load ho raha hai', 'سامان لوڈ ہو رہا ہے')} /> : null}
 
       {error ? <Message type="error" text={error} /> : null}
       {message ? <Message type="success" text={message} /> : null}
@@ -415,27 +415,27 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
           <View style={styles.panelHeaderRow}>
             <View style={styles.formTitleWrap}>
               <Text style={styles.panelTitle}>
-                {editingProductId ? t('Edit Product', 'Item Edit Karein') : t('Add Product', 'Naya Item')}
+                {editingProductId ? t('Edit Product', 'Cheez Mein Tarmeem', 'آئٹم میں ترمیم کریں') : t('Add Product', 'Nayi Cheez', 'نیا آئٹم')}
               </Text>
-              <Text style={styles.shopBadge}>{t('For:', 'Dukaan:')} {shop.name}</Text>
+              <Text style={styles.shopBadge}>{t('Shop:', 'Dukaan:', 'دکان:')} {shop.name}</Text>
             </View>
             <Pressable onPress={backToList} style={styles.linkButton}>
-              <Text style={styles.linkText}>{t('Cancel', 'Band Karein')}</Text>
+              <Text style={styles.linkText}>{t('Cancel', 'Mansookh', 'منسوخ کریں')}</Text>
             </Pressable>
           </View>
-          <Field label={t('Product Name', 'Item ka Naam')} value={productName} onChangeText={setProductName} placeholder="e.g. Milk Pack 1L" />
+          <Field label={t('Product Name', 'Cheez Ka Naam', 'آئٹم کا نام')} value={productName} onChangeText={setProductName} placeholder="e.g. Milk Pack 1L" />
           <SelectField
-            label={t('Category', 'Category')}
+            label={t('Category', 'Qism', 'زمرہ')}
             value={productCategoryId}
             options={categoryOptions}
             onChange={setProductCategoryId}
-            placeholder={t('Choose category (optional)', 'Category chunein (ikhtiyari)')}
-            emptyLabel={t('No categories yet', 'Abhi koi category nahi')}
+            placeholder={t('Choose category (optional)', 'Qism chunein (ikhtiyari)', 'زمرہ منتخب کریں (اختیاری)')}
+            emptyLabel={t('No categories yet', 'Abhi koi qism nahi', 'ابھی کوئی زمرہ نہیں')}
           />
           <View style={styles.twoCol}>
             <View style={styles.col}>
               <Field
-                label={t('Purchase Price (Rs)', 'Khareed Qeemat (Rs)')}
+                label={t('Purchase Price (Rs)', 'Kharid Qeemat (Rupees)', 'خرید قیمت (روپے)')}
                 value={productPurchasePrice}
                 onChangeText={setProductPurchasePrice}
                 placeholder="120"
@@ -444,7 +444,7 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
             </View>
             <View style={styles.col}>
               <Field
-                label={t('Sale Price (Rs)', 'Farokht Qeemat (Rs)')}
+                label={t('Sale Price (Rs)', 'Farokht Qeemat (Rupees)', 'فروخت قیمت (روپے)')}
                 value={productSalePrice}
                 onChangeText={setProductSalePrice}
                 placeholder="150"
@@ -454,7 +454,7 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
           </View>
           {!editingProductId ? (
             <Field
-              label={t('Opening Stock', 'Shuru ka Stock')}
+              label={t('Opening Stock', 'Ibtidai Stock', 'ابتدائی اسٹاک')}
               value={productStockQuantity}
               onChangeText={setProductStockQuantity}
               placeholder="10"
@@ -462,21 +462,21 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
             />
           ) : null}
           <Field
-            label={t('Item Code (Optional)', 'Item Code (Ikhtiyari)')}
+            label={t('Item Code (Optional)', 'Cheez Ka Code (Ikhtiyari)', 'آئٹم کوڈ (اختیاری)')}
             value={productSku}
             onChangeText={setProductSku}
             placeholder="e.g. MILK-01"
           />
           <Field
-            label={t('Notes (Optional)', 'Note (Ikhtiyari)')}
+            label={t('Notes (Optional)', 'Note (Ikhtiyari)', 'نوٹ (اختیاری)')}
             value={productDescription}
             onChangeText={setProductDescription}
-            placeholder={t('Short details', 'Mukhtasar tafseel')}
+            placeholder={t('Short details', 'Mukhtasar tafseel', 'مختصر تفصیل')}
             multiline
           />
-          <SelectField label={t('Status', 'Haalat')} value={productStatus} options={statusOptions} onChange={setProductStatus} />
+          <SelectField label={t('Status', 'Haalat', 'حالت')} value={productStatus} options={statusOptions} onChange={setProductStatus} />
           <Button
-            title={editingProductId ? t('Update Product', 'Update Karein') : t('Save Product', 'Mehfooz Karein')}
+            title={editingProductId ? t('Update Product', 'Tabdeel Karein', 'اپ ڈیٹ کریں') : t('Save Product', 'Mehfooz Karein', 'محفوظ کریں')}
             onPress={saveProduct}
             loading={loading}
           />
@@ -487,23 +487,23 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
             <TextInput
               value={searchQuery}
               onChangeText={setSearchQuery}
-              placeholder={t('Search product or item code...', 'Item ya code talaash karein...')}
+              placeholder={t('Search product or item code...', 'Cheez ya code talash karein...', 'آئٹم یا کوڈ تلاش کریں...')}
               placeholderTextColor="#94A3B8"
               style={styles.searchInput}
             />
             <Pressable onPress={openAddForm} style={styles.addBtn}>
-              <Text style={styles.addBtnText}>{t('+ Add', '+ Naya Item')}</Text>
+              <Text style={styles.addBtnText}>{t('+ Add', '+ Nayi Cheez', '+ نیا آئٹم')}</Text>
             </Pressable>
           </View>
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsScroll}>
             <FilterChip
-              label={`${t('All', 'Sab')} (${products.length})`}
+              label={`${t('All', 'Sab', 'سب')} (${products.length})`}
               active={filterCategory === 'all'}
               onPress={() => setFilterCategory('all')}
             />
             <FilterChip
-              label={`${t('Low Stock', 'Kam Stock')} (${lowStockCount})`}
+              label={`${t('Low Stock', 'Kam Stock', 'کم اسٹاک')} (${lowStockCount})`}
               active={filterCategory === 'low'}
               warn={lowStockCount > 0}
               onPress={() => setFilterCategory('low')}
@@ -521,10 +521,10 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
           <View style={styles.panel}>
             <View style={styles.panelHeaderRow}>
               <Text style={styles.panelTitle}>
-                {t('Products & Stock', 'Maal & Stock')} ({filteredProducts.length})
+                {t('Products & Stock', 'Samaan aur Stock', 'سامان اور اسٹاک')} ({filteredProducts.length})
               </Text>
               <Pressable onPress={openCatalogModal} style={styles.importBtn}>
-                <Text style={styles.importBtnText}>{t('Import / Copy', 'Import ya Copy')}</Text>
+                <Text style={styles.importBtnText}>{t('Import / Copy', 'Daramad / Naqal', 'درآمد / کاپی')}</Text>
               </Pressable>
             </View>
 
@@ -532,12 +532,12 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
               <View style={styles.hubShortcuts}>
                 {onOpenCategories ? (
                   <Pressable onPress={onOpenCategories} style={styles.hubPill}>
-                    <Text style={styles.hubPillText}># {t('Categories', 'Categories')}</Text>
+                    <Text style={styles.hubPillText}># {t('Categories', 'Qismein', 'زمرے')}</Text>
                   </Pressable>
                 ) : null}
                 {onOpenStockReport ? (
                   <Pressable onPress={onOpenStockReport} style={styles.hubPill}>
-                    <Text style={styles.hubPillText}>▤ {t('Stock Report', 'Stock Report')}</Text>
+                    <Text style={styles.hubPillText}>▤ {t('Stock Report', 'Stock Report', 'اسٹاک رپورٹ')}</Text>
                   </Pressable>
                 ) : null}
               </View>
@@ -546,8 +546,8 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
             {filteredProducts.length === 0 ? (
               <Text style={styles.emptyText}>
                 {searchQuery || filterCategory !== 'all'
-                  ? t('No matching products found.', 'Koi item nahi mila.')
-                  : t('No products added yet. Tap “+ Add” to add your first item.', 'Abhi koi item nahi. Upar “+ Naya Item” dabayein.')}
+                  ? t('No matching products found.', 'Koi cheez nahi mili.', 'کوئی آئٹم نہیں ملا۔')
+                  : t('No products added yet. Tap “+ Add” to add your first item.', 'Abhi koi cheez nahi. Oopar "+ Nayi Cheez" dabayein.', 'ابھی کوئی آئٹم نہیں۔ اوپر "+ نیا آئٹم" دبائیں۔')}
               </Text>
             ) : (
               filteredProducts.map(product => {
@@ -566,7 +566,7 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
                         </Text>
                         <View style={styles.metaRow}>
                           <View style={styles.catPill}>
-                            <Text style={styles.catPillText}>{product.category?.name || t('Uncategorized', 'Bina Category')}</Text>
+                            <Text style={styles.catPillText}>{product.category?.name || t('Uncategorized', 'Bila Qism', 'بغیر زمرہ')}</Text>
                           </View>
                           {product.sku ? <Text style={styles.skuText}>{product.sku}</Text> : null}
                         </View>
@@ -581,14 +581,14 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
                             styles.stockPillText,
                             isOut ? styles.stockOutText : isLow ? styles.stockLowText : styles.stockOkText,
                           ]}>
-                          {isOut ? t('Out', 'Khatam') : isLow ? `${t('Low', 'Kam')}: ${qty}` : `${t('Qty', 'Stock')}: ${qty}`}
+                          {isOut ? t('Out', 'Khatam', 'ختم') : isLow ? `${t('Low', 'Kam', 'کم')}: ${qty}` : `${t('Qty', 'Tadaad', 'تعداد')}: ${qty}`}
                         </Text>
                       </View>
                     </View>
 
                     <View style={styles.priceRow}>
                       <Text style={styles.priceLine}>
-                        {t('Buy', 'Khareed')} {money(product.purchase_price)} · {t('Sell', 'Farokht')} {money(product.sale_price)}
+                        {t('Buy', 'Kharid', 'خرید')} {money(product.purchase_price)} · {t('Sell', 'Farokht', 'فروخت')} {money(product.sale_price)}
                       </Text>
                       {margin !== 0 ? (
                         <View style={[styles.marginPill, margin < 0 && styles.marginPillLoss]}>
@@ -619,7 +619,7 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
                       </View>
 
                       <Pressable onPress={() => openEditForm(product)} style={styles.editButton}>
-                        <Text style={styles.editText}>{t('Edit', 'Edit')}</Text>
+                        <Text style={styles.editText}>{t('Edit', 'Tarmeem', 'ترمیم')}</Text>
                       </Pressable>
                     </View>
                   </View>
@@ -630,15 +630,15 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
             {loadingMore ? (
               <View style={styles.loadingMoreRow}>
                 <ActivityIndicator size="small" color={colors.primary} />
-                <Text style={styles.loadingMoreText}>{t('Loading more...', 'Mazeed load ho raha hai...')}</Text>
+                <Text style={styles.loadingMoreText}>{t('Loading more...', 'Mazeed load ho raha hai...', 'مزید لوڈ ہو رہا ہے...')}</Text>
               </View>
             ) : page < lastPage ? (
               <Text style={styles.paginationText}>
-                {t(`Showing ${products.length} of ${totalProducts}`, `${totalProducts} mein se ${products.length} dikhaye ja rahe hain`)}
+                {t(`Showing ${products.length} of ${totalProducts}`, `${totalProducts} mein se ${products.length} dikhaye ja rahe hain`, `${totalProducts} میں سے ${products.length} دکھائے جا رہے ہیں`)}
               </Text>
             ) : totalProducts > 0 ? (
               <Text style={styles.paginationText}>
-                {t(`Showing ${filteredProducts.length} of ${totalProducts} products`, `${totalProducts} mein se ${filteredProducts.length} items`)}
+                {t(`Showing ${filteredProducts.length} of ${totalProducts} products`, `${totalProducts} mein se ${filteredProducts.length} cheezein`, `${totalProducts} میں سے ${filteredProducts.length} اشیاء`)}
               </Text>
             ) : null}
           </View>
@@ -654,11 +654,11 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
           <Pressable style={styles.modalSheet} onPress={() => undefined}>
             <View style={styles.modalHeader}>
               <View style={styles.modalTitleWrap}>
-                <Text style={styles.modalTitle}>{t('Import / Copy Products', 'Items Import ya Copy Karein')}</Text>
-                <Text style={styles.modalSubtitle}>{t('Add starter items or copy from your other shop.', 'Tayyar items shamil karein ya doosri dukaan se copy karein.')}</Text>
+                <Text style={styles.modalTitle}>{t('Import / Copy Products', 'Cheezein Daramad Ya Naqal Karein', 'اشیاء درآمد یا کاپی کریں')}</Text>
+                <Text style={styles.modalSubtitle}>{t('Add starter items or copy from your other shop.', 'Taiyaar cheezein shamil karein ya doosri dukaan se naqal karein.', 'تیار اشیاء شامل کریں یا اپنی دوسری دکان سے کاپی کریں۔')}</Text>
               </View>
               <Pressable onPress={() => setCatalogModalVisible(false)} style={styles.linkButton}>
-                <Text style={styles.linkText}>{t('Close', 'Band')}</Text>
+                <Text style={styles.linkText}>{t('Close', 'Band Karein', 'بند کریں')}</Text>
               </Pressable>
             </View>
 
@@ -670,7 +670,7 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
                 }}
                 style={[styles.modalTab, catalogTab === 'starter' && styles.modalTabActive]}>
                 <Text style={[styles.modalTabText, catalogTab === 'starter' && styles.modalTabTextActive]}>
-                  {t('Starter Catalog', 'Tayyar List')}
+                  {t('Starter Catalog', 'Taiyaar Fehrist', 'تیار فہرست')}
                 </Text>
               </Pressable>
               <Pressable
@@ -680,7 +680,7 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
                 }}
                 style={[styles.modalTab, catalogTab === 'copy' && styles.modalTabActive]}>
                 <Text style={[styles.modalTabText, catalogTab === 'copy' && styles.modalTabTextActive]}>
-                  {t('Copy from Shop', 'Dukaan se Copy')}
+                  {t('Copy from Shop', 'Dukaan Se Naqal', 'دکان سے کاپی')}
                 </Text>
               </Pressable>
             </View>

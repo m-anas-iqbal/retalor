@@ -45,9 +45,9 @@ export function ShopRegistrationScreen({navigate, onAuthenticated}: AuthScreenPr
   const steps = useMemo(
     () =>
       [
-        {num: 1, title: t('Shop Details', 'Dukaan Info')},
-        {num: 2, title: t('Your Account', 'Aap ka Account')},
-        {num: 3, title: t('Plan & Pay', 'Plan aur Pay')},
+        {num: 1, title: t('Shop Details', 'Dukaan ki Tafseel', 'دکان کی تفصیل')},
+        {num: 2, title: t('Your Account', 'Aap ka Khata', 'آپ کا اکاؤنٹ')},
+        {num: 3, title: t('Plan & Pay', 'Plan aur Adayegi', 'پلان اور ادائیگی')},
       ] as const,
     [t],
   );
@@ -128,7 +128,7 @@ export function ShopRegistrationScreen({navigate, onAuthenticated}: AuthScreenPr
       }
 
       if (result.errorCode) {
-        setError(result.errorMessage || t('Could not access camera or gallery.', 'Camera ya gallery nahi khul saki.'));
+        setError(result.errorMessage || t('Could not access camera or gallery.', 'Tasveer khinchne ya muntakhib karne mein masla aaya.', 'کیمرہ یا گیلری تک رسائی ممکن نہیں ہو سکی۔'));
         return;
       }
 
@@ -144,7 +144,7 @@ export function ShopRegistrationScreen({navigate, onAuthenticated}: AuthScreenPr
         fileName: asset.fileName || 'payment-proof.jpg',
       });
     } catch {
-      setError(t('Could not open camera or gallery.', 'Camera ya gallery nahi khul saki.'));
+      setError(t('Could not open camera or gallery.', 'Tasveer ka zaria nahi khul saka.', 'کیمرہ یا گیلری نہیں کھل سکی۔'));
     }
   }
 
@@ -152,7 +152,7 @@ export function ShopRegistrationScreen({navigate, onAuthenticated}: AuthScreenPr
     setError('');
     if (step === 1) {
       if (!shopName.trim()) {
-        setError(t('Please enter your shop name.', 'Apni dukaan ka naam likhein.'));
+        setError(t('Please enter your shop name.', 'Barah-e-karam apni dukaan ka naam likhein.', 'براہ کرم اپنی دکان کا نام درج کریں۔'));
         return;
       }
       setStep(2);
@@ -161,11 +161,11 @@ export function ShopRegistrationScreen({navigate, onAuthenticated}: AuthScreenPr
 
     if (step === 2) {
       if (!ownerName.trim() || !ownerEmail.trim() || !password) {
-        setError(t('Please enter your name, email, and password.', 'Apna naam, email aur password likhein.'));
+        setError(t('Please enter your name, email, and password.', 'Barah-e-karam apna naam, barqi pata aur khufiya lafz likhein.', 'براہ کرم اپنا نام، ای میل اور پاس ورڈ درج کریں۔'));
         return;
       }
       if (password !== passwordConfirmation) {
-        setError(t('Passwords do not match.', 'Dono password aik jaise nahi hain.'));
+        setError(t('Passwords do not match.', 'Dono khufiya alfaaz aik jaise nahi hain.', 'دونوں پاس ورڈ ایک جیسے نہیں ہیں۔'));
         return;
       }
       setStep(3);
@@ -174,7 +174,7 @@ export function ShopRegistrationScreen({navigate, onAuthenticated}: AuthScreenPr
 
   async function submit() {
     if (!selectedPlanId) {
-      setError(t('Please choose a subscription plan.', 'Koi aik plan muntakhib karein.'));
+      setError(t('Please choose a subscription plan.', 'Barah-e-karam koi plan chunein.', 'براہ کرم کوئی پلان منتخب کریں۔'));
       return;
     }
 
@@ -219,24 +219,24 @@ export function ShopRegistrationScreen({navigate, onAuthenticated}: AuthScreenPr
 
   return (
     <AuthLayout
-      eyebrow={t(`Step ${step} of 3`, `Marhala ${step} / 3`)}
+      eyebrow={t(`Step ${step} of 3`, `Marhala ${step} az 3`, `مرحلہ ${step} از 3`)}
       title={
         step === 1
-          ? t('Your Shop Details', 'Dukaan ki Maloomat')
+          ? t('Your Shop Details', 'Dukaan ki Tafseelat', 'دکان کی تفصیلات')
           : step === 2
-          ? t('Create Owner Login', 'Malik ka Login Banayein')
+          ? t('Create Owner Login', 'Malik ka Khata Banayein', 'مالک کا اکاؤنٹ بنائیں')
           : selectedIsFreeTrial
-          ? t('Choose Your Plan', 'Apna Plan Chunein')
-          : t('Choose Plan & Pay', 'Plan Chunein aur Pay Karein')
+          ? t('Choose Your Plan', 'Apna Plan Chunein', 'اپنا پلان منتخب کریں')
+          : t('Choose Plan & Pay', 'Plan aur Adayegi', 'پلان اور ادائیگی')
       }
       copy={
         step === 1
-          ? t('Tell us your shop name and location.', 'Apni dukaan ka naam aur pata likhein.')
+          ? t('Tell us your shop name and location.', 'Apni dukaan ka naam aur pata likhein.', 'اپنی دکان کا نام اور پتہ درج کریں۔')
           : step === 2
-          ? t('Set up your login so you can access your shop anytime.', 'Apna login banayein taake kisi bhi waqt hisaab dekh sakein.')
+          ? t('Set up your login so you can access your shop anytime.', 'Apna khata banayein taake kisi bhi waqt dukaan ka hisaab dekh sakein.', 'اپنا لاگ ان بنائیں تاکہ آپ کسی بھی وقت دکان کا حساب دیکھ سکیں۔')
           : selectedIsFreeTrial
-          ? t('Start with a free trial right away — no payment proof required.', 'Foran muft trial shuru karein — koi payment proof zaroori nahi.')
-          : t('Pick a plan and submit your payment proof.', 'Plan chunein aur payment ka screenshot bhejein.')
+          ? t('Start with a free trial right away — no payment proof required.', 'Foran muft aazmaish shuru karein — kisi adayegi ki zaroorat nahi.', 'فوراً مفت آزمائشی مدت شروع کریں — کسی ادائیگی کی ضرورت نہیں۔')
+          : t('Pick a plan and submit your payment proof.', 'Plan chunein aur adayegi ki raseed bhejein.', 'پلان منتخب کریں اور ادائیگی کی رسید اپ لوڈ کریں۔')
       }>
       <View style={styles.stepBar}>
         {steps.map(item => {
@@ -259,24 +259,24 @@ export function ShopRegistrationScreen({navigate, onAuthenticated}: AuthScreenPr
 
       {step === 1 ? (
         <View>
-          <Field label={t('Shop Name', 'Dukaan ka Naam')} value={shopName} onChangeText={setShopName} placeholder="e.g. City Mart" />
+          <Field label={t('Shop Name', 'Dukaan ka Naam', 'دکان کا نام')} value={shopName} onChangeText={setShopName} placeholder={t('e.g. City Mart', 'Maslan City Mart', 'مثلاً سٹی مارٹ')} />
           <Field
-            label={t('Phone Number', 'Phone Number')}
+            label={t('Phone Number', 'Raabta Number', 'فون نمبر')}
             value={shopPhone}
             onChangeText={setShopPhone}
             placeholder="03001234567"
             keyboardType="phone-pad"
           />
-          <Field label={t('City', 'Shehar')} value={shopCity} onChangeText={setShopCity} placeholder="e.g. Lahore" />
+          <Field label={t('City', 'Shehar', 'شہر')} value={shopCity} onChangeText={setShopCity} placeholder={t('e.g. Lahore', 'Maslan Lahore', 'مثلاً لاہور')} />
           <Field
-            label={t('Shop Address (Optional)', 'Dukaan ka Pata (Ikhtiyari)')}
+            label={t('Shop Address (Optional)', 'Dukaan ka Pata (Ikhtiyari)', 'دکان کا پتہ (اختیاری)')}
             value={shopAddress}
             onChangeText={setShopAddress}
-            placeholder="Main Market"
+            placeholder={t('Main Market', 'Bara Bazaar', 'مین مارکیٹ')}
           />
           {shopTypes.length > 0 ? (
             <View style={styles.shopTypeBlock}>
-              <Text style={styles.sectionTitle}>{t('Shop Type (Optional)', 'Dukaan ki Qisam (Ikhtiyari)')}</Text>
+              <Text style={styles.sectionTitle}>{t('Shop Type (Optional)', 'Dukaan ki Qisam (Ikhtiyari)', 'دکان کی قسم (اختیاری)')}</Text>
               <View style={styles.typeChips}>
                 {shopTypes.map(type => {
                   const selected = selectedShopTypeId === type.id;
@@ -298,8 +298,8 @@ export function ShopRegistrationScreen({navigate, onAuthenticated}: AuthScreenPr
               {selectedShopTypeId ? (
                 <View style={styles.switchRow}>
                   <View style={styles.switchTextWrap}>
-                    <Text style={styles.switchLabel}>{t('Import starter items automatically', 'Bane banaye items khud daalein')}</Text>
-                    <Text style={styles.switchHint}>{t('Adds ready-made categories & products with 0 stock.', '0 stock ke sath tayyar categories aur items shaamil honge.')}</Text>
+                    <Text style={styles.switchLabel}>{t('Import starter items automatically', 'Bana banaya saman khud shaamil karein', 'بنے بنائے آئٹمز خود شامل کریں')}</Text>
+                    <Text style={styles.switchHint}>{t('Adds ready-made categories & products with 0 stock.', 'Sifar maal ke sath tayyar qismein aur saman shaamil honge.', 'صفر اسٹاک کے ساتھ تیار زمرے اور مصنوعات شامل ہوں گی۔')}</Text>
                   </View>
                   <Switch
                     value={importStarterCatalog}
@@ -311,15 +311,15 @@ export function ShopRegistrationScreen({navigate, onAuthenticated}: AuthScreenPr
               ) : null}
             </View>
           ) : null}
-          <Button title={t('Next: Your Account', 'Agla: Aap ka Account')} onPress={goNext} />
+          <Button title={t('Next: Your Account', 'Agla: Aap ka Khata', 'اگلا: آپ کا اکاؤنٹ')} onPress={goNext} />
         </View>
       ) : null}
 
       {step === 2 ? (
         <View>
-          <Field label={t('Your Full Name', 'Aap ka Poora Naam')} value={ownerName} onChangeText={setOwnerName} placeholder="e.g. Ali Raza" />
+          <Field label={t('Your Full Name', 'Aap ka Poora Naam', 'آپ کا پورا نام')} value={ownerName} onChangeText={setOwnerName} placeholder={t('e.g. Ali Raza', 'Maslan Ali Raza', 'مثلاً علی رضا')} />
           <Field
-            label={t('Email Address', 'Email Address')}
+            label={t('Email Address', 'Barqi Pata', 'ای میل پتہ')}
             value={ownerEmail}
             onChangeText={setOwnerEmail}
             placeholder="owner@example.com"
@@ -327,29 +327,29 @@ export function ShopRegistrationScreen({navigate, onAuthenticated}: AuthScreenPr
           />
           <View style={styles.passwordWrap}>
             <Field
-              label={t('Password', 'Password')}
+              label={t('Password', 'Khufiya Lafz', 'پاس ورڈ')}
               value={password}
               onChangeText={setPassword}
-              placeholder={t('Minimum 8 characters', 'Kam az kam 8 huroof')}
+              placeholder={t('Minimum 8 characters', 'Kam az kam 8 huroof', 'کم از کم 8 حروف')}
               secureTextEntry={!showPassword}
             />
             <Pressable onPress={() => setShowPassword(prev => !prev)} style={styles.toggleBtn}>
-              <Text style={styles.toggleText}>{showPassword ? t('Hide', 'Chupayein') : t('Show', 'Dikhayein')}</Text>
+              <Text style={styles.toggleText}>{showPassword ? t('Hide', 'Chhupayein', 'چھپائیں') : t('Show', 'Dikhayein', 'دکھائیں')}</Text>
             </Pressable>
           </View>
           <Field
-            label={t('Confirm Password', 'Password Dobara Likhein')}
+            label={t('Confirm Password', 'Khufiya Lafz Dobara Likhein', 'پاس ورڈ کی تصدیق کریں')}
             value={passwordConfirmation}
             onChangeText={setPasswordConfirmation}
-            placeholder={t('Re-enter password', 'Password dobara likhein')}
+            placeholder={t('Re-enter password', 'Khufiya lafz dobara likhein', 'پاس ورڈ دوبارہ درج کریں')}
             secureTextEntry={!showPassword}
           />
           <View style={styles.navRow}>
             <View style={styles.navCell}>
-              <Button title={t('Back', 'Wapas')} onPress={() => setStep(1)} variant="secondary" />
+              <Button title={t('Back', 'Wapas', 'واپس')} onPress={() => setStep(1)} variant="secondary" />
             </View>
             <View style={styles.navCell}>
-              <Button title={t('Next: Plan', 'Agla: Plan')} onPress={goNext} />
+              <Button title={t('Next: Plan', 'Agla: Plan', 'اگلا: پلان')} onPress={goNext} />
             </View>
           </View>
         </View>
@@ -357,9 +357,9 @@ export function ShopRegistrationScreen({navigate, onAuthenticated}: AuthScreenPr
 
       {step === 3 ? (
         <View>
-          <Text style={styles.sectionTitle}>{t('Select a Plan', 'Plan Muntakhib Karein')}</Text>
+          <Text style={styles.sectionTitle}>{t('Select a Plan', 'Plan Chunein', 'پلان منتخب کریں')}</Text>
           {plansLoading ? (
-            <Text style={styles.muted}>{t('Loading plans...', 'Plans load ho rahe hain...')}</Text>
+            <Text style={styles.muted}>{t('Loading plans...', 'Plans aa rahe hain...', 'پلانز لوڈ ہو رہے ہیں...')}</Text>
           ) : (
             <View style={styles.planList}>
               {plans.map(plan => {
@@ -452,67 +452,68 @@ export function ShopRegistrationScreen({navigate, onAuthenticated}: AuthScreenPr
 
           {selectedIsFreeTrial ? (
             <View style={styles.trialInfoBox}>
-              <Text style={styles.trialInfoTitle}>{t('Free Trial — Starts immediately, no payment needed', 'Muft Trial — Foran shuru, koi payment nahi')}</Text>
+              <Text style={styles.trialInfoTitle}>{t('Free Trial — Starts immediately, no payment needed', 'Muft Aazmaish — Foran shuru, koi adayegi nahi', 'مفت آزمائش — فوری شروع، کوئی ادائیگی نہیں')}</Text>
               <Text style={styles.trialInfoCopy}>
                 {t(
                   `Your shop will be activated right away for ${selectedPlan ? formatPlanDuration(selectedPlan) : 'the trial period'}.`,
-                  `Aap ki dukaan foran ${selectedPlan ? formatPlanDuration(selectedPlan) : 'trial'} ke liye active ho jayegi.`,
+                  `Aap ki dukaan foran ${selectedPlan ? formatPlanDuration(selectedPlan) : 'aazmaishi muddat'} ke liye chalu ho jayegi.`,
+                  `آپ کی دکان فوراً ${selectedPlan ? formatPlanDuration(selectedPlan) : 'آزمائشی مدت'} کے لیے فعال ہو جائے گی۔`,
                 )}
               </Text>
             </View>
           ) : (
             <>
-              <Text style={styles.sectionTitle}>{t('Payment Method', 'Payment ka Tareeqa')}</Text>
+              <Text style={styles.sectionTitle}>{t('Payment Method', 'Adayegi ka Tareeqa', 'ادائیگی کا طریقہ')}</Text>
               <View style={styles.methodRow}>
                 <Pressable
                   onPress={() => setPaymentMethod('ibft')}
                   style={[styles.methodBtn, paymentMethod === 'ibft' && styles.methodBtnActive]}>
                   <Text style={[styles.methodText, paymentMethod === 'ibft' && styles.methodTextActive]}>
-                    Bank / JazzCash / EasyPaisa
+                    {t('Bank / JazzCash / EasyPaisa', 'Bank / JazzCash / EasyPaisa', 'بینک / جیز کیش / ایزی پیسہ')}
                   </Text>
                 </Pressable>
                 <Pressable
                   onPress={() => setPaymentMethod('cash')}
                   style={[styles.methodBtn, paymentMethod === 'cash' && styles.methodBtnActive]}>
-                  <Text style={[styles.methodText, paymentMethod === 'cash' && styles.methodTextActive]}>{t('Cash', 'Naqad')}</Text>
+                  <Text style={[styles.methodText, paymentMethod === 'cash' && styles.methodTextActive]}>{t('Cash', 'Naqad', 'نقد')}</Text>
                 </Pressable>
               </View>
 
               {paymentMethod === 'ibft' ? (
                 <View style={styles.bankBox}>
-                  <Text style={styles.bankTitle}>{t('Send Payment To:', 'Payment Yahan Bhejein:')}</Text>
+                  <Text style={styles.bankTitle}>{t('Send Payment To:', 'Raqam Yahan Bhejein:', 'ادائیگی یہاں بھیجیں:')}</Text>
                   <Text style={styles.bankLine}>HBL: PK00 HABB 0000 1234 5678 9012</Text>
                   <Text style={styles.bankLine}>JazzCash / EasyPaisa: 0300-0000000</Text>
                 </View>
               ) : null}
 
               <Field
-                label={t('Transaction Reference (Optional)', 'Transaction Number (Ikhtiyari)')}
+                label={t('Transaction Reference (Optional)', 'Hawala Number (Ikhtiyari)', 'ٹرانزیکشن نمبر (اختیاری)')}
                 value={paymentReference}
                 onChangeText={setPaymentReference}
                 placeholder="e.g. TRX-12345"
               />
               <Field
-                label={t('Payment Note (Optional)', 'Payment Note (Ikhtiyari)')}
+                label={t('Payment Note (Optional)', 'Adayegi ki Tafseel (Ikhtiyari)', 'ادائیگی نوٹ (اختیاری)')}
                 value={paymentNotes}
                 onChangeText={setPaymentNotes}
-                placeholder={t('e.g. Paid via JazzCash', 'Maslan JazzCash se bheje')}
+                placeholder={t('e.g. Paid via JazzCash', 'Maslan JazzCash se bheje', 'مثلاً جیز کیش سے ادا کیا')}
               />
 
               {paymentMethod === 'ibft' ? (
                 <View style={styles.uploadBox}>
-                  <Text style={styles.uploadTitle}>{t('Payment Screenshot', 'Payment ka Screenshot')}</Text>
+                  <Text style={styles.uploadTitle}>{t('Payment Screenshot', 'Raseed ki Tasveer', 'ادائیگی کا اسکرین شاٹ')}</Text>
                   {screenshot?.uri ? (
                     <Image source={{uri: screenshot.uri}} style={styles.previewImage} resizeMode="cover" />
                   ) : (
-                    <Text style={styles.muted}>{t('Upload your transfer receipt screenshot.', 'Transfer ki raseed ka screenshot upload karein.')}</Text>
+                    <Text style={styles.muted}>{t('Upload your transfer receipt screenshot.', 'Adayegi ki raseed ki tasveer lagayein.', 'ادائیگی کی رسید کا اسکرین شاٹ اپ لوڈ کریں۔')}</Text>
                   )}
                   <View style={styles.navRow}>
                     <View style={styles.navCell}>
-                      <Button title={t('Take Photo', 'Photo Lein')} onPress={() => pickScreenshot('camera')} variant="secondary" />
+                      <Button title={t('Take Photo', 'Tasveer Lein', 'تصویر لیں')} onPress={() => pickScreenshot('camera')} variant="secondary" />
                     </View>
                     <View style={styles.navCell}>
-                      <Button title={t('Gallery', 'Gallery')} onPress={() => pickScreenshot('gallery')} variant="secondary" />
+                      <Button title={t('Gallery', 'Tasveerein', 'گیلری')} onPress={() => pickScreenshot('gallery')} variant="secondary" />
                     </View>
                   </View>
                 </View>
@@ -522,11 +523,11 @@ export function ShopRegistrationScreen({navigate, onAuthenticated}: AuthScreenPr
 
           <View style={styles.navRow}>
             <View style={styles.navCell}>
-              <Button title={t('Back', 'Wapas')} onPress={() => setStep(2)} variant="secondary" />
+              <Button title={t('Back', 'Wapas', 'واپس')} onPress={() => setStep(2)} variant="secondary" />
             </View>
             <View style={styles.navCell}>
               <Button
-                title={selectedIsFreeTrial ? t('Start Free Trial', 'Muft Trial Shuru Karein') : t('Register Shop', 'Dukaan Register Karein')}
+                title={selectedIsFreeTrial ? t('Start Free Trial', 'Muft Aazmaish Shuru Karein', 'مفت آزمائش شروع کریں') : t('Register Shop', 'Dukaan Darj Karein', 'دکان رجسٹر کریں')}
                 onPress={submit}
                 loading={loading}
               />
