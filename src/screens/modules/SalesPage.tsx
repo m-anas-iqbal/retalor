@@ -1,8 +1,9 @@
 import React from 'react';
-import {SalesPanel} from '../../components/SalesPanel';
 import {PageShell} from '../../components/PageShell';
+import {SalesPanel} from '../../components/SalesPanel';
 import {ShopRequiredCard} from '../../components/ShopRequiredCard';
 import type {Shop} from '../../types/api';
+import {useLang} from '../../utils/i18n';
 
 type Props = {
   token: string;
@@ -10,16 +11,18 @@ type Props = {
 };
 
 export function SalesPage({token, shop}: Props) {
+  const {t} = useLang();
+
   if (!shop) {
     return (
-      <PageShell title="Sales" copy="Add daily and hourly sales entries.">
+      <PageShell title={t('Sales', 'Bikri')}>
         <ShopRequiredCard />
       </PageShell>
     );
   }
 
   return (
-    <PageShell title="Sales" copy="Add daily and hourly sales entries.">
+    <PageShell title={t('Sales', 'Bikri')}>
       <SalesPanel token={token} shop={shop} />
     </PageShell>
   );

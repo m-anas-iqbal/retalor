@@ -7,6 +7,7 @@ import {LoadingOverlay} from '../components/Loader';
 import {colors} from '../theme/theme';
 import type {InvestorDailyEarning, InvestorPortalInvestment, User} from '../types/api';
 import {formatDisplayDate, formatPKR} from '../utils/format';
+import {useLang} from '../utils/i18n';
 
 type Props = {
   token: string;
@@ -15,6 +16,7 @@ type Props = {
 };
 
 export function InvestorPortalScreen({token, user, onLogout}: Props) {
+  const {t} = useLang();
   const [investments, setInvestments] = useState<InvestorPortalInvestment[]>([]);
   const [reports, setReports] = useState<InvestorDailyEarning[]>([]);
   const [loading, setLoading] = useState(false);
@@ -68,14 +70,14 @@ export function InvestorPortalScreen({token, user, onLogout}: Props) {
       <View style={styles.topBar}>
         <View style={styles.titleWrap}>
           <Text style={styles.title} numberOfLines={1}>
-            Investor Portal
+            {t('Investor Portal', 'Partner Portal')}
           </Text>
           <Text style={styles.subtitle} numberOfLines={1}>
-            {user.name} · Read-Only
+            {user.name} · {t('Read-Only', 'Sirf Dekhne ke Liye')}
           </Text>
         </View>
         <Pressable onPress={logout} style={styles.logoutButton}>
-          <Text style={styles.logoutText}>Logout</Text>
+          <Text style={styles.logoutText}>{t('Logout', 'Logout')}</Text>
         </Pressable>
       </View>
 
@@ -88,16 +90,16 @@ export function InvestorPortalScreen({token, user, onLogout}: Props) {
         {error ? (
           <View style={styles.errorWrap}>
             <Message type="error" text={error} />
-            <Button title="Try Again" onPress={() => loadDashboard()} variant="secondary" />
+            <Button title={t('Try Again', 'Dobara Koshish Karein')} onPress={() => loadDashboard()} variant="secondary" />
           </View>
         ) : null}
 
         <View style={styles.panel}>
-          <Text style={styles.panelTitle}>My Linked Shops</Text>
-          <Text style={styles.panelCopy}>Your active shop investments and total earned payouts.</Text>
+          <Text style={styles.panelTitle}>{t('My Linked Shops', 'Meri Dukaanein')}</Text>
+          <Text style={styles.panelCopy}>{t('Your active shop investments and total earned payouts.', 'Aap ki active shirakat aur kul kamai.')}</Text>
 
           {investments.length === 0 && !loading && !error ? (
-            <Text style={styles.emptyText}>No active shop investments found.</Text>
+            <Text style={styles.emptyText}>{t('No active shop investments found.', 'Koi active dukaan nahi mili.')}</Text>
           ) : (
             <View style={styles.list}>
               {investments.map(item => (
@@ -107,19 +109,19 @@ export function InvestorPortalScreen({token, user, onLogout}: Props) {
                     <View style={styles.sharePill}>
                       <Text style={styles.sharePillText}>
                         {item.payout_type === 'percentage'
-                          ? `${item.payout_value}% Share`
-                          : `Fixed ${formatPKR(item.payout_value)}`}
+                          ? t(`${item.payout_value}% Share`, `${item.payout_value}% Hissa`)
+                          : t(`Fixed ${formatPKR(item.payout_value)}`, `Muqarrar ${formatPKR(item.payout_value)}`)}
                       </Text>
                     </View>
                   </View>
 
                   <View style={styles.kpiRow}>
                     <View style={styles.kpiBox}>
-                      <Text style={styles.kpiLabel}>Total Payout</Text>
+                      <Text style={styles.kpiLabel}>{t('Total Payout', 'Kul Hissa')}</Text>
                       <Text style={styles.kpiValue}>{formatPKR(item.total_payout)}</Text>
                     </View>
                     <View style={styles.kpiBox}>
-                      <Text style={styles.kpiLabel}>Reports</Text>
+                      <Text style={styles.kpiLabel}>{t('Reports', 'Reports')}</Text>
                       <Text style={styles.kpiValue}>{String(item.reports_count)}</Text>
                     </View>
                   </View>
@@ -131,12 +133,12 @@ export function InvestorPortalScreen({token, user, onLogout}: Props) {
 
         <View style={styles.panel}>
           <View style={styles.rowBetween}>
-            <Text style={styles.panelTitle}>Daily Earnings</Text>
-            <Text style={styles.countText}>{reports.length} reports</Text>
+            <Text style={styles.panelTitle}>{t('Daily Earnings', 'Rozana Kamai')}</Text>
+            <Text style={styles.countText}>{reports.length} {t('reports', 'reports')}</Text>
           </View>
 
           {reports.length === 0 && !loading ? (
-            <Text style={styles.emptyText}>No daily earnings reports generated yet.</Text>
+            <Text style={styles.emptyText}>{t('No daily earnings reports generated yet.', 'Abhi koi rozana report nahi bani.')}</Text>
           ) : (
             <View style={styles.list}>
               {reports.map(report => (
@@ -150,7 +152,7 @@ export function InvestorPortalScreen({token, user, onLogout}: Props) {
 
                   <View style={styles.rowBetween}>
                     <Text style={styles.reportMeta}>
-                      Sales {formatPKR(report.total_sales)} · Net {formatPKR(report.net_profit)}
+                      {t('Sales', 'Bikri')} {formatPKR(report.total_sales)} · {t('Net', 'Munafa')} {formatPKR(report.net_profit)}
                     </Text>
                     <Text style={styles.payoutValue}>{formatPKR(report.payout_amount)}</Text>
                   </View>
@@ -163,8 +165,8 @@ export function InvestorPortalScreen({token, user, onLogout}: Props) {
         </View>
       </ScrollView>
 
-      {loading && !refreshing ? <LoadingOverlay text="Loading earnings" /> : null}
-      {signingOut ? <LoadingOverlay text="Signing out" /> : null}
+      {loading && !refreshing ? <LoadingOverlay text={t('Loading earnings', 'Hisaab load ho raha hai')} /> : null}
+      {signingOut ? <LoadingOverlay text={t('Signing out', 'Logout ho raha hai')} /> : null}
     </SafeAreaView>
   );
 }

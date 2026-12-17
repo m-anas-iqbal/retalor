@@ -1,13 +1,15 @@
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
-import {Alert, Pressable, StyleSheet, Text, View} from 'react-native';
+import {ActivityIndicator, Alert, Pressable, StyleSheet, Text, View} from 'react-native';
 import {createSaleApi, deleteSaleApi, listSalesApi, updateSaleApi} from '../api/sales';
-import {DateTimeField} from './DateTimeField';
-import {Button, Field, Message} from './FormControls';
-import {LoadingOverlay} from './Loader';
 import {colors} from '../theme/theme';
 import type {Sale, SaleSummary, Shop} from '../types/api';
 import {formatDateRange, formatPKR, formatTimeRange} from '../utils/format';
+import {useLang} from '../utils/i18n';
 import {enqueueOfflineAction, isOfflineNetworkError} from '../utils/offlineQueue';
+import {DateTimeField} from './DateTimeField';
+import {Button, Field, Message} from './FormControls';
+import {LoadingOverlay} from './Loader';
+import {useOnScrollEnd} from './PageShell';
 
 type Props = {
   token: string;
@@ -48,6 +50,7 @@ function money(value: number | string) {
 }
 
 export function SalesPanel({token, shop}: Props) {
+  const {t} = useLang();
   const [view, setView] = useState<SalesView>('list');
   const [salesItems, setSalesItems] = useState<Sale[]>([]);
   const [page, setPage] = useState(1);
@@ -94,8 +97,8 @@ export function SalesPanel({token, shop}: Props) {
     [shop.id, token],
   );
 
-  async function loadMoreSales() {
-    if (loadingMore || page >= lastPage) {
+  const loadMoreSales = useCallback(async () => {
+    if (view !== 'list' || loadingMore || loading || page >= lastPage) {
       return;
     }
 
@@ -118,11 +121,13 @@ export function SalesPanel({token, shop}: Props) {
       setLastPage(paginated?.last_page || lastPage);
       setTotalSales(paginated?.total || totalSales);
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Could not load more sales.');
+      setError(exception instanceof Error ? exception.message : t('Could not load more sales.', 'Mazeed bikri load nahi ho saki.'));
     } finally {
       setLoadingMore(false);
     }
-  }
+  }, [dateFrom, dateTo, lastPage, loading, loadingMore, page, shop.id, t, token, totalSales, view]);
+
+  useOnScrollEnd(loadMoreSales);
 
   useEffect(() => {
     refresh();
@@ -166,7 +171,7 @@ export function SalesPanel({token, shop}: Props) {
   async function saveSale() {
     const amountNum = Number(salesAmount);
     if (!salesAmount.trim() || !Number.isFinite(amountNum) || amountNum <= 0) {
-      setError('Enter a valid sale amount.');
+      setError(t('Enter a valid sale amount.', 'Sahi bikri ki raqam darj karein.'));
       return;
     }
 
@@ -186,10 +191,10 @@ export function SalesPanel({token, shop}: Props) {
     try {
       if (editingId) {
         await updateSaleApi(token, shop.id, editingId, payload);
-        setMessage('Sale updated.');
+        setMessage(t('Sale updated.', 'Bikri update ho gayi.'));
       } else {
         await createSaleApi(token, shop.id, payload);
-        setMessage('Sale saved.');
+        setMessage(t('Sale saved.', 'Bikri mehfooz ho gayi.'));
       }
 
       setEditingId(null);
@@ -204,9 +209,9 @@ export function SalesPanel({token, shop}: Props) {
         await enqueueOfflineAction({kind: 'sale', shopId: shop.id, payload});
         setSalesAmount('');
         setView('list');
-        setMessage('Saved offline — tap Sync when internet returns.');
+        setMessage(t('Saved offline — tap Sync when internet returns.', 'Offline save ho gaya — internet aane par Sync dabayein.'));
       } else {
-        setError(exception instanceof Error ? exception.message : 'Could not save sale.');
+        setError(exception instanceof Error ? exception.message : t('Could not save sale.', 'Bikri save nahi ho saki.'));
       }
     } finally {
       setSaving(false);
@@ -215,12 +220,15 @@ export function SalesPanel({token, shop}: Props) {
 
   function confirmDelete(item: Sale) {
     Alert.alert(
-      'Delete Sale',
-      `Delete sale of ${money(item.sales)} on ${item.sale_date}?`,
+      t('Delete Sale', 'Bikri Delete Karein'),
+      t(
+        `Delete sale of ${money(item.sales)} on ${item.sale_date}?`,
+        `Kya ${money(item.sales)} ki bikri delete karein?`,
+      ),
       [
-        {text: 'Cancel', style: 'cancel'},
+        {text: t('Cancel', 'Band Karein'), style: 'cancel'},
         {
-          text: 'Delete',
+          text: t('Delete', 'Delete'),
           style: 'destructive',
           onPress: async () => {
             setSaving(true);
@@ -228,13 +236,13 @@ export function SalesPanel({token, shop}: Props) {
             setMessage('');
             try {
               await deleteSaleApi(token, shop.id, item.id);
-              setMessage('Sale deleted.');
+              setMessage(t('Sale deleted.', 'Bikri delete ho gayi.'));
               await refresh({
                 date_from: dateFrom || undefined,
                 date_to: dateTo || undefined,
               });
             } catch (exception) {
-              setError(exception instanceof Error ? exception.message : 'Could not delete sale.');
+              setError(exception instanceof Error ? exception.message : t('Could not delete sale.', 'Bikri delete nahi ho saki.'));
             } finally {
               setSaving(false);
             }
@@ -284,7 +292,7 @@ export function SalesPanel({token, shop}: Props) {
 
   return (
     <View style={styles.container}>
-      {loading && salesItems.length === 0 ? <LoadingOverlay text="Loading sales" /> : null}
+      {loading && salesItems.length === 0 ? <LoadingOverlay text={t('Loading sales', 'Bikri load ho rahi hai')} /> : null}
       {error ? <Message type="error" text={error} /> : null}
       {message ? <Message type="success" text={message} /> : null}
 
@@ -292,16 +300,20 @@ export function SalesPanel({token, shop}: Props) {
         <View style={styles.panel}>
           <View style={styles.panelHeaderRow}>
             <View style={styles.formTitleWrap}>
-              <Text style={styles.panelTitle}>{editingId ? 'Edit Sale' : 'Add Sale'}</Text>
-              <Text style={styles.shopBadge}>For: {shop.name}</Text>
+              <Text style={styles.panelTitle}>
+                {editingId ? t('Edit Sale', 'Bikri Edit Karein') : t('Add Sale', 'Nayi Bikri')}
+              </Text>
+              <Text style={styles.shopBadge}>
+                {t('For:', 'Dukaan:')} {shop.name}
+              </Text>
             </View>
             <Pressable onPress={backToList} style={styles.linkButton}>
-              <Text style={styles.linkText}>Cancel</Text>
+              <Text style={styles.linkText}>{t('Cancel', 'Band Karein')}</Text>
             </Pressable>
           </View>
 
           <Field
-            label="Sale Amount (Rs)"
+            label={t('Sale Amount (Rs)', 'Bikri ki Raqam (Rs)')}
             value={salesAmount}
             onChangeText={setSalesAmount}
             placeholder="e.g. 5000"
@@ -310,7 +322,7 @@ export function SalesPanel({token, shop}: Props) {
           />
 
           <DateTimeField
-            label={showShiftTime ? 'Start Date' : 'Date'}
+            label={showShiftTime ? t('Start Date', 'Shuru ki Tareekh') : t('Date', 'Tareekh')}
             value={saleDate}
             mode="date"
             onChange={nextDate => {
@@ -326,74 +338,91 @@ export function SalesPanel({token, shop}: Props) {
             onPress={() => setShowShiftTime(prev => !prev)}
             style={styles.toggleLink}>
             <Text style={styles.toggleLinkText}>
-              {showShiftTime ? '− Hide shift date & time' : '+ Multi-day / overnight shift time (optional)'}
+              {showShiftTime
+                ? t('− Hide shift date & time', '− Shift tareekh aur waqt chupayein')
+                : t('+ Multi-day / overnight shift time (optional)', '+ Shift tareekh aur waqt (ikhtiyari)')}
             </Text>
           </Pressable>
 
           {showShiftTime ? (
             <>
-              <DateTimeField label="End Date" value={endDate} mode="date" onChange={setEndDate} placeholder="YYYY-MM-DD" />
+              <DateTimeField
+                label={t('End Date', 'Khatam ki Tareekh')}
+                value={endDate}
+                mode="date"
+                onChange={setEndDate}
+                placeholder="YYYY-MM-DD"
+              />
               <View style={styles.timeRow}>
                 <View style={styles.timeCell}>
-                  <DateTimeField label="Start time" value={startTime} mode="time" onChange={setStartTime} />
+                  <DateTimeField label={t('Start time', 'Shuru waqt')} value={startTime} mode="time" onChange={setStartTime} />
                 </View>
                 <View style={styles.timeCell}>
-                  <DateTimeField label="End time" value={endTime} mode="time" onChange={setEndTime} />
+                  <DateTimeField label={t('End time', 'Khatam waqt')} value={endTime} mode="time" onChange={setEndTime} />
                 </View>
               </View>
             </>
           ) : null}
 
-          <Button title={editingId ? 'Update Sale' : 'Save Sale'} onPress={saveSale} loading={saving} />
+          <Button
+            title={editingId ? t('Update Sale', 'Update Karein') : t('Save Sale', 'Mehfooz Karein')}
+            onPress={saveSale}
+            loading={saving}
+          />
         </View>
       ) : (
         <>
           <View style={styles.topActionRow}>
             <Pressable onPress={openAddForm} style={styles.addMainBtn}>
-              <Text style={styles.addMainText}>+ Add Sale</Text>
+              <Text style={styles.addMainText}>{t('+ Add Sale', '+ Nayi Bikri')}</Text>
             </Pressable>
             <Pressable
               onPress={() => setFiltersOpen(prev => !prev)}
               style={[styles.filterToggleBtn, (filtersOpen || hasFilters) && styles.filterToggleActive]}>
               <Text style={[styles.filterToggleText, (filtersOpen || hasFilters) && styles.filterToggleTextActive]}>
-                {hasFilters ? 'Filters ●' : 'Filters'}
+                {hasFilters ? t('Filters ●', 'Filter ●') : t('Filters', 'Filter')}
               </Text>
             </Pressable>
           </View>
 
           <View style={styles.summaryGrid}>
-            <SummaryCard label="Today’s Sales" value={money(summary.today_total)} highlight />
-            <SummaryCard label="This Month" value={money(summary.month_total)} />
-            <SummaryCard label={hasFilters ? 'Filtered Total' : 'Overall Total'} value={money(summary.filtered_total ?? summary.overall_total)} />
-            <SummaryCard label="Entries" value={String(summary.total_entries)} />
+            <SummaryCard label={t('Today’s Sales', 'Aaj ki Bikri')} value={money(summary.today_total)} highlight />
+            <SummaryCard label={t('This Month', 'Is Mahine')} value={money(summary.month_total)} />
+            <SummaryCard
+              label={hasFilters ? t('Filtered Total', 'Filter Kul') : t('Overall Total', 'Kul Bikri')}
+              value={money(summary.filtered_total ?? summary.overall_total)}
+            />
+            <SummaryCard label={t('Entries', 'Entries')} value={String(summary.total_entries)} />
           </View>
 
           {filtersOpen ? (
             <View style={styles.panel}>
-              <Text style={styles.sectionTitle}>Filter by Date</Text>
+              <Text style={styles.sectionTitle}>{t('Filter by Date', 'Tareekh se Filter')}</Text>
               <View style={styles.chipRow}>
-                <QuickChip label="Today" onPress={() => applyQuickFilter('today')} />
-                <QuickChip label="7 Days" onPress={() => applyQuickFilter('7d')} />
-                <QuickChip label="This Month" onPress={() => applyQuickFilter('month')} />
-                <QuickChip label="All" onPress={() => applyQuickFilter('all')} />
+                <QuickChip label={t('Today', 'Aaj')} onPress={() => applyQuickFilter('today')} />
+                <QuickChip label={t('7 Days', '7 Din')} onPress={() => applyQuickFilter('7d')} />
+                <QuickChip label={t('This Month', 'Is Mahine')} onPress={() => applyQuickFilter('month')} />
+                <QuickChip label={t('All', 'Sab')} onPress={() => applyQuickFilter('all')} />
               </View>
-              <DateTimeField label="From" value={dateFrom} mode="date" onChange={setDateFrom} placeholder="Select start date" />
-              <DateTimeField label="To" value={dateTo} mode="date" onChange={setDateTo} placeholder="Select end date" />
+              <DateTimeField label={t('From', 'Se')} value={dateFrom} mode="date" onChange={setDateFrom} placeholder={t('Select start date', 'Shuru ki tareekh')} />
+              <DateTimeField label={t('To', 'Tak')} value={dateTo} mode="date" onChange={setDateTo} placeholder={t('Select end date', 'Khatam ki tareekh')} />
               <View style={styles.buttonRow}>
                 <View style={styles.buttonCell}>
-                  <Button title="Apply" onPress={applyCustomFilters} loading={loading} />
+                  <Button title={t('Apply', 'Lagayein')} onPress={applyCustomFilters} loading={loading} />
                 </View>
                 <View style={styles.buttonCell}>
-                  <Button title="Clear" onPress={() => applyQuickFilter('all')} loading={loading} variant="secondary" />
+                  <Button title={t('Clear', 'Saaf Karein')} onPress={() => applyQuickFilter('all')} loading={loading} variant="secondary" />
                 </View>
               </View>
             </View>
           ) : null}
 
           <View style={styles.panel}>
-            <Text style={styles.panelTitle}>Recent Sales</Text>
+            <Text style={styles.panelTitle}>{t('Recent Sales', 'Haalia Bikri')}</Text>
             {salesItems.length === 0 ? (
-              <Text style={styles.helper}>No sales recorded yet. Tap “+ Add Sale” above to start.</Text>
+              <Text style={styles.helper}>
+                {t('No sales recorded yet. Tap “+ Add Sale” above to start.', 'Abhi koi bikri darj nahi. Upar “+ Nayi Bikri” dabayein.')}
+              </Text>
             ) : (
               salesItems.map(item => (
                 <View key={item.id} style={styles.card}>
@@ -406,31 +435,33 @@ export function SalesPanel({token, shop}: Props) {
                     </View>
                     <View style={styles.cardActions}>
                       <Pressable onPress={() => openEditForm(item)} style={styles.editBtn}>
-                        <Text style={styles.editBtnText}>Edit</Text>
+                        <Text style={styles.editBtnText}>{t('Edit', 'Edit')}</Text>
                       </Pressable>
                       <Pressable onPress={() => confirmDelete(item)} style={styles.deleteBtn}>
-                        <Text style={styles.deleteBtnText}>Delete</Text>
+                        <Text style={styles.deleteBtnText}>{t('Delete', 'Delete')}</Text>
                       </Pressable>
                     </View>
                   </View>
                   {formatTimeRange(item.start_time, item.end_time) ? (
                     <Text style={styles.meta}>
                       {formatTimeRange(item.start_time, item.end_time)}
-                      {item.user?.name ? ` · By ${item.user.name}` : ''}
+                      {item.user?.name ? ` · ${t('By', 'Az')} ${item.user.name}` : ''}
                     </Text>
                   ) : item.user?.name ? (
-                    <Text style={styles.meta}>By {item.user.name}</Text>
+                    <Text style={styles.meta}>{t('By', 'Az')} {item.user.name}</Text>
                   ) : null}
                 </View>
               ))
             )}
-            {page < lastPage ? (
-              <Button
-                title={`Load More (Showing ${salesItems.length} of ${totalSales})`}
-                onPress={loadMoreSales}
-                loading={loadingMore}
-                variant="secondary"
-              />
+            {loadingMore ? (
+              <View style={styles.loadingMoreRow}>
+                <ActivityIndicator size="small" color={colors.primary} />
+                <Text style={styles.loadingMoreText}>{t('Loading more...', 'Mazeed load ho raha hai...')}</Text>
+              </View>
+            ) : page < lastPage ? (
+              <Text style={styles.paginationFooter}>
+                {t(`Showing ${salesItems.length} of ${totalSales}`, `${totalSales} mein se ${salesItems.length} dikhaye ja rahe hain`)}
+              </Text>
             ) : null}
           </View>
         </>
@@ -686,5 +717,24 @@ const styles = StyleSheet.create({
     color: colors.muted,
     fontSize: 12,
     marginTop: 4,
+  },
+  loadingMoreRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 8,
+  },
+  loadingMoreText: {
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  paginationFooter: {
+    color: colors.muted,
+    fontSize: 11,
+    fontWeight: '700',
+    textAlign: 'center',
+    paddingVertical: 4,
   },
 });

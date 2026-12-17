@@ -4,10 +4,12 @@ import {resetPasswordApi} from '../../api/auth';
 import {Button, Field, Message} from '../../components/FormControls';
 import {colors} from '../../theme/theme';
 import type {AuthScreenProps} from '../../types/navigation';
+import {useLang} from '../../utils/i18n';
 import {AuthLayout} from './AuthLayout';
 import {AuthLinks} from './AuthLinks';
 
 export function ResetPasswordScreen({navigate, initialParams}: AuthScreenProps) {
+  const {t} = useLang();
   const [email, setEmail] = useState(initialParams?.email ?? '');
   const [otp, setOtp] = useState(initialParams?.otp ?? '');
   const [password, setPassword] = useState('');
@@ -22,17 +24,17 @@ export function ResetPasswordScreen({navigate, initialParams}: AuthScreenProps) 
     const cleanOtp = otp.trim();
 
     if (!cleanEmail || !cleanOtp) {
-      setError('Please enter your email and 6-digit OTP.');
+      setError(t('Please enter your email and 6-digit OTP.', 'Apna email aur 6-digit OTP likhein.'));
       return;
     }
 
     if (password.length < 8) {
-      setError('New password must be at least 8 characters.');
+      setError(t('New password must be at least 8 characters.', 'Naya password kam az kam 8 huroof ka hona chahiye.'));
       return;
     }
 
     if (password !== passwordConfirmation) {
-      setError('Passwords do not match.');
+      setError(t('Passwords do not match.', 'Dono password aik jaise nahi hain.'));
       return;
     }
 
@@ -49,28 +51,30 @@ export function ResetPasswordScreen({navigate, initialParams}: AuthScreenProps) 
       });
       navigate('login', {
         email: cleanEmail,
-        message: 'Password updated! Please sign in with your new password.',
+        message: t('Password updated! Please sign in with your new password.', 'Password tabdeel ho gaya! Naye password se sign in karein.'),
       });
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Password reset failed.');
+      setError(exception instanceof Error ? exception.message : t('Password reset failed.', 'Password reset nahi ho saka.'));
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <AuthLayout title="Reset password" copy="Enter the 6-digit OTP sent to your email and set a new password.">
+    <AuthLayout
+      title={t('Reset password', 'Naya Password Banayein')}
+      copy={t('Enter the 6-digit OTP sent to your email and set a new password.', 'Email par aaya hua 6-digit OTP likhein aur naya password set karein.')}>
       {success ? <Message type="success" text={success} /> : null}
       {error ? <Message type="error" text={error} /> : null}
       <Field
-        label="Email"
+        label={t('Email', 'Email')}
         value={email}
         onChangeText={setEmail}
         placeholder="owner@example.com"
         keyboardType="email-address"
       />
       <Field
-        label="6-Digit OTP"
+        label={t('6-Digit OTP', '6-Digit OTP Code')}
         value={otp}
         onChangeText={setOtp}
         placeholder="123456"
@@ -79,24 +83,24 @@ export function ResetPasswordScreen({navigate, initialParams}: AuthScreenProps) 
       />
       <View style={styles.passwordWrap}>
         <Field
-          label="New Password"
+          label={t('New Password', 'Naya Password')}
           value={password}
           onChangeText={setPassword}
-          placeholder="Minimum 8 characters"
+          placeholder={t('Minimum 8 characters', 'Kam az kam 8 huroof')}
           secureTextEntry={!showPassword}
         />
         <Pressable onPress={() => setShowPassword(prev => !prev)} style={styles.toggleBtn}>
-          <Text style={styles.toggleText}>{showPassword ? 'Hide' : 'Show'}</Text>
+          <Text style={styles.toggleText}>{showPassword ? t('Hide', 'Chupayein') : t('Show', 'Dikhayein')}</Text>
         </Pressable>
       </View>
       <Field
-        label="Confirm New Password"
+        label={t('Confirm New Password', 'Naya Password Dobara Likhein')}
         value={passwordConfirmation}
         onChangeText={setPasswordConfirmation}
-        placeholder="Re-enter new password"
+        placeholder={t('Re-enter new password', 'Naya password dobara likhein')}
         secureTextEntry={!showPassword}
       />
-      <Button title="Reset Password" onPress={submit} loading={loading} />
+      <Button title={t('Reset Password', 'Password Tabdeel Karein')} onPress={submit} loading={loading} />
       <AuthLinks navigate={navigate} />
     </AuthLayout>
   );

@@ -1,5 +1,6 @@
-import React, {useCallback, useEffect, useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
+  ActivityIndicator,
   Modal,
   Pressable,
   RefreshControl,
@@ -26,6 +27,7 @@ import {SelectField} from '../components/SelectField';
 import {colors} from '../theme/theme';
 import type {Category, Product, Shop, ShopType} from '../types/api';
 import {formatPKR} from '../utils/format';
+import {useLang} from '../utils/i18n';
 
 type Props = {
   token: string;
@@ -44,6 +46,8 @@ function money(value: number | string) {
 }
 
 export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStockReport}: Props) {
+  const {t} = useLang();
+  const lastScrollTriggerRef = useRef(0);
   const [view, setView] = useState<ProductView>('list');
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -301,8 +305,19 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
     }
   }
 
-  function handleProductScroll(_event: NativeSyntheticEvent<NativeScrollEvent>) {
-    // Pagination is handled explicitly via the Load More button below
+  function handleProductScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
+    if (view !== 'list' || loadingMore || loading || page >= lastPage) {
+      return;
+    }
+
+    const {layoutMeasurement, contentOffset, contentSize} = event.nativeEvent;
+    if (layoutMeasurement.height + contentOffset.y >= contentSize.height - 240) {
+      const now = Date.now();
+      if (now - lastScrollTriggerRef.current >= 500) {
+        lastScrollTriggerRef.current = now;
+        loadMoreProducts();
+      }
+    }
   }
 
   async function adjustQuickStock(product: Product, delta: 1 | -1) {
@@ -386,11 +401,11 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
       onScroll={handleProductScroll}
-      scrollEventThrottle={16}
+      scrollEventThrottle={200}
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={() => refresh(true)} tintColor={colors.primary} />
       }>
-      {loading && products.length === 0 ? <LoadingOverlay text="Loading products" /> : null}
+      {loading && products.length === 0 ? <LoadingOverlay text={t('Loading products', 'Maal load ho raha hai')} /> : null}
 
       {error ? <Message type="error" text={error} /> : null}
       {message ? <Message type="success" text={message} /> : null}
@@ -399,26 +414,28 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
         <View style={styles.panel}>
           <View style={styles.panelHeaderRow}>
             <View style={styles.formTitleWrap}>
-              <Text style={styles.panelTitle}>{editingProductId ? 'Edit Product' : 'Add Product'}</Text>
-              <Text style={styles.shopBadge}>For: {shop.name}</Text>
+              <Text style={styles.panelTitle}>
+                {editingProductId ? t('Edit Product', 'Item Edit Karein') : t('Add Product', 'Naya Item')}
+              </Text>
+              <Text style={styles.shopBadge}>{t('For:', 'Dukaan:')} {shop.name}</Text>
             </View>
             <Pressable onPress={backToList} style={styles.linkButton}>
-              <Text style={styles.linkText}>Cancel</Text>
+              <Text style={styles.linkText}>{t('Cancel', 'Band Karein')}</Text>
             </Pressable>
           </View>
-          <Field label="Product Name" value={productName} onChangeText={setProductName} placeholder="e.g. Milk Pack 1L" />
+          <Field label={t('Product Name', 'Item ka Naam')} value={productName} onChangeText={setProductName} placeholder="e.g. Milk Pack 1L" />
           <SelectField
-            label="Category"
+            label={t('Category', 'Category')}
             value={productCategoryId}
             options={categoryOptions}
             onChange={setProductCategoryId}
-            placeholder="Choose category (optional)"
-            emptyLabel="No categories yet"
+            placeholder={t('Choose category (optional)', 'Category chunein (ikhtiyari)')}
+            emptyLabel={t('No categories yet', 'Abhi koi category nahi')}
           />
           <View style={styles.twoCol}>
             <View style={styles.col}>
               <Field
-                label="Purchase Price (Rs)"
+                label={t('Purchase Price (Rs)', 'Khareed Qeemat (Rs)')}
                 value={productPurchasePrice}
                 onChangeText={setProductPurchasePrice}
                 placeholder="120"
@@ -427,7 +444,7 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
             </View>
             <View style={styles.col}>
               <Field
-                label="Sale Price (Rs)"
+                label={t('Sale Price (Rs)', 'Farokht Qeemat (Rs)')}
                 value={productSalePrice}
                 onChangeText={setProductSalePrice}
                 placeholder="150"
@@ -437,7 +454,7 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
           </View>
           {!editingProductId ? (
             <Field
-              label="Opening Stock"
+              label={t('Opening Stock', 'Shuru ka Stock')}
               value={productStockQuantity}
               onChangeText={setProductStockQuantity}
               placeholder="10"
@@ -445,20 +462,24 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
             />
           ) : null}
           <Field
-            label="Item Code (Optional)"
+            label={t('Item Code (Optional)', 'Item Code (Ikhtiyari)')}
             value={productSku}
             onChangeText={setProductSku}
             placeholder="e.g. MILK-01"
           />
           <Field
-            label="Notes (Optional)"
+            label={t('Notes (Optional)', 'Note (Ikhtiyari)')}
             value={productDescription}
             onChangeText={setProductDescription}
-            placeholder="Short details"
+            placeholder={t('Short details', 'Mukhtasar tafseel')}
             multiline
           />
-          <SelectField label="Status" value={productStatus} options={statusOptions} onChange={setProductStatus} />
-          <Button title={editingProductId ? 'Update Product' : 'Save Product'} onPress={saveProduct} loading={loading} />
+          <SelectField label={t('Status', 'Haalat')} value={productStatus} options={statusOptions} onChange={setProductStatus} />
+          <Button
+            title={editingProductId ? t('Update Product', 'Update Karein') : t('Save Product', 'Mehfooz Karein')}
+            onPress={saveProduct}
+            loading={loading}
+          />
         </View>
       ) : (
         <>
@@ -466,23 +487,23 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
             <TextInput
               value={searchQuery}
               onChangeText={setSearchQuery}
-              placeholder="Search product or item code..."
+              placeholder={t('Search product or item code...', 'Item ya code talaash karein...')}
               placeholderTextColor="#94A3B8"
               style={styles.searchInput}
             />
             <Pressable onPress={openAddForm} style={styles.addBtn}>
-              <Text style={styles.addBtnText}>+ Add</Text>
+              <Text style={styles.addBtnText}>{t('+ Add', '+ Naya Item')}</Text>
             </Pressable>
           </View>
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsScroll}>
             <FilterChip
-              label={`All (${products.length})`}
+              label={`${t('All', 'Sab')} (${products.length})`}
               active={filterCategory === 'all'}
               onPress={() => setFilterCategory('all')}
             />
             <FilterChip
-              label={`Low Stock (${lowStockCount})`}
+              label={`${t('Low Stock', 'Kam Stock')} (${lowStockCount})`}
               active={filterCategory === 'low'}
               warn={lowStockCount > 0}
               onPress={() => setFilterCategory('low')}
@@ -499,9 +520,11 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
 
           <View style={styles.panel}>
             <View style={styles.panelHeaderRow}>
-              <Text style={styles.panelTitle}>Products & Stock ({filteredProducts.length})</Text>
+              <Text style={styles.panelTitle}>
+                {t('Products & Stock', 'Maal & Stock')} ({filteredProducts.length})
+              </Text>
               <Pressable onPress={openCatalogModal} style={styles.importBtn}>
-                <Text style={styles.importBtnText}>Import / Copy</Text>
+                <Text style={styles.importBtnText}>{t('Import / Copy', 'Import ya Copy')}</Text>
               </Pressable>
             </View>
 
@@ -509,12 +532,12 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
               <View style={styles.hubShortcuts}>
                 {onOpenCategories ? (
                   <Pressable onPress={onOpenCategories} style={styles.hubPill}>
-                    <Text style={styles.hubPillText}># Categories</Text>
+                    <Text style={styles.hubPillText}># {t('Categories', 'Categories')}</Text>
                   </Pressable>
                 ) : null}
                 {onOpenStockReport ? (
                   <Pressable onPress={onOpenStockReport} style={styles.hubPill}>
-                    <Text style={styles.hubPillText}>▤ Stock Report</Text>
+                    <Text style={styles.hubPillText}>▤ {t('Stock Report', 'Stock Report')}</Text>
                   </Pressable>
                 ) : null}
               </View>
@@ -523,8 +546,8 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
             {filteredProducts.length === 0 ? (
               <Text style={styles.emptyText}>
                 {searchQuery || filterCategory !== 'all'
-                  ? 'No matching products found.'
-                  : 'No products added yet. Tap “+ Add” to add your first item.'}
+                  ? t('No matching products found.', 'Koi item nahi mila.')
+                  : t('No products added yet. Tap “+ Add” to add your first item.', 'Abhi koi item nahi. Upar “+ Naya Item” dabayein.')}
               </Text>
             ) : (
               filteredProducts.map(product => {
@@ -543,7 +566,7 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
                         </Text>
                         <View style={styles.metaRow}>
                           <View style={styles.catPill}>
-                            <Text style={styles.catPillText}>{product.category?.name || 'Uncategorized'}</Text>
+                            <Text style={styles.catPillText}>{product.category?.name || t('Uncategorized', 'Bina Category')}</Text>
                           </View>
                           {product.sku ? <Text style={styles.skuText}>{product.sku}</Text> : null}
                         </View>
@@ -558,14 +581,14 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
                             styles.stockPillText,
                             isOut ? styles.stockOutText : isLow ? styles.stockLowText : styles.stockOkText,
                           ]}>
-                          {isOut ? 'Out' : isLow ? `Low: ${qty}` : `Qty: ${qty}`}
+                          {isOut ? t('Out', 'Khatam') : isLow ? `${t('Low', 'Kam')}: ${qty}` : `${t('Qty', 'Stock')}: ${qty}`}
                         </Text>
                       </View>
                     </View>
 
                     <View style={styles.priceRow}>
                       <Text style={styles.priceLine}>
-                        Buy {money(product.purchase_price)} · Sell {money(product.sale_price)}
+                        {t('Buy', 'Khareed')} {money(product.purchase_price)} · {t('Sell', 'Farokht')} {money(product.sale_price)}
                       </Text>
                       {margin !== 0 ? (
                         <View style={[styles.marginPill, margin < 0 && styles.marginPillLoss]}>
@@ -596,7 +619,7 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
                       </View>
 
                       <Pressable onPress={() => openEditForm(product)} style={styles.editButton}>
-                        <Text style={styles.editText}>Edit</Text>
+                        <Text style={styles.editText}>{t('Edit', 'Edit')}</Text>
                       </Pressable>
                     </View>
                   </View>
@@ -604,16 +627,18 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
               })
             )}
 
-            {page < lastPage ? (
-              <Button
-                title={`Load More (Showing ${products.length} of ${totalProducts})`}
-                onPress={loadMoreProducts}
-                loading={loadingMore}
-                variant="secondary"
-              />
+            {loadingMore ? (
+              <View style={styles.loadingMoreRow}>
+                <ActivityIndicator size="small" color={colors.primary} />
+                <Text style={styles.loadingMoreText}>{t('Loading more...', 'Mazeed load ho raha hai...')}</Text>
+              </View>
+            ) : page < lastPage ? (
+              <Text style={styles.paginationText}>
+                {t(`Showing ${products.length} of ${totalProducts}`, `${totalProducts} mein se ${products.length} dikhaye ja rahe hain`)}
+              </Text>
             ) : totalProducts > 0 ? (
               <Text style={styles.paginationText}>
-                Showing {filteredProducts.length} of {totalProducts} products
+                {t(`Showing ${filteredProducts.length} of ${totalProducts} products`, `${totalProducts} mein se ${filteredProducts.length} items`)}
               </Text>
             ) : null}
           </View>
@@ -629,11 +654,11 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
           <Pressable style={styles.modalSheet} onPress={() => undefined}>
             <View style={styles.modalHeader}>
               <View style={styles.modalTitleWrap}>
-                <Text style={styles.modalTitle}>Import / Copy Products</Text>
-                <Text style={styles.modalSubtitle}>Add starter items or copy from your other shop.</Text>
+                <Text style={styles.modalTitle}>{t('Import / Copy Products', 'Items Import ya Copy Karein')}</Text>
+                <Text style={styles.modalSubtitle}>{t('Add starter items or copy from your other shop.', 'Tayyar items shamil karein ya doosri dukaan se copy karein.')}</Text>
               </View>
               <Pressable onPress={() => setCatalogModalVisible(false)} style={styles.linkButton}>
-                <Text style={styles.linkText}>Close</Text>
+                <Text style={styles.linkText}>{t('Close', 'Band')}</Text>
               </Pressable>
             </View>
 
@@ -645,7 +670,7 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
                 }}
                 style={[styles.modalTab, catalogTab === 'starter' && styles.modalTabActive]}>
                 <Text style={[styles.modalTabText, catalogTab === 'starter' && styles.modalTabTextActive]}>
-                  Starter Catalog
+                  {t('Starter Catalog', 'Tayyar List')}
                 </Text>
               </Pressable>
               <Pressable
@@ -655,7 +680,7 @@ export function ProductsScreen({token, shop, shops, onOpenCategories, onOpenStoc
                 }}
                 style={[styles.modalTab, catalogTab === 'copy' && styles.modalTabActive]}>
                 <Text style={[styles.modalTabText, catalogTab === 'copy' && styles.modalTabTextActive]}>
-                  Copy from Shop
+                  {t('Copy from Shop', 'Dukaan se Copy')}
                 </Text>
               </Pressable>
             </View>
@@ -1260,5 +1285,17 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     marginTop: 2,
+  },
+  loadingMoreRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 8,
+  },
+  loadingMoreText: {
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: '700',
   },
 });

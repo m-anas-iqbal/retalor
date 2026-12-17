@@ -3,6 +3,7 @@ import {StyleSheet, Text, View} from 'react-native';
 import {updateShopApi} from '../api/shop';
 import type {Shop, User} from '../types/api';
 import {colors} from '../theme/theme';
+import {useLang} from '../utils/i18n';
 import {Button, Field, Message} from './FormControls';
 
 type Props = {
@@ -13,6 +14,7 @@ type Props = {
 };
 
 export function ShopPanel({token, user, shop, onUpdated}: Props) {
+  const {t} = useLang();
   const currentShop = useMemo(() => user.shops?.find(item => item.id === shop?.id) || shop, [shop, user.shops]);
   const isOwner = currentShop?.pivot?.role === 'owner';
 
@@ -52,9 +54,9 @@ export function ShopPanel({token, user, shop, onUpdated}: Props) {
         address: address.trim() || null,
       });
       onUpdated(response.data!.shop);
-      setSuccess('Shop details saved.');
+      setSuccess(t('Shop details saved.', 'Dukaan ki maloomat save ho gayi.'));
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Shop update failed.');
+      setError(exception instanceof Error ? exception.message : t('Shop update failed.', 'Dukaan ki maloomat save nahi ho saki.'));
     } finally {
       setLoading(false);
     }
@@ -66,18 +68,20 @@ export function ShopPanel({token, user, shop, onUpdated}: Props) {
 
   return (
     <View style={styles.panel}>
-      <Text style={styles.title}>Shop Details</Text>
+      <Text style={styles.title}>{t('Shop Details', 'Dukaan ki Maloomat')}</Text>
       <Text style={styles.copy}>
-        {isOwner ? 'Update your shop name, phone, and address.' : 'View-only mode. Only the shop owner can edit shop details.'}
+        {isOwner
+          ? t('Update your shop name, phone, and address.', 'Apni dukaan ka naam, phone aur pata tabdeel karein.')
+          : t('View-only mode. Only the shop owner can edit shop details.', 'Sirf dekhne ki ijazat hai. Dukaan ka malik hi tabdeeli kar sakta hai.')}
       </Text>
       {error ? <Message type="error" text={error} /> : null}
       {success ? <Message type="success" text={success} /> : null}
-      <Field label="Shop Name" value={name} onChangeText={setName} placeholder="City Mart" editable={isOwner} />
-      <Field label="Phone" value={phone} onChangeText={setPhone} placeholder="03001234567" keyboardType="phone-pad" editable={isOwner} />
-      <Field label="City" value={city} onChangeText={setCity} placeholder="Lahore" editable={isOwner} />
-      <Field label="Address" value={address} onChangeText={setAddress} placeholder="Main Market" editable={isOwner} />
-      <Field label="Email (Optional)" value={email} onChangeText={setEmail} placeholder="shop@example.com" keyboardType="email-address" editable={isOwner} />
-      {isOwner ? <Button title="Save Shop Details" onPress={submit} loading={loading} /> : null}
+      <Field label={t('Shop Name', 'Dukaan ka Naam')} value={name} onChangeText={setName} placeholder="City Mart" editable={isOwner} />
+      <Field label={t('Phone', 'Phone Number')} value={phone} onChangeText={setPhone} placeholder="03001234567" keyboardType="phone-pad" editable={isOwner} />
+      <Field label={t('City', 'Shehar')} value={city} onChangeText={setCity} placeholder="Lahore" editable={isOwner} />
+      <Field label={t('Address', 'Pata')} value={address} onChangeText={setAddress} placeholder="Main Market" editable={isOwner} />
+      <Field label={t('Email (Optional)', 'Email (Ikhtiyari)')} value={email} onChangeText={setEmail} placeholder="shop@example.com" keyboardType="email-address" editable={isOwner} />
+      {isOwner ? <Button title={t('Save Shop Details', 'Maloomat Save Karein')} onPress={submit} loading={loading} /> : null}
     </View>
   );
 }

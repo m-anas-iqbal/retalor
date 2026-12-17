@@ -25,6 +25,7 @@ import type {
   SupplierTransaction,
 } from '../types/api';
 import {formatDisplayDate, formatPKR, todayLocalDate} from '../utils/format';
+import {useLang} from '../utils/i18n';
 import {Button, Field, Message} from './FormControls';
 import {LoadingOverlay} from './Loader';
 
@@ -49,6 +50,7 @@ function formatWhatsAppPhone(raw: string): string {
 }
 
 export function KhataPanel({token, shop}: Props) {
+  const {t} = useLang();
   const [tab, setTab] = useState<KhataTab>('customers');
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [customerSummary, setCustomerSummary] = useState<CustomerSummary>({
@@ -375,7 +377,9 @@ export function KhataPanel({token, shop}: Props) {
 
   return (
     <View style={styles.container}>
-      {loading && customers.length === 0 && suppliers.length === 0 ? <LoadingOverlay text="Loading khata" /> : null}
+      {loading && customers.length === 0 && suppliers.length === 0 ? (
+        <LoadingOverlay text={t('Loading khata', 'Khata load ho raha hai')} />
+      ) : null}
       {error ? <Message type="error" text={error} /> : null}
       {message ? <Message type="success" text={message} /> : null}
 
@@ -388,7 +392,7 @@ export function KhataPanel({token, shop}: Props) {
           }}
           style={[styles.tabBtn, tab === 'customers' && styles.tabBtnActive]}>
           <Text style={[styles.tabText, tab === 'customers' && styles.tabTextActive]}>
-            Customers (Udhaar)
+            {t('Customers (Udhaar)', 'Gahak (Udhaar)')}
           </Text>
         </Pressable>
         <Pressable
@@ -399,18 +403,18 @@ export function KhataPanel({token, shop}: Props) {
           }}
           style={[styles.tabBtn, tab === 'suppliers' && styles.tabBtnActive]}>
           <Text style={[styles.tabText, tab === 'suppliers' && styles.tabTextActive]}>
-            Suppliers (Baqaya)
+            {t('Suppliers (Baqaya)', 'Suppliers (Baqaya)')}
           </Text>
         </Pressable>
       </View>
 
       <View style={styles.summaryRow}>
         <View style={[styles.summaryCard, styles.summaryGreen]}>
-          <Text style={styles.summaryLabel}>Total Lena Hai</Text>
+          <Text style={styles.summaryLabel}>{t('Total Receivable', 'Total Lena Hai')}</Text>
           <Text style={styles.summaryValueGreen}>{formatPKR(customerSummary.total_receivable)}</Text>
         </View>
         <View style={[styles.summaryCard, styles.summaryRed]}>
-          <Text style={styles.summaryLabel}>Total Dena Hai</Text>
+          <Text style={styles.summaryLabel}>{t('Total Payable', 'Total Dena Hai')}</Text>
           <Text style={styles.summaryValueRed}>{formatPKR(supplierSummary.total_payable)}</Text>
         </View>
       </View>
@@ -422,26 +426,26 @@ export function KhataPanel({token, shop}: Props) {
               <Text style={styles.panelTitle}>
                 {editingPartyId
                   ? tab === 'customers'
-                    ? 'Edit Customer'
-                    : 'Edit Supplier'
+                    ? t('Edit Customer', 'Gahak Edit Karein')
+                    : t('Edit Supplier', 'Supplier Edit Karein')
                   : tab === 'customers'
-                  ? 'Add Customer'
-                  : 'Add Supplier'}
+                  ? t('Add Customer', 'Naya Gahak')
+                  : t('Add Supplier', 'Naya Supplier')}
               </Text>
-              <Text style={styles.shopBadge}>For: {shop.name}</Text>
+              <Text style={styles.shopBadge}>{t('For:', 'Dukaan:')} {shop.name}</Text>
             </View>
             <Pressable onPress={resetPartyForm} style={styles.cancelBtn}>
-              <Text style={styles.cancelText}>Cancel</Text>
+              <Text style={styles.cancelText}>{t('Cancel', 'Band Karein')}</Text>
             </Pressable>
           </View>
           <Field
-            label={tab === 'customers' ? 'Customer Name' : 'Supplier Name'}
+            label={tab === 'customers' ? t('Customer Name', 'Gahak ka Naam') : t('Supplier Name', 'Supplier ka Naam')}
             value={partyName}
             onChangeText={setPartyName}
             placeholder={tab === 'customers' ? 'e.g. Tariq Mehmood' : 'e.g. Hamza Traders'}
           />
           <Field
-            label="Phone Number (Optional)"
+            label={t('Phone Number (Optional)', 'Phone Number (Ikhtiyari)')}
             value={partyPhone}
             onChangeText={setPartyPhone}
             placeholder="03001234567"
@@ -449,7 +453,7 @@ export function KhataPanel({token, shop}: Props) {
           />
           {!editingPartyId ? (
             <Field
-              label="Opening Balance (Rs, Optional)"
+              label={t('Opening Balance (Rs, Optional)', 'Shuru ka Baqaya (Rs, Ikhtiyari)')}
               value={partyOpening}
               onChangeText={setPartyOpening}
               placeholder="0"
@@ -458,14 +462,14 @@ export function KhataPanel({token, shop}: Props) {
           ) : null}
           {tab === 'suppliers' ? (
             <Field
-              label="Company (Optional)"
+              label={t('Company (Optional)', 'Company (Ikhtiyari)')}
               value={partyCompany}
               onChangeText={setPartyCompany}
               placeholder="e.g. Metro Wholesale"
             />
           ) : null}
           <Field
-            label="Address (Optional)"
+            label={t('Address (Optional)', 'Pata (Ikhtiyari)')}
             value={partyAddress}
             onChangeText={setPartyAddress}
             placeholder="e.g. Main Bazar"
@@ -474,11 +478,11 @@ export function KhataPanel({token, shop}: Props) {
             title={
               editingPartyId
                 ? tab === 'customers'
-                  ? 'Update Customer'
-                  : 'Update Supplier'
+                  ? t('Update Customer', 'Update Karein')
+                  : t('Update Supplier', 'Update Karein')
                 : tab === 'customers'
-                ? 'Save Customer'
-                : 'Save Supplier'
+                ? t('Save Customer', 'Mehfooz Karein')
+                : t('Save Supplier', 'Mehfooz Karein')
             }
             onPress={saveParty}
             loading={saving}
@@ -489,7 +493,11 @@ export function KhataPanel({token, shop}: Props) {
           <TextInput
             value={searchQuery}
             onChangeText={setSearchQuery}
-            placeholder={tab === 'customers' ? 'Search customer or phone...' : 'Search supplier or phone...'}
+            placeholder={
+              tab === 'customers'
+                ? t('Search customer or phone...', 'Gahak ya phone talaash karein...')
+                : t('Search supplier or phone...', 'Supplier ya phone talaash karein...')
+            }
             placeholderTextColor="#94A3B8"
             style={styles.searchInput}
           />
@@ -500,7 +508,7 @@ export function KhataPanel({token, shop}: Props) {
             }}
             style={styles.addMainBtn}>
             <Text style={styles.addMainText}>
-              {tab === 'customers' ? '+ Add Customer' : '+ Add Supplier'}
+              {tab === 'customers' ? t('+ Add Customer', '+ Naya Gahak') : t('+ Add Supplier', '+ Naya Supplier')}
             </Text>
           </Pressable>
         </View>
@@ -509,14 +517,16 @@ export function KhataPanel({token, shop}: Props) {
       <View style={styles.panel}>
         <Text style={styles.panelTitle}>
           {tab === 'customers'
-            ? `Customers (${filteredCustomers.length})`
-            : `Suppliers (${filteredSuppliers.length})`}
+            ? `${t('Customers', 'Gahak')} (${filteredCustomers.length})`
+            : `${t('Suppliers', 'Suppliers')} (${filteredSuppliers.length})`}
         </Text>
 
         {tab === 'customers' ? (
           filteredCustomers.length === 0 ? (
             <Text style={styles.emptyText}>
-              {searchQuery ? 'No matching customers found.' : 'No customers yet. Tap “+ Add Customer” to track Udhaar.'}
+              {searchQuery
+                ? t('No matching customers found.', 'Koi gahak nahi mila.')
+                : t('No customers yet. Tap “+ Add Customer” to track Udhaar.', 'Abhi koi gahak nahi. Upar “+ Naya Gahak” dabayein.')}
             </Text>
           ) : (
             filteredCustomers.map(customer => {
@@ -535,7 +545,7 @@ export function KhataPanel({token, shop}: Props) {
                       <Text style={[styles.balanceAmount, balance > 0 ? styles.greenText : styles.mutedText]}>
                         {formatPKR(balance)}
                       </Text>
-                      <Text style={styles.balanceTag}>{balance > 0 ? 'Lena Hai' : 'Clear'}</Text>
+                      <Text style={styles.balanceTag}>{balance > 0 ? t('To Receive', 'Lena Hai') : t('Clear', 'Saaf')}</Text>
                     </View>
                   </View>
 
@@ -543,34 +553,34 @@ export function KhataPanel({token, shop}: Props) {
                     <Pressable
                       onPress={() => openTxModal({kind: 'customer', party: customer, type: 'debit'})}
                       style={[styles.actionBtn, styles.redBtn]}>
-                      <Text style={styles.redBtnText}>+ Udhaar</Text>
+                      <Text style={styles.redBtnText}>{t('+ Udhaar', '+ Udhaar')}</Text>
                     </Pressable>
                     <Pressable
                       onPress={() => openTxModal({kind: 'customer', party: customer, type: 'credit'})}
                       style={[styles.actionBtn, styles.greenBtn]}>
-                      <Text style={styles.greenBtnText}>+ Wapsi</Text>
+                      <Text style={styles.greenBtnText}>{t('+ Wapsi', '+ Wapsi')}</Text>
                     </Pressable>
                     <Pressable
                       onPress={() => toggleHistory('customer', customer.id)}
                       style={styles.actionBtn}>
-                      <Text style={styles.actionBtnText}>{expanded ? 'Hide' : 'History'}</Text>
+                      <Text style={styles.actionBtnText}>{expanded ? t('Hide', 'Band') : t('History', 'Tafseel')}</Text>
                     </Pressable>
                   </View>
 
                   <View style={styles.crudRow}>
                     <Pressable onPress={() => openEditCustomer(customer)} style={styles.miniEditBtn}>
-                      <Text style={styles.miniEditText}>Edit</Text>
+                      <Text style={styles.miniEditText}>{t('Edit', 'Edit')}</Text>
                     </Pressable>
                     <Pressable
                       onPress={() => confirmDeleteParty('customer', customer.id, customer.name)}
                       style={styles.miniDeleteBtn}>
-                      <Text style={styles.miniDeleteText}>Delete</Text>
+                      <Text style={styles.miniDeleteText}>{t('Delete', 'Delete')}</Text>
                     </Pressable>
                     {customer.phone && balance > 0 ? (
                       <Pressable
                         onPress={() => sendWhatsAppReminder(customer)}
                         style={styles.whatsappBtnInline}>
-                        <Text style={styles.whatsappText}>WhatsApp</Text>
+                        <Text style={styles.whatsappText}>{t('WhatsApp', 'WhatsApp Yaad Dehani')}</Text>
                       </Pressable>
                     ) : null}
                   </View>
@@ -580,13 +590,13 @@ export function KhataPanel({token, shop}: Props) {
                       {loadingHistoryId === customer.id ? (
                         <ActivityIndicator size="small" color={colors.primary} />
                       ) : logs.length === 0 ? (
-                        <Text style={styles.emptyText}>No transactions yet.</Text>
+                        <Text style={styles.emptyText}>{t('No transactions yet.', 'Abhi koi hisaab nahi.')}</Text>
                       ) : (
                         logs.map(tx => (
                           <View key={tx.id} style={styles.txRow}>
                             <View style={styles.partyInfo}>
                               <Text style={styles.txTitle}>
-                                {tx.type === 'debit' ? 'Udhaar Diya' : 'Wapsi Mili'} · {formatDisplayDate(tx.transaction_date)}
+                                {tx.type === 'debit' ? t('Udhaar Given', 'Udhaar Diya') : t('Payment Received', 'Wapsi Mili')} · {formatDisplayDate(tx.transaction_date)}
                               </Text>
                               {tx.note ? <Text style={styles.txMeta}>{tx.note}</Text> : null}
                             </View>
@@ -605,7 +615,9 @@ export function KhataPanel({token, shop}: Props) {
           )
         ) : filteredSuppliers.length === 0 ? (
           <Text style={styles.emptyText}>
-            {searchQuery ? 'No matching suppliers found.' : 'No suppliers yet. Tap “+ Add Supplier” to track Baqaya.'}
+            {searchQuery
+              ? t('No matching suppliers found.', 'Koi supplier nahi mila.')
+              : t('No suppliers yet. Tap “+ Add Supplier” to track Baqaya.', 'Abhi koi supplier nahi. Upar “+ Naya Supplier” dabayein.')}
           </Text>
         ) : (
           filteredSuppliers.map(supplier => {
@@ -625,7 +637,7 @@ export function KhataPanel({token, shop}: Props) {
                     <Text style={[styles.balanceAmount, balance > 0 ? styles.redText : styles.mutedText]}>
                       {formatPKR(balance)}
                     </Text>
-                    <Text style={styles.balanceTag}>{balance > 0 ? 'Dena Hai' : 'Clear'}</Text>
+                    <Text style={styles.balanceTag}>{balance > 0 ? t('To Pay', 'Dena Hai') : t('Clear', 'Saaf')}</Text>
                   </View>
                 </View>
 
@@ -633,28 +645,28 @@ export function KhataPanel({token, shop}: Props) {
                   <Pressable
                     onPress={() => openTxModal({kind: 'supplier', party: supplier, type: 'purchase'})}
                     style={[styles.actionBtn, styles.redBtn]}>
-                    <Text style={styles.redBtnText}>+ Maal</Text>
+                    <Text style={styles.redBtnText}>{t('+ Maal', '+ Maal')}</Text>
                   </Pressable>
                   <Pressable
                     onPress={() => openTxModal({kind: 'supplier', party: supplier, type: 'payment'})}
                     style={[styles.actionBtn, styles.greenBtn]}>
-                    <Text style={styles.greenBtnText}>+ Payment</Text>
+                    <Text style={styles.greenBtnText}>{t('+ Payment', '+ Adaigi')}</Text>
                   </Pressable>
                   <Pressable
                     onPress={() => toggleHistory('supplier', supplier.id)}
                     style={styles.actionBtn}>
-                    <Text style={styles.actionBtnText}>{expanded ? 'Hide' : 'History'}</Text>
+                    <Text style={styles.actionBtnText}>{expanded ? t('Hide', 'Band') : t('History', 'Tafseel')}</Text>
                   </Pressable>
                 </View>
 
                 <View style={styles.crudRow}>
                   <Pressable onPress={() => openEditSupplier(supplier)} style={styles.miniEditBtn}>
-                    <Text style={styles.miniEditText}>Edit</Text>
+                    <Text style={styles.miniEditText}>{t('Edit', 'Edit')}</Text>
                   </Pressable>
                   <Pressable
                     onPress={() => confirmDeleteParty('supplier', supplier.id, supplier.name)}
                     style={styles.miniDeleteBtn}>
-                    <Text style={styles.miniDeleteText}>Delete</Text>
+                    <Text style={styles.miniDeleteText}>{t('Delete', 'Delete')}</Text>
                   </Pressable>
                 </View>
 
@@ -663,13 +675,13 @@ export function KhataPanel({token, shop}: Props) {
                     {loadingHistoryId === supplier.id ? (
                       <ActivityIndicator size="small" color={colors.primary} />
                     ) : logs.length === 0 ? (
-                      <Text style={styles.emptyText}>No transactions yet.</Text>
+                      <Text style={styles.emptyText}>{t('No transactions yet.', 'Abhi koi hisaab nahi.')}</Text>
                     ) : (
                       logs.map(tx => (
                         <View key={tx.id} style={styles.txRow}>
                           <View style={styles.partyInfo}>
                             <Text style={styles.txTitle}>
-                              {tx.type === 'purchase' ? 'Maal Liya' : 'Payment Di'} · {formatDisplayDate(tx.transaction_date)}
+                              {tx.type === 'purchase' ? t('Goods Bought', 'Maal Liya') : t('Payment Sent', 'Payment Di')} · {formatDisplayDate(tx.transaction_date)}
                             </Text>
                             {tx.note ? <Text style={styles.txMeta}>{tx.note}</Text> : null}
                           </View>
@@ -695,30 +707,30 @@ export function KhataPanel({token, shop}: Props) {
               <Text style={styles.panelTitle}>
                 {txModal?.kind === 'customer'
                   ? txModal.type === 'debit'
-                    ? `Add Udhaar — ${txModal.party.name}`
-                    : `Record Wapsi — ${txModal.party.name}`
+                    ? `${t('Add Udhaar', 'Udhaar Likhein')} — ${txModal.party.name}`
+                    : `${t('Record Wapsi', 'Wapsi Likhein')} — ${txModal.party.name}`
                   : txModal?.type === 'purchase'
-                  ? `Add Maal — ${txModal?.party.name}`
-                  : `Record Payment — ${txModal?.party.name}`}
+                  ? `${t('Add Maal', 'Maal Likhein')} — ${txModal?.party.name}`
+                  : `${t('Record Payment', 'Adaigi Likhein')} — ${txModal?.party.name}`}
               </Text>
               <Pressable onPress={() => setTxModal(null)} style={styles.cancelBtn}>
-                <Text style={styles.cancelText}>Close</Text>
+                <Text style={styles.cancelText}>{t('Close', 'Band')}</Text>
               </Pressable>
             </View>
             <Field
-              label="Amount (Rs)"
+              label={t('Amount (Rs)', 'Raqam (Rs)')}
               value={txAmount}
               onChangeText={setTxAmount}
               placeholder="e.g. 2000"
               keyboardType="decimal-pad"
             />
             <Field
-              label="Note (Optional)"
+              label={t('Note (Optional)', 'Note (Ikhtiyari)')}
               value={txNote}
               onChangeText={setTxNote}
-              placeholder="e.g. Cash received"
+              placeholder={t('e.g. Cash received', 'Maslan naqad wasool')}
             />
-            <Button title="Save Entry" onPress={saveTransaction} loading={saving} />
+            <Button title={t('Save Entry', 'Mehfooz Karein')} onPress={saveTransaction} loading={saving} />
           </Pressable>
         </Pressable>
       </Modal>

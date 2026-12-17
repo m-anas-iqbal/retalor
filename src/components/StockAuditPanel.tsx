@@ -19,8 +19,10 @@ import type {
   StockAuditSummary,
 } from '../types/api';
 import {formatDisplayDate, formatPKR, todayLocalDate} from '../utils/format';
+import {useLang} from '../utils/i18n';
 import {Button, Field, Message} from './FormControls';
 import {LoadingOverlay} from './Loader';
+import {useOnScrollEnd} from './PageShell';
 import {SelectField} from './SelectField';
 
 type Props = {
@@ -38,11 +40,16 @@ const emptySummary: StockAuditSummary = {
 };
 
 export function StockAuditPanel({token, shop, role}: Props) {
+  const {t} = useLang();
   const isOwner = role === 'owner';
 
   const [view, setView] = useState<AuditView>('list');
   const [filterFreq, setFilterFreq] = useState<StockAuditFrequency | 'all'>('all');
   const [audits, setAudits] = useState<StockAudit[]>([]);
+  const [page, setPage] = useState(1);
+  const [lastPage, setLastPage] = useState(1);
+  const [totalAudits, setTotalAudits] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [summary, setSummary] = useState<StockAuditSummary>(emptySummary);
 
   const [products, setProducts] = useState<Product[]>([]);
@@ -63,10 +70,10 @@ export function StockAuditPanel({token, shop, role}: Props) {
 
   const categoryOptions = useMemo(
     () => [
-      {label: 'All Categories', value: ''},
+      {label: t('All Categories', 'Tamam Categories'), value: ''},
       ...categories.map(c => ({label: c.name, value: String(c.id)})),
     ],
-    [categories],
+    [categories, t],
   );
 
   const filteredProducts = useMemo(() => {
@@ -81,19 +88,53 @@ export function StockAuditPanel({token, shop, role}: Props) {
     setError('');
 
     try {
-      const response = await listStockAuditsApi(
-        token,
-        shop.id,
-        filterFreq === 'all' ? undefined : {frequency: filterFreq},
-      );
-      setAudits(response.data?.audits.data || []);
+      const response = await listStockAuditsApi(token, shop.id, {
+        ...(filterFreq === 'all' ? {} : {frequency: filterFreq}),
+        page: 1,
+      });
+      const paginated = response.data?.audits;
+      setAudits(paginated?.data || []);
+      setPage(paginated?.current_page || 1);
+      setLastPage(paginated?.last_page || 1);
+      setTotalAudits(paginated?.total || paginated?.data?.length || 0);
       setSummary(response.data?.summary || emptySummary);
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Could not load stock audits.');
+      setError(exception instanceof Error ? exception.message : t('Could not load stock audits.', 'Stock ginti load nahi ho saki.'));
     } finally {
       setLoading(false);
     }
-  }, [filterFreq, shop.id, token]);
+  }, [filterFreq, shop.id, t, token]);
+
+  const loadMoreAudits = useCallback(async () => {
+    if (view !== 'list' || loadingMore || loading || page >= lastPage) {
+      return;
+    }
+
+    setLoadingMore(true);
+    setError('');
+    try {
+      const nextPage = page + 1;
+      const response = await listStockAuditsApi(token, shop.id, {
+        ...(filterFreq === 'all' ? {} : {frequency: filterFreq}),
+        page: nextPage,
+      });
+      const paginated = response.data?.audits;
+      const nextItems = paginated?.data || [];
+      setAudits(prev => {
+        const existingIds = new Set(prev.map(item => item.id));
+        return [...prev, ...nextItems.filter(item => !existingIds.has(item.id))];
+      });
+      setPage(paginated?.current_page || nextPage);
+      setLastPage(paginated?.last_page || lastPage);
+      setTotalAudits(paginated?.total || totalAudits);
+    } catch (exception) {
+      setError(exception instanceof Error ? exception.message : t('Could not load more audits.', 'Mazeed audits load nahi ho sake.'));
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [filterFreq, lastPage, loading, loadingMore, page, shop.id, t, token, totalAudits, view]);
+
+  useOnScrollEnd(loadMoreAudits);
 
   useEffect(() => {
     loadAudits();
@@ -262,7 +303,9 @@ export function StockAuditPanel({token, shop, role}: Props) {
 
   return (
     <View style={styles.container}>
-      {loading && audits.length === 0 && view === 'list' ? <LoadingOverlay text="Loading audits" /> : null}
+      {loading && audits.length === 0 && view === 'list' ? (
+        <LoadingOverlay text={t('Loading audits', 'Stock ginti load ho rahi hai')} />
+      ) : null}
       {error ? <Message type="error" text={error} /> : null}
       {message ? <Message type="success" text={message} /> : null}
 
@@ -270,15 +313,15 @@ export function StockAuditPanel({token, shop, role}: Props) {
         <View style={styles.panel}>
           <View style={styles.rowBetween}>
             <View style={styles.formTitleWrap}>
-              <Text style={styles.panelTitle}>New Stock Audit</Text>
-              <Text style={styles.shopBadge}>For: {shop.name}</Text>
+              <Text style={styles.panelTitle}>{t('New Stock Audit', 'Nayi Stock Ginti')}</Text>
+              <Text style={styles.shopBadge}>{t('For:', 'Dukaan:')} {shop.name}</Text>
             </View>
             <Pressable onPress={() => setView('list')} style={styles.cancelBtn}>
-              <Text style={styles.cancelText}>Cancel</Text>
+              <Text style={styles.cancelText}>{t('Cancel', 'Band Karein')}</Text>
             </Pressable>
           </View>
 
-          <Text style={styles.fieldLabel}>Audit Frequency</Text>
+          <Text style={styles.fieldLabel}>{t('Audit Frequency', 'Ginti ki Qism')}</Text>
           <View style={styles.freqRow}>
             {(['daily', 'weekly', 'monthly'] as const).map(freq => (
               <Pressable
@@ -286,32 +329,38 @@ export function StockAuditPanel({token, shop, role}: Props) {
                 onPress={() => setNewFreq(freq)}
                 style={[styles.freqBtn, newFreq === freq && styles.freqBtnActive]}>
                 <Text style={[styles.freqBtnText, newFreq === freq && styles.freqBtnTextActive]}>
-                  {freq.charAt(0).toUpperCase() + freq.slice(1)}
+                  {freq === 'daily'
+                    ? t('Daily', 'Rozana')
+                    : freq === 'weekly'
+                    ? t('Weekly', 'Haftawar')
+                    : t('Monthly', 'Mahana')}
                 </Text>
               </Pressable>
             ))}
           </View>
 
           <SelectField
-            label="Category Filter (Optional)"
+            label={t('Category Filter (Optional)', 'Category Filter (Ikhtiyari)')}
             value={selectedCategoryId}
             options={categoryOptions}
             onChange={setSelectedCategoryId}
-            placeholder="All Categories"
+            placeholder={t('All Categories', 'Tamam Categories')}
           />
 
           <Field
-            label="Audit Note (Optional)"
+            label={t('Audit Note (Optional)', 'Note (Ikhtiyari)')}
             value={notes}
             onChangeText={setNotes}
-            placeholder="e.g. Evening shelf count"
+            placeholder={t('e.g. Evening shelf count', 'Maslan shaam ki ginti')}
           />
 
-          <Text style={styles.fieldLabel}>Count Physical Stock ({filteredProducts.length} items)</Text>
+          <Text style={styles.fieldLabel}>
+            {t(`Count Physical Stock (${filteredProducts.length} items)`, `Asal Ginti (${filteredProducts.length} items)`)}
+          </Text>
           {loading ? (
             <ActivityIndicator size="small" color={colors.primary} />
           ) : filteredProducts.length === 0 ? (
-            <Text style={styles.emptyText}>No products available for this category.</Text>
+            <Text style={styles.emptyText}>{t('No products available for this category.', 'Is category mein koi item nahi.')}</Text>
           ) : (
             <View style={styles.productList}>
               {filteredProducts.map(product => {
@@ -326,7 +375,9 @@ export function StockAuditPanel({token, shop, role}: Props) {
                     <View style={styles.rowBetween}>
                       <View style={styles.titleCol}>
                         <Text style={styles.productName}>{product.name}</Text>
-                        <Text style={styles.productMeta}>System Stock: {systemQty}</Text>
+                        <Text style={styles.productMeta}>
+                          {t('System Stock:', 'System Stock:')} {systemQty}
+                        </Text>
                       </View>
                       <View
                         style={[
@@ -346,13 +397,13 @@ export function StockAuditPanel({token, shop, role}: Props) {
                               ? styles.varShortText
                               : styles.varOverText,
                           ]}>
-                          {variance === 0 ? 'Match' : variance > 0 ? `+${variance}` : String(variance)}
+                          {variance === 0 ? t('Match', 'Barabar') : variance > 0 ? `+${variance}` : String(variance)}
                         </Text>
                       </View>
                     </View>
 
                     <View style={styles.countInputRow}>
-                      <Text style={styles.countLabel}>Physical:</Text>
+                      <Text style={styles.countLabel}>{t('Physical:', 'Asal Ginti:')}</Text>
                       <TextInput
                         value={rawCount}
                         onChangeText={val => setProductCount(product.id, val)}
@@ -364,7 +415,7 @@ export function StockAuditPanel({token, shop, role}: Props) {
                       <Pressable
                         onPress={() => setProductCount(product.id, String(systemQty))}
                         style={styles.matchBtn}>
-                        <Text style={styles.matchBtnText}>✓ Match</Text>
+                        <Text style={styles.matchBtnText}>{t('✓ Match', '✓ Barabar')}</Text>
                       </Pressable>
                     </View>
                   </View>
@@ -373,12 +424,12 @@ export function StockAuditPanel({token, shop, role}: Props) {
             </View>
           )}
 
-          <Button title="Save Draft Audit" onPress={saveDraftAudit} loading={saving} />
+          <Button title={t('Save Draft Audit', 'Draft Save Karein')} onPress={saveDraftAudit} loading={saving} />
         </View>
       ) : (
         <>
           <Pressable onPress={openNewAudit} style={styles.addMainBtn}>
-            <Text style={styles.addMainText}>+ Start New Audit</Text>
+            <Text style={styles.addMainText}>{t('+ Start New Audit', '+ Nayi Stock Ginti')}</Text>
           </Pressable>
 
           <View style={styles.freqRow}>
@@ -388,7 +439,13 @@ export function StockAuditPanel({token, shop, role}: Props) {
                 onPress={() => setFilterFreq(freq)}
                 style={[styles.freqBtn, filterFreq === freq && styles.freqBtnActive]}>
                 <Text style={[styles.freqBtnText, filterFreq === freq && styles.freqBtnTextActive]}>
-                  {freq === 'all' ? 'All' : freq.charAt(0).toUpperCase() + freq.slice(1)}
+                  {freq === 'all'
+                    ? t('All', 'Sab')
+                    : freq === 'daily'
+                    ? t('Daily', 'Rozana')
+                    : freq === 'weekly'
+                    ? t('Weekly', 'Haftawar')
+                    : t('Monthly', 'Mahana')}
                 </Text>
               </Pressable>
             ))}
@@ -396,19 +453,21 @@ export function StockAuditPanel({token, shop, role}: Props) {
 
           <View style={styles.summaryRow}>
             <View style={[styles.summaryCard, styles.summaryAmber]}>
-              <Text style={styles.summaryLabel}>Drafts</Text>
+              <Text style={styles.summaryLabel}>{t('Drafts', 'Drafts')}</Text>
               <Text style={styles.summaryValueAmber}>{String(summary.draft_count)}</Text>
             </View>
             <View style={[styles.summaryCard, styles.summaryGreen]}>
-              <Text style={styles.summaryLabel}>Completed</Text>
+              <Text style={styles.summaryLabel}>{t('Completed', 'Mukammal')}</Text>
               <Text style={styles.summaryValueGreen}>{String(summary.completed_count)}</Text>
             </View>
           </View>
 
           <View style={styles.panel}>
-            <Text style={styles.panelTitle}>Audit History</Text>
+            <Text style={styles.panelTitle}>{t('Audit History', 'Stock Ginti Record')}</Text>
             {audits.length === 0 ? (
-              <Text style={styles.emptyText}>No stock audits yet. Tap “+ Start New Audit” to count stock.</Text>
+              <Text style={styles.emptyText}>
+                {t('No stock audits yet. Tap “+ Start New Audit” to count stock.', 'Abhi koi stock ginti nahi. Upar “+ Nayi Stock Ginti” dabayein.')}
+              </Text>
             ) : (
               audits.map(audit => {
                 const isDraft = audit.status === 'draft';
@@ -421,15 +480,20 @@ export function StockAuditPanel({token, shop, role}: Props) {
                     <View style={styles.rowBetween}>
                       <View style={styles.titleCol}>
                         <Text style={styles.auditTitle}>
-                          {audit.frequency.toUpperCase()} AUDIT · {formatDisplayDate(audit.audit_date)}
+                          {(audit.frequency === 'daily'
+                            ? t('DAILY', 'ROZANA')
+                            : audit.frequency === 'weekly'
+                            ? t('WEEKLY', 'HAFTAWAR')
+                            : t('MONTHLY', 'MAHANA'))}{' '}
+                          · {formatDisplayDate(audit.audit_date)}
                         </Text>
                         <Text style={styles.productMeta}>
-                          Matched: {audit.matched_items} · Variance: {audit.variance_items} / {audit.total_items}
+                          {t('Matched:', 'Barabar:')} {audit.matched_items} · {t('Variance:', 'Farq:')} {audit.variance_items} / {audit.total_items}
                         </Text>
                       </View>
                       <View style={[styles.statusPill, isDraft ? styles.statusDraft : styles.statusDone]}>
                         <Text style={[styles.statusText, isDraft ? styles.statusDraftText : styles.statusDoneText]}>
-                          {isDraft ? 'DRAFT' : 'COMPLETED'}
+                          {isDraft ? t('DRAFT', 'DRAFT') : t('COMPLETED', 'MUKAMMAL')}
                         </Text>
                       </View>
                     </View>
@@ -439,14 +503,16 @@ export function StockAuditPanel({token, shop, role}: Props) {
                         styles.varianceLine,
                         valNum < 0 ? styles.varShortText : valNum > 0 ? styles.varOverText : styles.varMatchText,
                       ]}>
-                      Variance Value: {valNum > 0 ? `+${formatPKR(valNum)}` : formatPKR(valNum)}
+                      {t('Variance Value:', 'Farq ki Qeemat:')} {valNum > 0 ? `+${formatPKR(valNum)}` : formatPKR(valNum)}
                     </Text>
 
-                    {audit.notes ? <Text style={styles.productMeta}>Note: {audit.notes}</Text> : null}
+                    {audit.notes ? <Text style={styles.productMeta}>{t('Note:', 'Note:')} {audit.notes}</Text> : null}
 
                     <View style={styles.auditActions}>
                       <Pressable onPress={() => toggleAuditItems(audit)} style={styles.secondaryBtn}>
-                        <Text style={styles.secondaryBtnText}>{expanded ? 'Hide Items' : 'View Items'}</Text>
+                        <Text style={styles.secondaryBtnText}>
+                          {expanded ? t('Hide Items', 'Items Chupayein') : t('View Items', 'Items Dekhein')}
+                        </Text>
                       </Pressable>
                       {isDraft && isOwner ? (
                         <>
@@ -454,18 +520,18 @@ export function StockAuditPanel({token, shop, role}: Props) {
                             onPress={() => confirmFinalize(audit)}
                             disabled={saving}
                             style={styles.finalizeBtn}>
-                            <Text style={styles.finalizeBtnText}>Approve & Finalize</Text>
+                            <Text style={styles.finalizeBtnText}>{t('Approve & Finalize', 'Manzoor Karein')}</Text>
                           </Pressable>
                           <Pressable
                             onPress={() => confirmDeleteDraft(audit)}
                             disabled={saving}
                             style={styles.deleteBtn}>
-                            <Text style={styles.deleteBtnText}>Delete</Text>
+                            <Text style={styles.deleteBtnText}>{t('Delete', 'Delete')}</Text>
                           </Pressable>
                         </>
                       ) : isDraft ? (
                         <View style={styles.waitingBadge}>
-                          <Text style={styles.waitingText}>Waiting for Owner approval</Text>
+                          <Text style={styles.waitingText}>{t('Waiting for Owner approval', 'Owner ki manzoori ka intezar')}</Text>
                         </View>
                       ) : null}
                     </View>
@@ -475,14 +541,14 @@ export function StockAuditPanel({token, shop, role}: Props) {
                         {loadingAuditId === audit.id ? (
                           <ActivityIndicator size="small" color={colors.primary} />
                         ) : items.length === 0 ? (
-                          <Text style={styles.emptyText}>No items recorded.</Text>
+                          <Text style={styles.emptyText}>{t('No items recorded.', 'Koi item darj nahi.')}</Text>
                         ) : (
                           items.map(item => (
                             <View key={item.id} style={styles.itemRow}>
                               <View style={styles.titleCol}>
                                 <Text style={styles.itemName}>{item.product?.name || `Product #${item.product_id}`}</Text>
                                 <Text style={styles.itemMeta}>
-                                  System {item.system_quantity} → Counted {item.counted_quantity}
+                                  {t('System', 'System')} {item.system_quantity} → {t('Counted', 'Ginti')} {item.counted_quantity}
                                 </Text>
                               </View>
                               <Text
@@ -495,7 +561,7 @@ export function StockAuditPanel({token, shop, role}: Props) {
                                     : styles.varOverText,
                                 ]}>
                                 {item.variance_quantity === 0
-                                  ? 'Match'
+                                  ? t('Match', 'Barabar')
                                   : item.variance_quantity > 0
                                   ? `+${item.variance_quantity}`
                                   : String(item.variance_quantity)}
@@ -509,6 +575,16 @@ export function StockAuditPanel({token, shop, role}: Props) {
                 );
               })
             )}
+            {loadingMore ? (
+              <View style={styles.loadingMoreRow}>
+                <ActivityIndicator size="small" color={colors.primary} />
+                <Text style={styles.loadingMoreText}>{t('Loading more...', 'Mazeed load ho raha hai...')}</Text>
+              </View>
+            ) : page < lastPage ? (
+              <Text style={styles.paginationFooter}>
+                {t(`Showing ${audits.length} of ${totalAudits}`, `${totalAudits} mein se ${audits.length} dikhaye ja rahe hain`)}
+              </Text>
+            ) : null}
           </View>
         </>
       )}
@@ -865,5 +941,24 @@ const styles = StyleSheet.create({
   itemDelta: {
     fontSize: 12,
     fontWeight: '900',
+  },
+  loadingMoreRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 8,
+  },
+  loadingMoreText: {
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  paginationFooter: {
+    color: colors.muted,
+    fontSize: 11,
+    fontWeight: '700',
+    textAlign: 'center',
+    paddingVertical: 4,
   },
 });

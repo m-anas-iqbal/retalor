@@ -3,6 +3,7 @@ import {ExpensePanel} from '../../components/ExpensePanel';
 import {PageShell} from '../../components/PageShell';
 import {ShopRequiredCard} from '../../components/ShopRequiredCard';
 import type {Shop} from '../../types/api';
+import {useLang} from '../../utils/i18n';
 
 type Props = {
   token: string;
@@ -10,16 +11,18 @@ type Props = {
 };
 
 export function ExpensesPage({token, shop}: Props) {
+  const {t} = useLang();
+
   if (!shop) {
     return (
-      <PageShell title="Expenses" copy="Record daily expenses and expense types.">
+      <PageShell title={t('Expenses', 'Kharcha')}>
         <ShopRequiredCard />
       </PageShell>
     );
   }
 
   return (
-    <PageShell title="Expenses" copy="Record daily expenses and expense types.">
+    <PageShell title={t('Expenses', 'Kharcha')}>
       <ExpensePanel token={token} shop={shop} />
     </PageShell>
   );

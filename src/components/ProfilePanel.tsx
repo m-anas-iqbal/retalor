@@ -3,6 +3,7 @@ import {StyleSheet, Text, View} from 'react-native';
 import {updateProfileApi} from '../api/auth';
 import type {User} from '../types/api';
 import {colors} from '../theme/theme';
+import {useLang} from '../utils/i18n';
 import {Button, Field, Message} from './FormControls';
 
 type Props = {
@@ -12,6 +13,7 @@ type Props = {
 };
 
 export function ProfilePanel({token, user, onUpdated}: Props) {
+  const {t} = useLang();
   const [name, setName] = useState(user.name);
   const [email, setEmail] = useState(user.email);
   const [loading, setLoading] = useState(false);
@@ -31,9 +33,9 @@ export function ProfilePanel({token, user, onUpdated}: Props) {
     try {
       const response = await updateProfileApi(token, {name, email});
       onUpdated(response.data!.user);
-      setSuccess('Profile updated.');
+      setSuccess(t('Profile updated.', 'Profile save ho gaya.'));
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Profile update failed.');
+      setError(exception instanceof Error ? exception.message : t('Profile update failed.', 'Profile save nahi ho saka.'));
     } finally {
       setLoading(false);
     }
@@ -41,13 +43,13 @@ export function ProfilePanel({token, user, onUpdated}: Props) {
 
   return (
     <View style={styles.panel}>
-      <Text style={styles.title}>Profile Edit</Text>
-      <Text style={styles.copy}>Update your name and email. Password change stays on the auth flow.</Text>
+      <Text style={styles.title}>{t('Profile Edit', 'Mera Account')}</Text>
+      <Text style={styles.copy}>{t('Update your name and email.', 'Apna naam aur email tabdeel karein.')}</Text>
       {error ? <Message type="error" text={error} /> : null}
       {success ? <Message type="success" text={success} /> : null}
-      <Field label="Name" value={name} onChangeText={setName} placeholder="Your name" />
-      <Field label="Email" value={email} onChangeText={setEmail} placeholder="you@example.com" keyboardType="email-address" />
-      <Button title="Save profile" onPress={submit} loading={loading} />
+      <Field label={t('Name', 'Naam')} value={name} onChangeText={setName} placeholder={t('Your name', 'Aap ka naam')} />
+      <Field label={t('Email', 'Email')} value={email} onChangeText={setEmail} placeholder="you@example.com" keyboardType="email-address" />
+      <Button title={t('Save Profile', 'Profile Save Karein')} onPress={submit} loading={loading} />
     </View>
   );
 }

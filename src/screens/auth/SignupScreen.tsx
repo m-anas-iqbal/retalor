@@ -4,10 +4,12 @@ import {signupApi} from '../../api/auth';
 import {Button, Field, Message} from '../../components/FormControls';
 import {colors} from '../../theme/theme';
 import type {AuthScreenProps} from '../../types/navigation';
+import {useLang} from '../../utils/i18n';
 import {AuthLayout} from './AuthLayout';
 import {AuthLinks} from './AuthLinks';
 
 export function SignupScreen({navigate, onAuthenticated}: AuthScreenProps) {
+  const {t} = useLang();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -29,37 +31,39 @@ export function SignupScreen({navigate, onAuthenticated}: AuthScreenProps) {
       });
       onAuthenticated(response.data!.access_token, response.data!.user, response.data!.user.shops?.[0]);
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Signup failed.');
+      setError(exception instanceof Error ? exception.message : t('Signup failed.', 'Account nahi ban saka.'));
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <AuthLayout title="Create your account" copy="Create your Retalors account to manage your shop.">
+    <AuthLayout
+      title={t('Create your account', 'Naya Account Banayein')}
+      copy={t('Create your Retalors account to manage your shop.', 'Apni dukaan ka hisaab rakhne ke liye Retalors account banayein.')}>
       {error ? <Message type="error" text={error} /> : null}
-      <Field label="Full Name" value={name} onChangeText={setName} placeholder="e.g. Muhammad Ahmed" />
-      <Field label="Email" value={email} onChangeText={setEmail} placeholder="you@example.com" keyboardType="email-address" />
+      <Field label={t('Full Name', 'Poora Naam')} value={name} onChangeText={setName} placeholder="e.g. Muhammad Ahmed" />
+      <Field label={t('Email', 'Email')} value={email} onChangeText={setEmail} placeholder="you@example.com" keyboardType="email-address" />
       <View style={styles.passwordWrap}>
         <Field
-          label="Password"
+          label={t('Password', 'Password')}
           value={password}
           onChangeText={setPassword}
-          placeholder="Minimum 8 characters"
+          placeholder={t('Minimum 8 characters', 'Kam az kam 8 huroof')}
           secureTextEntry={!showPassword}
         />
         <Pressable onPress={() => setShowPassword(prev => !prev)} style={styles.toggleBtn}>
-          <Text style={styles.toggleText}>{showPassword ? 'Hide' : 'Show'}</Text>
+          <Text style={styles.toggleText}>{showPassword ? t('Hide', 'Chupayein') : t('Show', 'Dikhayein')}</Text>
         </Pressable>
       </View>
       <Field
-        label="Confirm Password"
+        label={t('Confirm Password', 'Password Dobara Likhein')}
         value={passwordConfirmation}
         onChangeText={setPasswordConfirmation}
-        placeholder="Re-enter password"
+        placeholder={t('Re-enter password', 'Password dobara likhein')}
         secureTextEntry={!showPassword}
       />
-      <Button title="Create Account" onPress={submit} loading={loading} />
+      <Button title={t('Create Account', 'Account Banayein')} onPress={submit} loading={loading} />
       <AuthLinks navigate={navigate} />
     </AuthLayout>
   );

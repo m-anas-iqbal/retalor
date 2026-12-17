@@ -1,8 +1,9 @@
 import React from 'react';
-import {ProductsScreen} from '../ProductsScreen';
 import {PageShell} from '../../components/PageShell';
 import {ShopRequiredCard} from '../../components/ShopRequiredCard';
 import type {Shop} from '../../types/api';
+import {useLang} from '../../utils/i18n';
+import {ProductsScreen} from '../ProductsScreen';
 
 type Props = {
   token: string;
@@ -12,9 +13,11 @@ type Props = {
 };
 
 export function ProductsPage({token, shop, onOpenCategories, onOpenStockReport}: Props) {
+  const {t} = useLang();
+
   if (!shop) {
     return (
-      <PageShell title="Products" copy="Add and edit products in a separate page.">
+      <PageShell title={t('Products & Stock', 'Maal & Stock')}>
         <ShopRequiredCard />
       </PageShell>
     );

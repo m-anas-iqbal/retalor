@@ -3,6 +3,7 @@ import {PageShell} from '../../components/PageShell';
 import {PurchasePanel} from '../../components/PurchasePanel';
 import {ShopRequiredCard} from '../../components/ShopRequiredCard';
 import type {Shop} from '../../types/api';
+import {useLang} from '../../utils/i18n';
 
 type Props = {
   token: string;
@@ -10,8 +11,10 @@ type Props = {
 };
 
 export function PurchasesPage({token, shop}: Props) {
+  const {t} = useLang();
+
   return (
-    <PageShell title="Purchases" copy="Record supplier bills, cash or udhaar purchases, and upload slip photos.">
+    <PageShell title={t('Purchases', 'Khareedari')}>
       {shop ? <PurchasePanel token={token} shop={shop} /> : <ShopRequiredCard />}
     </PageShell>
   );

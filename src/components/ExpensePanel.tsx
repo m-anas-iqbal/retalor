@@ -1,5 +1,5 @@
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
-import {Alert, Pressable, StyleSheet, Text, View} from 'react-native';
+import {ActivityIndicator, Alert, Pressable, StyleSheet, Text, View} from 'react-native';
 import {
   createExpenseApi,
   createExpenseTypeApi,
@@ -8,14 +8,16 @@ import {
   listExpenseTypesApi,
   updateExpenseApi,
 } from '../api/expenses';
-import {Button, Field, Message} from './FormControls';
-import {DateTimeField} from './DateTimeField';
-import {LoadingOverlay} from './Loader';
-import {SelectField} from './SelectField';
 import {colors} from '../theme/theme';
 import type {Expense, ExpenseSummary, ExpenseType, Shop} from '../types/api';
 import {formatDisplayDate, formatPKR} from '../utils/format';
+import {useLang} from '../utils/i18n';
 import {enqueueOfflineAction, isOfflineNetworkError} from '../utils/offlineQueue';
+import {DateTimeField} from './DateTimeField';
+import {Button, Field, Message} from './FormControls';
+import {LoadingOverlay} from './Loader';
+import {useOnScrollEnd} from './PageShell';
+import {SelectField} from './SelectField';
 
 type Props = {
   token: string;
@@ -43,6 +45,7 @@ function money(value: number | string) {
 }
 
 export function ExpensePanel({token, shop}: Props) {
+  const {t} = useLang();
   const [view, setView] = useState<ExpenseView>('list');
   const [types, setTypes] = useState<ExpenseType[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -64,10 +67,10 @@ export function ExpensePanel({token, shop}: Props) {
 
   const typeOptions = useMemo(
     () => [
-      {label: 'General Expense', value: ''},
+      {label: t('General Expense', 'Aam Kharcha'), value: ''},
       ...types.map(type => ({label: type.name, value: String(type.id)})),
     ],
-    [types],
+    [t, types],
   );
 
   const refresh = useCallback(async () => {
@@ -94,8 +97,8 @@ export function ExpensePanel({token, shop}: Props) {
     }
   }, [shop.id, token]);
 
-  async function loadMoreExpenses() {
-    if (loadingMore || page >= lastPage) {
+  const loadMoreExpenses = useCallback(async () => {
+    if (view !== 'list' || loadingMore || loading || page >= lastPage) {
       return;
     }
 
@@ -114,11 +117,13 @@ export function ExpensePanel({token, shop}: Props) {
       setLastPage(paginated?.last_page || lastPage);
       setTotalExpenses(paginated?.total || totalExpenses);
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Could not load more expenses.');
+      setError(exception instanceof Error ? exception.message : t('Could not load more expenses.', 'Mazeed kharche load nahi ho sake.'));
     } finally {
       setLoadingMore(false);
     }
-  }
+  }, [lastPage, loading, loadingMore, page, shop.id, t, token, totalExpenses, view]);
+
+  useOnScrollEnd(loadMoreExpenses);
 
   useEffect(() => {
     refresh();
@@ -257,41 +262,43 @@ export function ExpensePanel({token, shop}: Props) {
 
   return (
     <View style={styles.container}>
-      {loading && expenses.length === 0 ? <LoadingOverlay text="Loading expenses" /> : null}
+      {loading && expenses.length === 0 ? <LoadingOverlay text={t('Loading expenses', 'Kharche load ho rahe hain')} /> : null}
       {error ? <Message type="error" text={error} /> : null}
       {message ? <Message type="success" text={message} /> : null}
 
       {view === 'type' ? (
         <View style={styles.panel}>
           <View style={styles.panelHeaderRow}>
-            <Text style={styles.panelTitle}>New Expense Category</Text>
+            <Text style={styles.panelTitle}>{t('New Expense Category', 'Kharche ki Nayi Qism')}</Text>
             <Pressable onPress={() => setView('form')} style={styles.linkButton}>
-              <Text style={styles.linkText}>Back</Text>
+              <Text style={styles.linkText}>{t('Back', 'Wapas')}</Text>
             </Pressable>
           </View>
           <Field
-            label="Category Name"
+            label={t('Category Name', 'Qism ka Naam')}
             value={typeName}
             onChangeText={setTypeName}
-            placeholder="e.g. Electricity Bill, Rent, Tea"
+            placeholder={t('e.g. Electricity Bill, Rent, Tea', 'Maslan Bijli Bill, Kiraya, Chai')}
             autoFocus
           />
-          <Button title="Save Category" onPress={saveType} loading={saving} />
+          <Button title={t('Save Category', 'Mehfooz Karein')} onPress={saveType} loading={saving} />
         </View>
       ) : view === 'form' ? (
         <View style={styles.panel}>
           <View style={styles.panelHeaderRow}>
             <View style={styles.formTitleWrap}>
-              <Text style={styles.panelTitle}>{editingId ? 'Edit Expense' : 'Add Expense'}</Text>
-              <Text style={styles.shopBadge}>For: {shop.name}</Text>
+              <Text style={styles.panelTitle}>
+                {editingId ? t('Edit Expense', 'Kharcha Edit Karein') : t('Add Expense', 'Naya Kharcha')}
+              </Text>
+              <Text style={styles.shopBadge}>{t('For:', 'Dukaan:')} {shop.name}</Text>
             </View>
             <Pressable onPress={() => setView('list')} style={styles.linkButton}>
-              <Text style={styles.linkText}>Cancel</Text>
+              <Text style={styles.linkText}>{t('Cancel', 'Band Karein')}</Text>
             </Pressable>
           </View>
 
           <Field
-            label="Amount (Rs)"
+            label={t('Amount (Rs)', 'Raqam (Rs)')}
             value={amount}
             onChangeText={setAmount}
             placeholder="e.g. 2500"
@@ -300,22 +307,22 @@ export function ExpensePanel({token, shop}: Props) {
           />
 
           <View style={styles.categoryHeader}>
-            <Text style={styles.fieldLabel}>Category</Text>
+            <Text style={styles.fieldLabel}>{t('Expense Type', 'Kharche ki Qism')}</Text>
             <Pressable onPress={openAddType}>
-              <Text style={styles.newCategoryLink}>+ New Category</Text>
+              <Text style={styles.newCategoryLink}>{t('+ New Category', '+ Nayi Qism')}</Text>
             </Pressable>
           </View>
           <SelectField
             label=""
-            placeholder="Choose category"
+            placeholder={t('Choose category', 'Qism chunein')}
             value={selectedTypeId}
             options={typeOptions}
             onChange={setSelectedTypeId}
-            emptyLabel="No categories yet"
+            emptyLabel={t('No categories yet', 'Abhi koi qism nahi')}
           />
 
           <DateTimeField
-            label="Date"
+            label={t('Date', 'Tareekh')}
             value={expenseDate}
             mode="date"
             onChange={setExpenseDate}
@@ -323,36 +330,42 @@ export function ExpensePanel({token, shop}: Props) {
           />
 
           <Field
-            label="Note (Optional)"
+            label={t('Note (Optional)', 'Note (Ikhtiyari)')}
             value={description}
             onChangeText={setDescription}
-            placeholder="e.g. Shop electricity bill"
+            placeholder={t('e.g. Shop electricity bill', 'Maslan dukaan ka bijli bill')}
           />
 
-          <Button title={editingId ? 'Update Expense' : 'Save Expense'} onPress={saveExpense} loading={saving} />
+          <Button
+            title={editingId ? t('Update Expense', 'Update Karein') : t('Save Expense', 'Mehfooz Karein')}
+            onPress={saveExpense}
+            loading={saving}
+          />
         </View>
       ) : (
         <>
           <View style={styles.topActionRow}>
             <Pressable onPress={openAddExpense} style={styles.addExpenseBtn}>
-              <Text style={styles.addExpenseText}>+ Add Expense</Text>
+              <Text style={styles.addExpenseText}>{t('+ Add Expense', '+ Naya Kharcha')}</Text>
             </Pressable>
             <Pressable onPress={openAddType} style={styles.newTypeBtn}>
-              <Text style={styles.newTypeText}>+ Category</Text>
+              <Text style={styles.newTypeText}>{t('+ Category', '+ Qism')}</Text>
             </Pressable>
           </View>
 
           <View style={styles.summaryGrid}>
-            <SummaryCard label="Today’s Expenses" value={money(summary.today_total)} danger />
-            <SummaryCard label="This Month" value={money(summary.month_total)} danger />
-            <SummaryCard label="Overall" value={money(summary.overall_total)} />
-            <SummaryCard label="Entries" value={String(summary.total_entries)} />
+            <SummaryCard label={t('Today’s Expenses', 'Aaj ka Kharcha')} value={money(summary.today_total)} danger />
+            <SummaryCard label={t('This Month', 'Is Mahine')} value={money(summary.month_total)} danger />
+            <SummaryCard label={t('Overall', 'Kul Kharcha')} value={money(summary.overall_total)} />
+            <SummaryCard label={t('Entries', 'Entries')} value={String(summary.total_entries)} />
           </View>
 
           <View style={styles.panel}>
-            <Text style={styles.panelTitle}>Recent Expenses</Text>
+            <Text style={styles.panelTitle}>{t('Recent Expenses', 'Haalia Kharche')}</Text>
             {expenses.length === 0 ? (
-              <Text style={styles.helper}>No expenses recorded yet. Tap “+ Add Expense” above to start.</Text>
+              <Text style={styles.helper}>
+                {t('No expenses recorded yet. Tap “+ Add Expense” above to start.', 'Abhi koi kharcha darj nahi. Upar “+ Naya Kharcha” dabayein.')}
+              </Text>
             ) : (
               expenses.map(expense => (
                 <View key={expense.id} style={styles.card}>
@@ -360,33 +373,35 @@ export function ExpensePanel({token, shop}: Props) {
                     <View style={styles.cardMain}>
                       <Text style={styles.amount}>{money(expense.amount)}</Text>
                       <View style={styles.typePill}>
-                        <Text style={styles.typePillText}>{expense.type?.name || 'General Expense'}</Text>
+                        <Text style={styles.typePillText}>{expense.type?.name || t('General Expense', 'Aam Kharcha')}</Text>
                       </View>
                     </View>
                     <View style={styles.cardActions}>
                       <Pressable onPress={() => openEditExpense(expense)} style={styles.editBtn}>
-                        <Text style={styles.editBtnText}>Edit</Text>
+                        <Text style={styles.editBtnText}>{t('Edit', 'Edit')}</Text>
                       </Pressable>
                       <Pressable onPress={() => confirmDelete(expense)} style={styles.deleteBtn}>
-                        <Text style={styles.deleteBtnText}>Delete</Text>
+                        <Text style={styles.deleteBtnText}>{t('Delete', 'Delete')}</Text>
                       </Pressable>
                     </View>
                   </View>
                   <Text style={styles.meta}>
                     {formatDisplayDate(expense.expense_date)}
-                    {expense.user?.name ? ` · By ${expense.user.name}` : ''}
+                    {expense.user?.name ? ` · ${t('By', 'Az')} ${expense.user.name}` : ''}
                   </Text>
                   {expense.description ? <Text style={styles.noteText}>{expense.description}</Text> : null}
                 </View>
               ))
             )}
-            {page < lastPage ? (
-              <Button
-                title={`Load More (Showing ${expenses.length} of ${totalExpenses})`}
-                onPress={loadMoreExpenses}
-                loading={loadingMore}
-                variant="secondary"
-              />
+            {loadingMore ? (
+              <View style={styles.loadingMoreRow}>
+                <ActivityIndicator size="small" color={colors.primary} />
+                <Text style={styles.loadingMoreText}>{t('Loading more...', 'Mazeed load ho raha hai...')}</Text>
+              </View>
+            ) : page < lastPage ? (
+              <Text style={styles.paginationFooter}>
+                {t(`Showing ${expenses.length} of ${totalExpenses}`, `${totalExpenses} mein se ${expenses.length} dikhaye ja rahe hain`)}
+              </Text>
             ) : null}
           </View>
         </>
@@ -609,5 +624,24 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 13,
     marginTop: 4,
+  },
+  loadingMoreRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 8,
+  },
+  loadingMoreText: {
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  paginationFooter: {
+    color: colors.muted,
+    fontSize: 11,
+    fontWeight: '700',
+    textAlign: 'center',
+    paddingVertical: 4,
   },
 });

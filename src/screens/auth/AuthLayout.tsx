@@ -1,7 +1,8 @@
 import React, {ReactNode} from 'react';
-import {ScrollView, StyleSheet, Text, View} from 'react-native';
+import {Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {Brand} from '../../components/Brand';
 import {colors} from '../../theme/theme';
+import {useLang} from '../../utils/i18n';
 
 type Props = {
   eyebrow?: string;
@@ -10,17 +11,32 @@ type Props = {
   children: ReactNode;
 };
 
-export function AuthLayout({eyebrow = 'Shop Management', title, copy, children}: Props) {
+export function AuthLayout({eyebrow, title, copy, children}: Props) {
+  const {lang, setLang, t} = useLang();
+  const displayEyebrow = eyebrow || t('Shop Management', 'Dukaan Hisaab');
+
   return (
     <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
       <View style={styles.accentTop} />
       <View style={styles.accentBottom} />
       <View style={styles.brandStrip}>
         <Brand />
+        <View style={styles.langPill}>
+          <Pressable
+            onPress={() => setLang('en')}
+            style={[styles.langBtn, lang === 'en' && styles.langBtnActive]}>
+            <Text style={[styles.langText, lang === 'en' && styles.langTextActive]}>EN</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setLang('ur')}
+            style={[styles.langBtn, lang === 'ur' && styles.langBtnActive]}>
+            <Text style={[styles.langText, lang === 'ur' && styles.langTextActive]}>اردو</Text>
+          </Pressable>
+        </View>
       </View>
       <View style={styles.card}>
         <View style={styles.heading}>
-          <Text style={styles.eyebrow}>{eyebrow}</Text>
+          <Text style={styles.eyebrow}>{displayEyebrow}</Text>
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.copy}>{copy}</Text>
         </View>
@@ -57,7 +73,35 @@ const styles = StyleSheet.create({
   },
   brandStrip: {
     marginBottom: 18,
-    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  langPill: {
+    flexDirection: 'row',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 3,
+    gap: 2,
+  },
+  langBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  langBtnActive: {
+    backgroundColor: colors.primary,
+  },
+  langText: {
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: '900',
+  },
+  langTextActive: {
+    color: '#FFFFFF',
   },
   card: {
     borderRadius: 22,

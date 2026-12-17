@@ -3,6 +3,7 @@ import {PageShell} from '../../components/PageShell';
 import {ShopRequiredCard} from '../../components/ShopRequiredCard';
 import {StockAuditPanel} from '../../components/StockAuditPanel';
 import type {Shop} from '../../types/api';
+import {useLang} from '../../utils/i18n';
 
 type Props = {
   token: string;
@@ -11,10 +12,10 @@ type Props = {
 };
 
 export function StockAuditPage({token, shop, role}: Props) {
+  const {t} = useLang();
+
   return (
-    <PageShell
-      title="Stock Audits"
-      copy="Run daily, weekly, or monthly physical stock counts. Owners approve & finalize stock.">
+    <PageShell title={t('Stock Audits', 'Stock Ginti')}>
       {shop ? <StockAuditPanel token={token} shop={shop} role={role} /> : <ShopRequiredCard />}
     </PageShell>
   );

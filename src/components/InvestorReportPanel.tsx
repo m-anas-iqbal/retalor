@@ -5,7 +5,9 @@ import type {InvestorDailyEarning, InvestorReportSummary, Shop} from '../types/a
 import {colors} from '../theme/theme';
 import {Button, Field, Message} from './FormControls';
 import {DateTimeField} from './DateTimeField';
+import {useOnScrollEnd} from './PageShell';
 import {formatDateRange, formatDisplayDate, formatPKR} from '../utils/format';
+import {useLang} from '../utils/i18n';
 
 type Props = {
   token: string;
@@ -38,11 +40,16 @@ function currency(value: unknown): string {
 }
 
 export function InvestorReportPanel({token, shop}: Props) {
+  const {t} = useLang();
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [reportDate, setReportDate] = useState(toIsoDate(new Date()));
   const [notes, setNotes] = useState('');
   const [reports, setReports] = useState<InvestorDailyEarning[]>([]);
+  const [page, setPage] = useState(1);
+  const [lastPage, setLastPage] = useState(1);
+  const [totalReports, setTotalReports] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [summary, setSummary] = useState<InvestorReportSummary | null>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -55,15 +62,15 @@ export function InvestorReportPanel({token, shop}: Props) {
     }
 
     if (dateFrom) {
-      return `From ${formatDisplayDate(dateFrom)}`;
+      return `${t('From', 'Shuru')} ${formatDisplayDate(dateFrom)}`;
     }
 
     if (dateTo) {
-      return `Until ${formatDisplayDate(dateTo)}`;
+      return `${t('Until', 'Tak')} ${formatDisplayDate(dateTo)}`;
     }
 
-    return 'All dates';
-  }, [dateFrom, dateTo]);
+    return t('All dates', 'Tamam tareekhein');
+  }, [dateFrom, dateTo, t]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -74,14 +81,53 @@ export function InvestorReportPanel({token, shop}: Props) {
         date_from: dateFrom || undefined,
         date_to: dateTo || undefined,
       });
-      setReports(response.data?.reports.data || []);
+      const paginated = response.data?.reports;
+      setReports(paginated?.data || []);
+      setPage(paginated?.current_page || 1);
+      setLastPage(paginated?.last_page || 1);
+      setTotalReports(paginated?.total || paginated?.data?.length || 0);
       setSummary(response.data?.summary || null);
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Failed to load investor reports.');
+      setError(exception instanceof Error ? exception.message : t('Failed to load investor reports.', 'Partner reports load nahi ho sakein.'));
     } finally {
       setLoading(false);
     }
-  }, [dateFrom, dateTo, shop.id, token]);
+  }, [dateFrom, dateTo, shop.id, t, token]);
+
+  const loadMore = useCallback(async () => {
+    if (loading || loadingMore || page >= lastPage) {
+      return;
+    }
+
+    setLoadingMore(true);
+    try {
+      const nextPage = page + 1;
+      const response = await listInvestorReportsApi(
+        token,
+        shop.id,
+        {
+          date_from: dateFrom || undefined,
+          date_to: dateTo || undefined,
+          page: nextPage,
+        } as {date_from?: string; date_to?: string},
+      );
+      const paginated = response.data?.reports;
+      const nextItems = paginated?.data || [];
+      setReports(prev => {
+        const ids = new Set(prev.map(item => item.id));
+        return [...prev, ...nextItems.filter(item => !ids.has(item.id))];
+      });
+      setPage(paginated?.current_page || nextPage);
+      setLastPage(paginated?.last_page || lastPage);
+      setTotalReports(paginated?.total || totalReports);
+    } catch {
+      // Ignore silent pagination errors
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [dateFrom, dateTo, lastPage, loading, loadingMore, page, shop.id, token, totalReports]);
+
+  useOnScrollEnd(loadMore);
 
   useEffect(() => {
     load();
@@ -124,12 +170,12 @@ export function InvestorReportPanel({token, shop}: Props) {
         report_date: reportDate,
         notes: notes || undefined,
       });
-      setSuccess(`Report generated for ${response.data!.report_date}.`);
+      setSuccess(t(`Report generated for ${response.data!.report_date}.`, `${response.data!.report_date} ki report ban gayi.`));
       setReportDate(toIsoDate(new Date()));
       setNotes('');
       await load();
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Failed to generate report.');
+      setError(exception instanceof Error ? exception.message : t('Failed to generate report.', 'Report nahi ban saki.'));
     } finally {
       setSaving(false);
     }
@@ -139,11 +185,11 @@ export function InvestorReportPanel({token, shop}: Props) {
     <View style={styles.panel}>
       <View style={styles.header}>
         <View style={styles.titleWrap}>
-          <Text style={styles.title}>Daily Investor Report</Text>
-          <Text style={styles.copy}>Sales, operating expense, investor payout, and net profit in one place.</Text>
+          <Text style={styles.title}>{t('Daily Investor Report', 'Rozana Partner Report')}</Text>
+          <Text style={styles.copy}>{t('Sales, operating expense, investor payout, and net profit in one place.', 'Bikri, kharcha, partner hissa aur saaf munafa aik jagah.')}</Text>
         </View>
         <View style={styles.badge}>
-          <Text style={styles.badgeText}>Daily</Text>
+          <Text style={styles.badgeText}>{t('Daily', 'Rozana')}</Text>
         </View>
       </View>
 
@@ -151,60 +197,62 @@ export function InvestorReportPanel({token, shop}: Props) {
       {success ? <Message type="success" text={success} /> : null}
 
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Generate report</Text>
-        <DateTimeField label="Report date" value={reportDate} mode="date" onChange={setReportDate} placeholder="2026-06-29" />
-        <Field label="Notes" value={notes} onChangeText={setNotes} placeholder="Optional note" />
-        <Button title="Generate daily report" onPress={generate} loading={saving} />
+        <Text style={styles.sectionTitle}>{t('Generate report', 'Report Banayein')}</Text>
+        <DateTimeField label={t('Report date', 'Report ki Tareekh')} value={reportDate} mode="date" onChange={setReportDate} placeholder="2026-06-29" />
+        <Field label={t('Notes', 'Note')} value={notes} onChangeText={setNotes} placeholder={t('Optional note', 'Ikhtiyari note')} />
+        <Button title={t('Generate daily report', 'Rozana Report Banayein')} onPress={generate} loading={saving} />
       </View>
 
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Date filters</Text>
+          <Text style={styles.sectionTitle}>{t('Date filters', 'Tareekh Filter')}</Text>
           <Text style={styles.filterLabel}>{rangeLabel}</Text>
         </View>
 
         <View style={styles.segmentRow}>
-          <FilterChip label="Today" active={dateFrom === dateTo && dateFrom !== ''} onPress={() => applyQuickRange('today')} />
-          <FilterChip label="7 Days" active={dateFrom === shiftDaysIso(-6) && dateTo === toIsoDate(new Date())} onPress={() => applyQuickRange('7d')} />
-          <FilterChip label="This Month" active={dateFrom === startOfMonthIso() && dateTo === toIsoDate(new Date())} onPress={() => applyQuickRange('month')} />
-          <FilterChip label="Clear" active={!dateFrom && !dateTo} onPress={() => applyQuickRange('clear')} />
+          <FilterChip label={t('Today', 'Aaj')} active={dateFrom === dateTo && dateFrom !== ''} onPress={() => applyQuickRange('today')} />
+          <FilterChip label={t('7 Days', '7 Din')} active={dateFrom === shiftDaysIso(-6) && dateTo === toIsoDate(new Date())} onPress={() => applyQuickRange('7d')} />
+          <FilterChip label={t('This Month', 'Is Mahine')} active={dateFrom === startOfMonthIso() && dateTo === toIsoDate(new Date())} onPress={() => applyQuickRange('month')} />
+          <FilterChip label={t('Clear', 'Saaf')} active={!dateFrom && !dateTo} onPress={() => applyQuickRange('clear')} />
         </View>
 
         <View style={styles.filterRow}>
-          <DateTimeField label="From" value={dateFrom} mode="date" onChange={setDateFrom} placeholder="2026-06-01" />
-          <DateTimeField label="To" value={dateTo} mode="date" onChange={setDateTo} placeholder="2026-06-30" />
+          <DateTimeField label={t('From', 'Shuru')} value={dateFrom} mode="date" onChange={setDateFrom} placeholder="2026-06-01" />
+          <DateTimeField label={t('To', 'Tak')} value={dateTo} mode="date" onChange={setDateTo} placeholder="2026-06-30" />
         </View>
 
         <View style={styles.actionRow}>
           <View style={styles.actionGrow}>
-            <Button title="Apply filters" onPress={load} loading={loading} variant="secondary" />
+            <Button title={t('Apply filters', 'Filter Lagayein')} onPress={load} loading={loading} variant="secondary" />
           </View>
           <View style={styles.actionGrow}>
-            <Button title="Reset" onPress={() => applyQuickRange('clear')} variant="secondary" />
+            <Button title={t('Reset', 'Reset')} onPress={() => applyQuickRange('clear')} variant="secondary" />
           </View>
         </View>
       </View>
 
       {summary ? (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Overview</Text>
+          <Text style={styles.sectionTitle}>{t('Overview', 'Khulasa')}</Text>
           <View style={styles.summaryGrid}>
-            <MetricCard label="Reports" value={String(summary.total_reports)} accent={colors.primary} />
-            <MetricCard label="Sales" value={currency(summary.total_sales)} accent={colors.amber} />
-            <MetricCard label="Operating" value={currency(summary.operating_expenses)} accent="#0F766E" />
-            <MetricCard label="Investor" value={currency(summary.investor_expenses)} accent="#7C3AED" />
-            <MetricCard label="Before payout" value={currency(summary.profit_before_investor_payout)} accent="#2563EB" />
-            <MetricCard label="Total exp" value={currency(summary.total_expenses)} accent="#DC2626" />
-            <MetricCard label="Net profit" value={currency(summary.total_net_profit)} accent={colors.primaryDark} />
-            <MetricCard label="Payout" value={currency(summary.total_payout)} accent="#EA580C" />
+            <MetricCard label={t('Reports', 'Reports')} value={String(summary.total_reports)} accent={colors.primary} />
+            <MetricCard label={t('Sales', 'Bikri')} value={currency(summary.total_sales)} accent={colors.amber} />
+            <MetricCard label={t('Operating', 'Dukaan Kharcha')} value={currency(summary.operating_expenses)} accent="#0F766E" />
+            <MetricCard label={t('Investor', 'Partner Kharcha')} value={currency(summary.investor_expenses)} accent="#7C3AED" />
+            <MetricCard label={t('Before payout', 'Hisse se Pehle')} value={currency(summary.profit_before_investor_payout)} accent="#2563EB" />
+            <MetricCard label={t('Total exp', 'Kul Kharcha')} value={currency(summary.total_expenses)} accent="#DC2626" />
+            <MetricCard label={t('Net profit', 'Saaf Munafa')} value={currency(summary.total_net_profit)} accent={colors.primaryDark} />
+            <MetricCard label={t('Payout', 'Partner Hissa')} value={currency(summary.total_payout)} accent="#EA580C" />
           </View>
         </View>
       ) : null}
 
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Reports</Text>
-          <Text style={styles.filterLabel}>{reports.length} items</Text>
+          <Text style={styles.sectionTitle}>{t('Reports', 'Reports')}</Text>
+          <Text style={styles.filterLabel}>
+            {reports.length} / {totalReports || reports.length}
+          </Text>
         </View>
 
         <View style={styles.list}>
@@ -212,7 +260,7 @@ export function InvestorReportPanel({token, shop}: Props) {
             <View key={item.id} style={styles.row}>
               <View style={styles.rowTop}>
                 <View style={styles.rowTitleWrap}>
-                  <Text style={styles.rowTitle}>{item.investor?.name || 'Investor'}</Text>
+                  <Text style={styles.rowTitle}>{item.investor?.name || t('Investor', 'Partner')}</Text>
                   <Text style={styles.rowMeta}>{formatDisplayDate(item.report_date)}</Text>
                 </View>
                 <View style={styles.statusPill}>
@@ -221,27 +269,34 @@ export function InvestorReportPanel({token, shop}: Props) {
               </View>
 
               <View style={styles.statsLine}>
-                <StatPill label="Sales" value={currency(item.total_sales)} />
-                <StatPill label="Net" value={currency(item.net_profit)} tone="success" />
-                <StatPill label="Payout" value={currency(item.payout_amount)} tone="warn" />
+                <StatPill label={t('Sales', 'Bikri')} value={currency(item.total_sales)} />
+                <StatPill label={t('Net', 'Munafa')} value={currency(item.net_profit)} tone="success" />
+                <StatPill label={t('Payout', 'Hissa')} value={currency(item.payout_amount)} tone="warn" />
               </View>
 
               <View style={styles.detailGrid}>
-                <DetailLine label="Operating exp" value={currency(item.operating_expenses)} />
-                <DetailLine label="Investor exp" value={currency(item.investor_expenses)} />
-                <DetailLine label="Before payout" value={currency(item.profit_before_investor_payout)} />
-                <DetailLine label="Total exp" value={currency(item.total_expenses)} />
+                <DetailLine label={t('Operating exp', 'Dukaan kharcha')} value={currency(item.operating_expenses)} />
+                <DetailLine label={t('Investor exp', 'Partner kharcha')} value={currency(item.investor_expenses)} />
+                <DetailLine label={t('Before payout', 'Hisse se pehle')} value={currency(item.profit_before_investor_payout)} />
+                <DetailLine label={t('Total exp', 'Kul kharcha')} value={currency(item.total_expenses)} />
               </View>
 
               <View style={styles.footerRow}>
-                <Text style={styles.footerText}>{item.payout_type === 'percentage' ? `${item.payout_value}% share` : `Fixed ${currency(item.payout_value)}`}</Text>
+                <Text style={styles.footerText}>
+                  {item.payout_type === 'percentage'
+                    ? t(`${item.payout_value}% share`, `${item.payout_value}% hissa`)
+                    : t(`Fixed ${currency(item.payout_value)}`, `Muqarrar ${currency(item.payout_value)}`)}
+                </Text>
                 {item.notes ? <Text style={styles.footerText}>{item.notes}</Text> : null}
               </View>
             </View>
           )) : (
-            <Text style={styles.empty}>No investor reports found for this range.</Text>
+            <Text style={styles.empty}>{t('No investor reports found for this range.', 'Is tareekh mein koi partner report nahi mili.')}</Text>
           )}
         </View>
+        {loadingMore ? (
+          <Text style={styles.loadingMore}>{t('Loading more reports...', 'Mazeed reports load ho rahi hain...')}</Text>
+        ) : null}
       </View>
     </View>
   );
@@ -528,5 +583,12 @@ const styles = StyleSheet.create({
   },
   empty: {
     color: colors.muted,
+  },
+  loadingMore: {
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: '800',
+    textAlign: 'center',
+    marginTop: 10,
   },
 });

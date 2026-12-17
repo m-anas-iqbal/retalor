@@ -3,6 +3,7 @@ import {KhataPanel} from '../../components/KhataPanel';
 import {PageShell} from '../../components/PageShell';
 import {ShopRequiredCard} from '../../components/ShopRequiredCard';
 import type {Shop} from '../../types/api';
+import {useLang} from '../../utils/i18n';
 
 type Props = {
   token: string;
@@ -10,8 +11,10 @@ type Props = {
 };
 
 export function KhataPage({token, shop}: Props) {
+  const {t} = useLang();
+
   return (
-    <PageShell title="Khata (Udhaar & Baqaya)" copy="Track customer receivables, supplier payables, and send WhatsApp reminders.">
+    <PageShell title={t('Khata (Udhaar & Baqaya)', 'Khata (Udhaar aur Baqaya)')}>
       {shop ? <KhataPanel token={token} shop={shop} /> : <ShopRequiredCard />}
     </PageShell>
   );

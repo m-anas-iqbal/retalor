@@ -7,6 +7,7 @@ import {LoadingOverlay} from './Loader';
 import {colors} from '../theme/theme';
 import type {Plan, Shop, Subscription, UploadAsset} from '../types/api';
 import {formatDisplayDate, formatPKR} from '../utils/format';
+import {useLang} from '../utils/i18n';
 
 type Props = {
   token: string;
@@ -36,6 +37,7 @@ function isFreeTrialPlan(plan?: Plan | null): boolean {
 }
 
 export function SubscriptionPanel({token, shop}: Props) {
+  const {t} = useLang();
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [availablePlans, setAvailablePlans] = useState<Plan[]>([]);
   const [usedOneTimePlanIds, setUsedOneTimePlanIds] = useState<number[]>([]);
@@ -171,12 +173,12 @@ export function SubscriptionPanel({token, shop}: Props) {
       setScreenshot(undefined);
       setMessage(
         selectedIsEligibleFreeTrial
-          ? 'Free trial activated immediately.'
-          : 'Payment proof submitted for review.',
+          ? t('Free trial activated immediately.', 'Muft trial foran chalu ho gaya.')
+          : t('Payment proof submitted for review.', 'Payment ka screenshot jaanch ke liye bhej diya gaya.'),
       );
       await loadSubscription();
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Payment submit failed.');
+      setError(exception instanceof Error ? exception.message : t('Payment submit failed.', 'Payment submit nahi ho saki.'));
     } finally {
       setSubmitting(false);
     }
@@ -188,15 +190,15 @@ export function SubscriptionPanel({token, shop}: Props) {
 
   return (
     <View style={styles.wrap}>
-      {loading ? <LoadingOverlay text="Loading subscription" /> : null}
+      {loading ? <LoadingOverlay text={t('Loading subscription', 'Plan load ho raha hai')} /> : null}
       {error ? <Message type="error" text={error} /> : null}
       {message ? <Message type="success" text={message} /> : null}
 
       <View style={styles.panel}>
         <View style={styles.rowBetween}>
           <View style={styles.planTitleWrap}>
-            <Text style={styles.title}>Your Plan</Text>
-            <Text style={styles.copy}>{subscription?.plan?.name || 'No plan assigned yet'}</Text>
+            <Text style={styles.title}>{t('Your Plan', 'Aap ka Plan')}</Text>
+            <Text style={styles.copy}>{subscription?.plan?.name || t('No plan assigned yet', 'Abhi koi plan active nahi')}</Text>
             {subscription?.plan ? (
               <View style={styles.badgeRow}>
                 <View style={styles.durationBadge}>
@@ -204,12 +206,12 @@ export function SubscriptionPanel({token, shop}: Props) {
                 </View>
                 {isFreeTrialPlan(subscription.plan) ? (
                   <View style={styles.trialBadge}>
-                    <Text style={styles.trialBadgeText}>Free Trial</Text>
+                    <Text style={styles.trialBadgeText}>{t('Free Trial', 'Muft Trial')}</Text>
                   </View>
                 ) : null}
                 {subscription.plan.is_one_time ? (
                   <View style={styles.oneTimeBadge}>
-                    <Text style={styles.oneTimeBadgeText}>One-Time</Text>
+                    <Text style={styles.oneTimeBadgeText}>{t('One-Time', 'Aik Baar')}</Text>
                   </View>
                 ) : null}
               </View>
@@ -226,46 +228,46 @@ export function SubscriptionPanel({token, shop}: Props) {
           <>
             <View style={styles.summaryGrid}>
               <Info
-                label="Price"
-                value={Number(subscription.price || 0) <= 0 ? 'Free' : formatPKR(subscription.price)}
+                label={t('Price', 'Qeemat')}
+                value={Number(subscription.price || 0) <= 0 ? t('Free', 'Muft') : formatPKR(subscription.price)}
               />
-              <Info label="Duration" value={formatPlanDuration(subscription.plan)} />
-              <Info label="Start Date" value={formatDisplayDate(subscription.starts_at)} />
-              <Info label="End Date" value={formatDisplayDate(subscription.ends_at)} />
+              <Info label={t('Duration', 'Muddat')} value={formatPlanDuration(subscription.plan)} />
+              <Info label={t('Start Date', 'Shuru Tareekh')} value={formatDisplayDate(subscription.starts_at)} />
+              <Info label={t('End Date', 'Khatam Tareekh')} value={formatDisplayDate(subscription.ends_at)} />
             </View>
 
             {latestPayment ? (
               <View style={styles.latestCard}>
-                <Text style={styles.latestTitle}>Latest Payment ({latestPayment.status})</Text>
+                <Text style={styles.latestTitle}>{t('Latest Payment', 'Aakhri Payment')} ({latestPayment.status})</Text>
                 <Text style={styles.latestMeta}>
-                  Method: {latestPayment.payment_method === 'ibft' ? 'Bank Transfer / Wallet' : 'Cash'}
+                  {t('Method', 'Tareeqa')}: {latestPayment.payment_method === 'ibft' ? t('Bank Transfer / Wallet', 'Bank / JazzCash / EasyPaisa') : t('Cash', 'Naqad')}
                 </Text>
-                <Text style={styles.latestMeta}>Reference: {latestPayment.reference_no || '-'}</Text>
+                <Text style={styles.latestMeta}>{t('Reference', 'Number')}: {latestPayment.reference_no || '-'}</Text>
                 {latestPayment.admin_note ? (
-                  <Text style={styles.latestMeta}>Admin Note: {latestPayment.admin_note}</Text>
+                  <Text style={styles.latestMeta}>{t('Admin Note', 'Admin ka Paigham')}: {latestPayment.admin_note}</Text>
                 ) : null}
               </View>
             ) : null}
           </>
         ) : (
-          <Text style={styles.copy}>No subscription record found for this shop.</Text>
+          <Text style={styles.copy}>{t('No subscription record found for this shop.', 'Is dukaan ka koi plan record nahi mila.')}</Text>
         )}
       </View>
 
       {canRenewOrUpgrade ? (
         <View style={styles.panel}>
           <Text style={styles.title}>
-            {subscription?.status === 'trial' ? 'Upgrade or Renew Plan' : 'Pay & Activate Plan'}
+            {subscription?.status === 'trial' ? t('Upgrade or Renew Plan', 'Plan Upgrade ya Renew Karein') : t('Pay & Activate Plan', 'Payment Bhejein aur Plan Chalu Karein')}
           </Text>
           <Text style={styles.copy}>
             {selectedIsEligibleFreeTrial
-              ? 'Activate your eligible free trial immediately with no payment required.'
-              : 'Pick a plan and pay via Bank Transfer, JazzCash, EasyPaisa, or Cash.'}
+              ? t('Activate your eligible free trial immediately with no payment required.', 'Bina kisi payment ke apna muft trial foran chalu karein.')
+              : t('Pick a plan and pay via Bank Transfer, JazzCash, EasyPaisa, or Cash.', 'Plan chunein aur Bank, JazzCash, EasyPaisa ya naqad payment karein.')}
           </Text>
 
           {availablePlans.length > 0 ? (
             <View style={styles.planSelector}>
-              <Text style={styles.sectionLabel}>Choose a Plan</Text>
+              <Text style={styles.sectionLabel}>{t('Choose a Plan', 'Plan Muntakhib Karein')}</Text>
               {availablePlans.map(plan => {
                 const alreadyUsed = Boolean(plan.is_one_time && usedOneTimePlanIds.includes(plan.id));
                 const active = selectedPlanId === plan.id && !alreadyUsed;
@@ -380,23 +382,26 @@ export function SubscriptionPanel({token, shop}: Props) {
 
           {selectedIsEligibleFreeTrial ? (
             <View style={styles.trialInfoBox}>
-              <Text style={styles.trialInfoTitle}>Free Trial — Starts immediately, no payment needed</Text>
+              <Text style={styles.trialInfoTitle}>{t('Free Trial — Starts immediately, no payment needed', 'Muft Trial — Foran shuru, koi payment nahi')}</Text>
               <Text style={styles.trialInfoCopy}>
-                Activates for {formatPlanDuration(selectedPlan)} right away without waiting for approval.
+                {t(
+                  `Activates for ${formatPlanDuration(selectedPlan)} right away without waiting for approval.`,
+                  `${formatPlanDuration(selectedPlan)} ke liye foran chalu ho jayega.`,
+                )}
               </Text>
             </View>
           ) : (
             <>
               <View style={styles.methodGrid}>
                 <OptionCard
-                  label="Bank / Wallet"
-                  detail="Bank Transfer, JazzCash or EasyPaisa"
+                  label={t('Bank / Wallet', 'Bank / Wallet')}
+                  detail={t('Bank Transfer, JazzCash or EasyPaisa', 'Bank, JazzCash ya EasyPaisa')}
                   active={paymentMethod === 'ibft'}
                   onPress={() => setPaymentMethod('ibft')}
                 />
                 <OptionCard
-                  label="Cash"
-                  detail="Pay in cash to Retalors agent"
+                  label={t('Cash', 'Naqad')}
+                  detail={t('Pay in cash to Retalors agent', 'Retalors numainde ko naqad dein')}
                   active={paymentMethod === 'cash'}
                   onPress={() => setPaymentMethod('cash')}
                 />
@@ -404,30 +409,30 @@ export function SubscriptionPanel({token, shop}: Props) {
 
               {paymentMethod === 'ibft' ? (
                 <View style={styles.bankBox}>
-                  <Text style={styles.bankTitle}>Payment Account Details</Text>
+                  <Text style={styles.bankTitle}>{t('Payment Account Details', 'Payment Account ki Maloomat')}</Text>
                   <Text style={styles.bankLine}>Account Title: Retalors Retail Technologies</Text>
                   <Text style={styles.bankLine}>Bank / IBAN: HBL · PK00 HABB 0000 1234 5678 9012</Text>
                   <Text style={styles.bankLine}>JazzCash / EasyPaisa: 0300-0000000</Text>
-                  <Text style={styles.bankHint}>Send the plan amount and upload your screenshot below.</Text>
+                  <Text style={styles.bankHint}>{t('Send the plan amount and upload your screenshot below.', 'Plan ki raqam bhejein aur neeche screenshot upload karein.')}</Text>
                 </View>
               ) : null}
 
               <Field
-                label="Transaction / Reference No. (Optional)"
+                label={t('Transaction / Reference No. (Optional)', 'Transaction Number (Ikhtiyari)')}
                 value={referenceNo}
                 onChangeText={setReferenceNo}
                 placeholder="e.g. TRX-12345"
               />
               <Field
-                label="Note (Optional)"
+                label={t('Note (Optional)', 'Note (Ikhtiyari)')}
                 value={notes}
                 onChangeText={setNotes}
-                placeholder="e.g. Sent from JazzCash / HBL"
+                placeholder={t('e.g. Sent from JazzCash / HBL', 'Maslan JazzCash / HBL se bheje')}
               />
 
               {paymentMethod === 'ibft' ? (
                 <View style={styles.uploadBox}>
-                  <Text style={styles.uploadTitle}>Payment Screenshot</Text>
+                  <Text style={styles.uploadTitle}>{t('Payment Screenshot', 'Payment ka Screenshot')}</Text>
                   {screenshot?.uri ? (
                     <View style={styles.previewWrap}>
                       <Image source={{uri: screenshot.uri}} style={styles.previewImage} resizeMode="cover" />
@@ -436,14 +441,14 @@ export function SubscriptionPanel({token, shop}: Props) {
                       </Text>
                     </View>
                   ) : (
-                    <Text style={styles.uploadMeta}>No screenshot selected yet</Text>
+                    <Text style={styles.uploadMeta}>{t('No screenshot selected yet', 'Abhi koi screenshot select nahi hua')}</Text>
                   )}
                   <View style={styles.photoBtnRow}>
                     <View style={styles.photoBtnCell}>
-                      <Button title="Take Photo" onPress={() => pickScreenshot('camera')} variant="secondary" />
+                      <Button title={t('Take Photo', 'Photo Lein')} onPress={() => pickScreenshot('camera')} variant="secondary" />
                     </View>
                     <View style={styles.photoBtnCell}>
-                      <Button title="Gallery" onPress={() => pickScreenshot('gallery')} variant="secondary" />
+                      <Button title={t('Gallery', 'Gallery')} onPress={() => pickScreenshot('gallery')} variant="secondary" />
                     </View>
                   </View>
                 </View>
@@ -452,7 +457,7 @@ export function SubscriptionPanel({token, shop}: Props) {
           )}
 
           <Button
-            title={selectedIsEligibleFreeTrial ? 'Start Free Trial' : 'Submit Payment Proof'}
+            title={selectedIsEligibleFreeTrial ? t('Start Free Trial', 'Muft Trial Shuru Karein') : t('Submit Payment Proof', 'Payment Proof Bhejein')}
             onPress={submitPayment}
             loading={submitting}
           />

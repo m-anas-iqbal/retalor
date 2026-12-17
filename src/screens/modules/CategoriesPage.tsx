@@ -7,6 +7,7 @@ import {ShopRequiredCard} from '../../components/ShopRequiredCard';
 import {SelectField} from '../../components/SelectField';
 import {colors} from '../../theme/theme';
 import type {Category, Shop} from '../../types/api';
+import {useLang} from '../../utils/i18n';
 
 type Props = {
   token: string;
@@ -23,6 +24,7 @@ function isCloseToBottom(event: NativeSyntheticEvent<NativeScrollEvent>) {
 }
 
 export function CategoriesPage({token, shop}: Props) {
+  const {t} = useLang();
   const [view, setView] = useState<CategoryView>('list');
   const [categories, setCategories] = useState<Category[]>([]);
   const [visibleCategoryCount, setVisibleCategoryCount] = useState(PAGE_SIZE);
@@ -36,10 +38,10 @@ export function CategoriesPage({token, shop}: Props) {
 
   const statusOptions = useMemo(
     () => [
-      {label: 'Active', value: 'active'},
-      {label: 'Inactive', value: 'inactive'},
+      {label: t('Active', 'Chalu'), value: 'active'},
+      {label: t('Inactive', 'Band'), value: 'inactive'},
     ],
-    [],
+    [t],
   );
 
   const refresh = useCallback(async () => {
@@ -116,17 +118,17 @@ export function CategoriesPage({token, shop}: Props) {
 
       if (editingCategoryId) {
         await updateCategoryApi(token, shop.id, editingCategoryId, payload);
-        setMessage('Category updated.');
+        setMessage(t('Category updated.', 'Category update ho gayi.'));
       } else {
         await createCategoryApi(token, shop.id, payload);
-        setMessage('Category added.');
+        setMessage(t('Category added.', 'Nayi category shaamil ho gayi.'));
       }
 
       clearForm();
       setView('list');
       await refresh();
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Category save failed.');
+      setError(exception instanceof Error ? exception.message : t('Category save failed.', 'Category save nahi ho saki.'));
     } finally {
       setLoading(false);
     }
@@ -134,7 +136,7 @@ export function CategoriesPage({token, shop}: Props) {
 
   if (!shop) {
     return (
-      <PageShell title="Categories" copy="Manage shop categories separately from products.">
+      <PageShell title={t('Categories', 'Categories')} copy={t('Manage product categories.', 'Items ki categories manage karein.')}>
         <ShopRequiredCard />
       </PageShell>
     );
@@ -142,8 +144,8 @@ export function CategoriesPage({token, shop}: Props) {
 
   return (
     <PageShell
-      title="Categories"
-      copy={view === 'form' ? 'Add or edit a category.' : 'Manage product categories.'}
+      title={t('Categories', 'Categories')}
+      copy={view === 'form' ? t('Add or edit a category.', 'Category banayein ya tabdeel karein.') : t('Manage product categories.', 'Items ki categories manage karein.')}
       onScroll={view === 'list' ? handleCategoryScroll : undefined}
       scrollEventThrottle={16}>
       {error ? <Message type="error" text={error} /> : null}
@@ -196,27 +198,26 @@ function CategoryForm({
   editing,
   loading,
   name,
-  slug,
   status,
   statusOptions,
   onBack,
   onSave,
   setName,
-  setSlug,
   setStatus,
 }: CategoryFormProps) {
+  const {t} = useLang();
+
   return (
     <View style={styles.panel}>
       <View style={styles.panelHeaderRow}>
-        <Text style={styles.panelTitle}>{editing ? 'Edit Category' : 'Add Category'}</Text>
+        <Text style={styles.panelTitle}>{editing ? t('Edit Category', 'Category Tabdeel Karein') : t('Add Category', '+ Nayi Category')}</Text>
         <Pressable onPress={onBack} style={styles.linkButton}>
-          <Text style={styles.linkText}>Back</Text>
+          <Text style={styles.linkText}>{t('Back', 'Wapas')}</Text>
         </Pressable>
       </View>
-      <Field label="Category name" value={name} onChangeText={setName} placeholder="Beverages" />
-      <Field label="Slug" value={slug} onChangeText={setSlug} placeholder="beverages" />
-      <SelectField label="Status" value={status} options={statusOptions} onChange={setStatus} />
-      <Button title={editing ? 'Update Category' : 'Save Category'} onPress={onSave} loading={loading} />
+      <Field label={t('Category Name', 'Category ka Naam')} value={name} onChangeText={setName} placeholder={t('e.g. Beverages', 'Maslan Cold Drinks')} />
+      <SelectField label={t('Status', 'Haalat')} value={status} options={statusOptions} onChange={setStatus} />
+      <Button title={editing ? t('Update Category', 'Category Update Karein') : t('Save Category', 'Category Save Karein')} onPress={onSave} loading={loading} />
     </View>
   );
 }
@@ -238,39 +239,42 @@ function CategoryList({
   onEdit: (category: Category) => void;
   onRefresh: () => void;
 }) {
+  const {t} = useLang();
+
   return (
     <View style={styles.panel}>
       <View style={styles.panelHeaderRow}>
-        <Text style={styles.panelTitle}>Category List</Text>
+        <Text style={styles.panelTitle}>{t('Category List', 'Categories ki Fehrist')}</Text>
         <View style={styles.headerActions}>
           <Pressable onPress={onRefresh} disabled={loading} style={[styles.linkButton, loading && styles.disabledLink]}>
-            <Text style={styles.linkText}>Refresh</Text>
+            <Text style={styles.linkText}>{t('Refresh', 'Refresh')}</Text>
           </Pressable>
           <Pressable onPress={onAdd} style={styles.primarySmallButton}>
-            <Text style={styles.primarySmallText}>Add</Text>
+            <Text style={styles.primarySmallText}>{t('+ Add', '+ Nayi')}</Text>
           </Pressable>
         </View>
       </View>
 
       {categories.length === 0 ? (
-        <Text style={styles.emptyText}>No categories yet.</Text>
+        <Text style={styles.emptyText}>{t('No categories yet.', 'Abhi koi category nahi bani.')}</Text>
       ) : (
         categories.map(category => (
           <View key={category.id} style={styles.listItem}>
             <View style={styles.listItemBody}>
               <Text style={styles.listItemTitle}>{category.name}</Text>
-              <Text style={styles.listItemMeta}>Slug: {category.slug}</Text>
-              <Text style={styles.listItemMeta}>Status: {category.status}</Text>
+              <Text style={styles.listItemMeta}>
+                {t('Status', 'Haalat')}: {category.status === 'active' ? t('Active', 'Chalu') : t('Inactive', 'Band')}
+              </Text>
             </View>
             <Pressable onPress={() => onEdit(category)} style={styles.actionButton}>
-              <Text style={styles.actionText}>Edit</Text>
+              <Text style={styles.actionText}>{t('Edit', 'Tabdeel')}</Text>
             </Pressable>
           </View>
         ))
       )}
       {totalCategories > PAGE_SIZE ? (
         <Text style={styles.paginationText}>
-          Showing {Math.min(visibleCategoryCount, totalCategories)} of {totalCategories}
+          {t(`Showing ${Math.min(visibleCategoryCount, totalCategories)} of ${totalCategories}`, `${Math.min(visibleCategoryCount, totalCategories)} / ${totalCategories} dikha raha hai`)}
         </Text>
       ) : null}
     </View>

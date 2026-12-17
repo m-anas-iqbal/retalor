@@ -3,6 +3,7 @@ import {Alert, Pressable, StyleSheet, Text, View} from 'react-native';
 import {createInvestorApi, deleteInvestorApi, listInvestorsApi, updateInvestorApi} from '../api/investors';
 import type {Investor, InvestorSummary, Shop} from '../types/api';
 import {colors} from '../theme/theme';
+import {useLang} from '../utils/i18n';
 import {Button, Field, Message} from './FormControls';
 
 type Props = {
@@ -11,6 +12,7 @@ type Props = {
 };
 
 export function InvestorPanel({token, shop}: Props) {
+  const {t} = useLang();
   const [investors, setInvestors] = useState<Investor[]>([]);
   const [summary, setSummary] = useState<InvestorSummary | null>(null);
   const [loading, setLoading] = useState(false);
@@ -71,7 +73,7 @@ export function InvestorPanel({token, shop}: Props) {
 
   async function submit() {
     if (!name.trim()) {
-      setError('Investor name is required.');
+      setError(t('Investor name is required.', 'Partner ka naam zaroori hai.'));
       return;
     }
 
@@ -91,7 +93,7 @@ export function InvestorPanel({token, shop}: Props) {
         });
 
         setInvestors(current => current.map(item => (item.id === editingId ? response.data!.investor : item)));
-        setSuccess('Investor updated.');
+        setSuccess(t('Investor updated.', 'Partner ki maloomat update ho gayi.'));
       } else {
         const response = await createInvestorApi(token, shop.id, {
           name: name.trim(),
@@ -104,45 +106,49 @@ export function InvestorPanel({token, shop}: Props) {
         });
 
         setInvestors(current => [response.data!.investor, ...current]);
-        setSuccess('Investor added.');
+        setSuccess(t('Investor added.', 'Naya partner shaamil ho gaya.'));
       }
 
       resetForm();
       await load();
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Investor save failed.');
+      setError(exception instanceof Error ? exception.message : t('Investor save failed.', 'Partner save nahi ho saka.'));
     } finally {
       setSaving(false);
     }
   }
 
   function confirmRemoveInvestor(item: Investor) {
-    Alert.alert('Delete Investor', `Remove ${item.name} from this shop?`, [
-      {text: 'Cancel', style: 'cancel'},
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-          setSaving(true);
-          setError('');
-          setSuccess('');
+    Alert.alert(
+      t('Delete Investor', 'Partner Hatayein'),
+      t(`Remove ${item.name} from this shop?`, `Kya ${item.name} ko is dukaan se hatana hai?`),
+      [
+        {text: t('Cancel', 'Cancel'), style: 'cancel'},
+        {
+          text: t('Delete', 'Hatayein'),
+          style: 'destructive',
+          onPress: async () => {
+            setSaving(true);
+            setError('');
+            setSuccess('');
 
-          try {
-            await deleteInvestorApi(token, shop.id, item.id);
-            setInvestors(current => current.filter(inv => inv.id !== item.id));
-            if (editingId === item.id) {
-              resetForm();
+            try {
+              await deleteInvestorApi(token, shop.id, item.id);
+              setInvestors(current => current.filter(inv => inv.id !== item.id));
+              if (editingId === item.id) {
+                resetForm();
+              }
+              setSuccess(t('Investor removed.', 'Partner hata diya gaya.'));
+              await load();
+            } catch (exception) {
+              setError(exception instanceof Error ? exception.message : t('Investor delete failed.', 'Partner nahi hataya ja saka.'));
+            } finally {
+              setSaving(false);
             }
-            setSuccess('Investor removed.');
-            await load();
-          } catch (exception) {
-            setError(exception instanceof Error ? exception.message : 'Investor delete failed.');
-          } finally {
-            setSaving(false);
-          }
+          },
         },
-      },
-    ]);
+      ],
+    );
   }
 
   const investorsDisabled = summary !== null && summary.investor_limit === 0;
@@ -158,25 +164,26 @@ export function InvestorPanel({token, shop}: Props) {
         <View style={[styles.quotaBanner, investorsDisabled && styles.quotaBannerWarn]}>
           <View style={styles.quotaRow}>
             <Text style={[styles.quotaTitle, investorsDisabled && styles.quotaTitleWarn]}>
-              Investors: {summary.total_investors} / {summary.investor_limit === null ? 'Unlimited' : summary.investor_limit}
+              {t('Investors', 'Partners')}: {summary.total_investors} /{' '}
+              {summary.investor_limit === null ? t('Unlimited', 'La-mehdood') : summary.investor_limit}
             </Text>
             <View style={[styles.viewPill, summary.allow_investor_view ? styles.viewPillOn : styles.viewPillOff]}>
               <Text style={[styles.viewPillText, summary.allow_investor_view ? styles.viewPillTextOn : styles.viewPillTextOff]}>
-                {summary.allow_investor_view ? 'Portal Enabled' : 'Portal Off'}
+                {summary.allow_investor_view ? t('Portal Enabled', 'Portal Chalu') : t('Portal Off', 'Portal Band')}
               </Text>
             </View>
           </View>
           {investorsDisabled ? (
-            <Text style={styles.quotaCopy}>Upgrade plan to add investors.</Text>
+            <Text style={styles.quotaCopy}>{t('Upgrade plan to add investors.', 'Partners shaamil karne ke liye plan upgrade karein.')}</Text>
           ) : investorLimitReached ? (
-            <Text style={styles.quotaCopy}>Investor limit reached on your current plan. Upgrade to add more.</Text>
+            <Text style={styles.quotaCopy}>{t('Investor limit reached on your current plan. Upgrade to add more.', 'Is plan par partner limit poori ho gayi hai. Mazeed ke liye upgrade karein.')}</Text>
           ) : null}
         </View>
       ) : null}
 
       <View style={styles.panel}>
-        <Text style={styles.title}>Shop Investors</Text>
-        <Text style={styles.copy}>Partners who receive a percentage share or fixed daily payout.</Text>
+        <Text style={styles.title}>{t('Shop Investors', 'Dukaan ke Partners')}</Text>
+        <Text style={styles.copy}>{t('Partners who receive a percentage share or fixed daily payout.', 'Partners jin ko munafa ka feesad ya muqarrar hissa milta hai.')}</Text>
 
         <View style={styles.list}>
           {investors.length ? (
@@ -186,48 +193,52 @@ export function InvestorPanel({token, shop}: Props) {
                   <View style={styles.itemInfo}>
                     <Text style={styles.itemTitle}>{item.name}</Text>
                     <Text style={styles.itemShare}>
-                      {item.payout_type === 'percentage' ? `${item.payout_value}% profit share` : `Fixed Rs ${item.payout_value}`}
+                      {item.payout_type === 'percentage'
+                        ? t(`${item.payout_value}% profit share`, `${item.payout_value}% munafa hissa`)
+                        : t(`Fixed Rs ${item.payout_value}`, `Muqarrar Rs ${item.payout_value}`)}
                     </Text>
                     {item.email ? <Text style={styles.itemText}>{item.email}</Text> : null}
                   </View>
                   <View style={[styles.statusPill, item.status === 'active' ? styles.activePill : styles.inactivePill]}>
                     <Text style={[styles.statusText, item.status === 'active' ? styles.activeText : styles.inactiveText]}>
-                      {item.status}
+                      {item.status === 'active' ? t('Active', 'Chalu') : t('Inactive', 'Band')}
                     </Text>
                   </View>
                 </View>
 
                 <View style={styles.cardActions}>
                   <Pressable onPress={() => startEdit(item)} style={styles.editButton}>
-                    <Text style={styles.editText}>Edit</Text>
+                    <Text style={styles.editText}>{t('Edit', 'Tabdeel')}</Text>
                   </Pressable>
                   <Pressable onPress={() => confirmRemoveInvestor(item)} style={styles.deleteButton}>
-                    <Text style={styles.deleteText}>Delete</Text>
+                    <Text style={styles.deleteText}>{t('Delete', 'Hatayein')}</Text>
                   </Pressable>
                 </View>
               </View>
             ))
           ) : (
-            <Text style={styles.empty}>{loading ? 'Loading investors...' : 'No investors added yet.'}</Text>
+            <Text style={styles.empty}>
+              {loading ? t('Loading investors...', 'Partners load ho rahe hain...') : t('No investors added yet.', 'Abhi koi partner shaamil nahi kiya gaya.')}
+            </Text>
           )}
         </View>
       </View>
 
       {!editingId && (investorsDisabled || investorLimitReached) ? (
         <View style={styles.panel}>
-          <Text style={styles.title}>Add Investor</Text>
+          <Text style={styles.title}>{t('Add Investor', '+ Naya Partner')}</Text>
           <Text style={styles.copy}>
             {investorsDisabled
-              ? 'Investors are not included in your current plan. Upgrade your subscription plan to add investors.'
-              : 'You have reached the maximum number of investors allowed by your plan.'}
+              ? t('Investors are not included in your current plan. Upgrade your subscription plan to add investors.', 'Aap ke maujooda plan mein partners shaamil nahi hain. Plan upgrade karein.')
+              : t('You have reached the maximum number of investors allowed by your plan.', 'Is plan par partners ki limit poori ho chuki hai.')}
           </Text>
         </View>
       ) : (
         <View style={styles.panel}>
-          <Text style={styles.title}>{editingId ? 'Edit Investor' : 'Add Investor'}</Text>
-          <Field label="Investor Name" value={name} onChangeText={setName} placeholder="e.g. Ali Khan" />
+          <Text style={styles.title}>{editingId ? t('Edit Investor', 'Partner Tabdeel Karein') : t('Add Investor', '+ Naya Partner')}</Text>
+          <Field label={t('Investor Name', 'Partner ka Naam')} value={name} onChangeText={setName} placeholder="e.g. Ali Khan" />
           <Field
-            label="Email (Optional)"
+            label={t('Email (Optional)', 'Email (Ikhtiyari)')}
             value={email}
             onChangeText={setEmail}
             placeholder="investor@example.com"
@@ -237,43 +248,43 @@ export function InvestorPanel({token, shop}: Props) {
           {!editingId ? (
             <View>
               <Field
-                label="Login Password (Optional)"
+                label={t('Login Password (Optional)', 'Login Password (Ikhtiyari)')}
                 value={password}
                 onChangeText={setPassword}
-                placeholder="Minimum 8 characters"
+                placeholder={t('Minimum 8 characters', 'Kam az kam 8 huroof')}
                 secureTextEntry
               />
               <Text style={styles.helperHint}>
                 {summary?.allow_investor_view
-                  ? 'Optional: set an email & password so this investor can log into the Read-Only Investor Portal.'
-                  : 'Optional: set a password to link a login account (Investor Portal requires a plan with Investor View).'}
+                  ? t('Optional: set an email & password so this investor can log into the Read-Only Investor Portal.', 'Ikhtiyari: email aur password lagayein taake partner apna hisaab dekh sake.')
+                  : t('Optional: set a password to link a login account (Investor Portal requires a plan with Investor View).', 'Ikhtiyari: login account jorne ke liye password lagayein.')}
               </Text>
             </View>
           ) : null}
 
-          <Text style={styles.label}>Payout Type</Text>
+          <Text style={styles.label}>{t('Payout Type', 'Hisse ki Qisam')}</Text>
           <View style={styles.segmentRow}>
-            <Segment active={payoutType === 'percentage'} label="Percentage (%)" onPress={() => setPayoutType('percentage')} />
-            <Segment active={payoutType === 'fixed_amount'} label="Fixed (Rs)" onPress={() => setPayoutType('fixed_amount')} />
+            <Segment active={payoutType === 'percentage'} label={t('Percentage (%)', 'Feesad (%)')} onPress={() => setPayoutType('percentage')} />
+            <Segment active={payoutType === 'fixed_amount'} label={t('Fixed (Rs)', 'Muqarrar (Rs)')} onPress={() => setPayoutType('fixed_amount')} />
           </View>
 
           <Field
-            label={payoutType === 'percentage' ? 'Percentage Share (%)' : 'Fixed Amount (Rs)'}
+            label={payoutType === 'percentage' ? t('Percentage Share (%)', 'Feesad Hissa (%)') : t('Fixed Amount (Rs)', 'Muqarrar Raqam (Rs)')}
             value={payoutValue}
             onChangeText={setPayoutValue}
             placeholder={payoutType === 'percentage' ? '15' : '50000'}
             keyboardType="numeric"
           />
-          <Field label="Notes (Optional)" value={notes} onChangeText={setNotes} placeholder="Optional notes" />
+          <Field label={t('Notes (Optional)', 'Note (Ikhtiyari)')} value={notes} onChangeText={setNotes} placeholder={t('Optional notes', 'Koi note likhein')} />
 
-          <Text style={styles.label}>Status</Text>
+          <Text style={styles.label}>{t('Status', 'Haalat')}</Text>
           <View style={styles.segmentRow}>
-            <Segment active={status === 'active'} label="Active" onPress={() => setStatus('active')} />
-            <Segment active={status === 'inactive'} label="Inactive" onPress={() => setStatus('inactive')} />
+            <Segment active={status === 'active'} label={t('Active', 'Chalu')} onPress={() => setStatus('active')} />
+            <Segment active={status === 'inactive'} label={t('Inactive', 'Band')} onPress={() => setStatus('inactive')} />
           </View>
 
-          <Button title={editingId ? 'Update Investor' : 'Add Investor'} onPress={submit} loading={saving} />
-          {editingId ? <Button title="Cancel Edit" onPress={resetForm} variant="secondary" /> : null}
+          <Button title={editingId ? t('Update Investor', 'Partner Update Karein') : t('Add Investor', '+ Naya Partner')} onPress={submit} loading={saving} />
+          {editingId ? <Button title={t('Cancel Edit', 'Cancel')} onPress={resetForm} variant="secondary" /> : null}
         </View>
       )}
     </View>

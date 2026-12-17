@@ -8,6 +8,7 @@ import {ShopRequiredCard} from '../../components/ShopRequiredCard';
 import {colors} from '../../theme/theme';
 import type {Product, ProductReportSummary, ProductStockLog, Shop} from '../../types/api';
 import {formatPKR} from '../../utils/format';
+import {useLang} from '../../utils/i18n';
 
 type Props = {
   token: string;
@@ -15,6 +16,7 @@ type Props = {
 };
 
 export function StockReportPage({token, shop}: Props) {
+  const {t} = useLang();
   const [summary, setSummary] = useState<ProductReportSummary | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [expandedProductId, setExpandedProductId] = useState<number | null>(null);
@@ -85,37 +87,37 @@ export function StockReportPage({token, shop}: Props) {
 
   if (!shop) {
     return (
-      <PageShell title="Stock Report" copy="Review stock totals, current product balances, and price history.">
+      <PageShell title={t('Stock Report', 'Stock Report')} copy={t('Review stock totals, current product balances, and price history.', 'Kul maal, qeemat aur stock ki tafseel dekhein.')}>
         <ShopRequiredCard />
       </PageShell>
     );
   }
 
   return (
-    <PageShell title="Stock Report" copy="Tap any product to load its stock movement history on demand.">
-      {loading ? <LoadingOverlay text="Loading stock report" /> : null}
+    <PageShell title={t('Stock Report', 'Stock Report')} copy={t('Tap any product to load its stock movement history on demand.', 'Kisi bhi item par tap kar ke us ka stock record dekhein.')}>
+      {loading ? <LoadingOverlay text={t('Loading stock report', 'Stock report load ho rahi hai')} /> : null}
       {error ? <Message type="error" text={error} /> : null}
 
       <View style={styles.toolbar}>
-        <Button title="Refresh Report" onPress={loadReport} variant="secondary" loading={loading} />
+        <Button title={t('Refresh Report', 'Report Refresh Karein')} onPress={loadReport} variant="secondary" loading={loading} />
       </View>
 
       {summary ? (
         <View style={styles.summaryGrid}>
-          <SummaryCard label="Products" value={String(summary.total_products)} />
-          <SummaryCard label="Remaining Qty" value={String(summary.total_stock_quantity)} />
-          <SummaryCard label="Purchase Value" value={formatPKR(summary.total_purchase_value)} />
-          <SummaryCard label="Sale Value" value={formatPKR(summary.total_sale_value)} />
-          <SummaryCard label="Low Stock" value={String(summary.low_stock_products)} />
+          <SummaryCard label={t('Products', 'Kul Items')} value={String(summary.total_products)} />
+          <SummaryCard label={t('Remaining Qty', 'Baqi Maal')} value={String(summary.total_stock_quantity)} />
+          <SummaryCard label={t('Purchase Value', 'Khareed Qeemat')} value={formatPKR(summary.total_purchase_value)} />
+          <SummaryCard label={t('Sale Value', 'Farokht Qeemat')} value={formatPKR(summary.total_sale_value)} />
+          <SummaryCard label={t('Low Stock', 'Kam Maal')} value={String(summary.low_stock_products)} />
         </View>
       ) : null}
 
       <View style={styles.panel}>
-        <Text style={styles.panelTitle}>All Products</Text>
-        <Text style={styles.helperText}>Tap a product card to view its stock history.</Text>
+        <Text style={styles.panelTitle}>{t('All Products', 'Tamam Items')}</Text>
+        <Text style={styles.helperText}>{t('Tap a product card to view its stock history.', 'Stock history dekhne ke liye item par tap karein.')}</Text>
 
         {products.length === 0 ? (
-          <Text style={styles.emptyText}>No products found.</Text>
+          <Text style={styles.emptyText}>{t('No products found.', 'Koi item nahi mila.')}</Text>
         ) : (
           products.map(product => {
             const expanded = expandedProductId === product.id;
@@ -131,26 +133,26 @@ export function StockReportPage({token, shop}: Props) {
                   <View style={styles.productHeader}>
                     <Text style={styles.productName}>{product.name}</Text>
                     <Text style={styles.productMeta}>
-                      {product.category?.name || 'Uncategorized'} · {product.status}
+                      {product.category?.name || t('Uncategorized', 'Bina Category')} · {product.status}
                     </Text>
                   </View>
-                  <Text style={styles.stockBadge}>Qty {product.stock_quantity}</Text>
+                  <Text style={styles.stockBadge}>{t('Qty', 'Tadaad')} {product.stock_quantity}</Text>
                 </View>
 
                 <Text style={styles.productMeta}>
-                  Purchase {formatPKR(product.purchase_price)} | Sale {formatPKR(product.sale_price)}
+                  {t('Purchase', 'Khareed')} {formatPKR(product.purchase_price)} | {t('Sale', 'Farokht')} {formatPKR(product.sale_price)}
                 </Text>
-                <Text style={styles.tapHint}>{expanded ? 'Hide history' : 'Tap to view history'}</Text>
+                <Text style={styles.tapHint}>{expanded ? t('Hide history', 'History chupayein') : t('Tap to view history', 'History dekhne ke liye tap karein')}</Text>
 
                 {expanded ? (
                   <View style={styles.historyWrap}>
                     {isLoadingLogs ? (
                       <View style={styles.inlineLoader}>
                         <ActivityIndicator size="small" color={colors.primary} />
-                        <Text style={styles.emptyText}>Loading history...</Text>
+                        <Text style={styles.emptyText}>{t('Loading history...', 'History load ho rahi hai...')}</Text>
                       </View>
                     ) : !productLogs || productLogs.length === 0 ? (
-                      <Text style={styles.emptyText}>No stock logs for this product.</Text>
+                      <Text style={styles.emptyText}>{t('No stock logs for this product.', 'Is item ka koi stock record nahi.')}</Text>
                     ) : (
                       productLogs.map(log => (
                         <View key={log.id} style={styles.logCard}>
@@ -161,13 +163,13 @@ export function StockReportPage({token, shop}: Props) {
                             </Text>
                           </View>
                           <Text style={styles.logMeta}>
-                            Stock {log.previous_stock_quantity} to {log.new_stock_quantity}
+                            {t('Stock', 'Maal')} {log.previous_stock_quantity} → {log.new_stock_quantity}
                           </Text>
                           <Text style={styles.logMeta}>
-                            Purchase {log.previous_purchase_price ?? '-'} to {log.new_purchase_price ?? '-'}
+                            {t('Purchase', 'Khareed')} {log.previous_purchase_price ?? '-'} → {log.new_purchase_price ?? '-'}
                           </Text>
                           <Text style={styles.logMeta}>
-                            Sale {log.previous_sale_price ?? '-'} to {log.new_sale_price ?? '-'}
+                            {t('Sale', 'Farokht')} {log.previous_sale_price ?? '-'} → {log.new_sale_price ?? '-'}
                           </Text>
                           {log.note ? <Text style={styles.logNote}>{log.note}</Text> : null}
                           <Text style={styles.logMeta}>{log.user?.name || 'System'}</Text>
