@@ -3,6 +3,7 @@ import type {
   Customer,
   CustomerSummary,
   CustomerTransaction,
+  Paginated,
   Supplier,
   SupplierSummary,
   SupplierTransaction,
@@ -32,7 +33,7 @@ export function createSupplierApi(
 }
 
 export function listSupplierTransactionsApi(token: string, shopId: number, supplierId: number) {
-  return apiRequest<{supplier: Supplier; transactions: SupplierTransaction[]}>(
+  return apiRequest<{supplier: Supplier; transactions: Paginated<SupplierTransaction> | SupplierTransaction[]}>(
     `/shops/${shopId}/suppliers/${supplierId}/transactions`,
     'GET',
     {token},
@@ -80,7 +81,7 @@ export function createCustomerApi(
 }
 
 export function listCustomerTransactionsApi(token: string, shopId: number, customerId: number) {
-  return apiRequest<{customer: Customer; transactions: CustomerTransaction[]}>(
+  return apiRequest<{customer: Customer; transactions: Paginated<CustomerTransaction> | CustomerTransaction[]}>(
     `/shops/${shopId}/customers/${customerId}/transactions`,
     'GET',
     {token},

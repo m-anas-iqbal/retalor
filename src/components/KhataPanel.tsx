@@ -190,7 +190,9 @@ export function KhataPanel({token, shop}: Props) {
         setMessage(txModal.type === 'debit' ? 'Udhaar recorded.' : 'Wapsi recorded.');
         if (expandedId === txModal.party.id) {
           const hist = await listCustomerTransactionsApi(token, shop.id, txModal.party.id);
-          setCustomerLogs(prev => ({...prev, [txModal.party.id]: hist.data?.transactions || []}));
+          const raw = hist.data?.transactions;
+          const items = Array.isArray(raw) ? raw : raw?.data || [];
+          setCustomerLogs(prev => ({...prev, [txModal.party.id]: items}));
         }
       } else {
         await createSupplierTransactionApi(token, shop.id, txModal.party.id, {
@@ -202,7 +204,9 @@ export function KhataPanel({token, shop}: Props) {
         setMessage(txModal.type === 'purchase' ? 'Maal udhaar recorded.' : 'Supplier payment recorded.');
         if (expandedId === txModal.party.id) {
           const hist = await listSupplierTransactionsApi(token, shop.id, txModal.party.id);
-          setSupplierLogs(prev => ({...prev, [txModal.party.id]: hist.data?.transactions || []}));
+          const raw = hist.data?.transactions;
+          const items = Array.isArray(raw) ? raw : raw?.data || [];
+          setSupplierLogs(prev => ({...prev, [txModal.party.id]: items}));
         }
       }
 
@@ -228,10 +232,14 @@ export function KhataPanel({token, shop}: Props) {
     try {
       if (kind === 'customer') {
         const res = await listCustomerTransactionsApi(token, shop.id, id);
-        setCustomerLogs(prev => ({...prev, [id]: res.data?.transactions || []}));
+        const raw = res.data?.transactions;
+        const items = Array.isArray(raw) ? raw : raw?.data || [];
+        setCustomerLogs(prev => ({...prev, [id]: items}));
       } else {
         const res = await listSupplierTransactionsApi(token, shop.id, id);
-        setSupplierLogs(prev => ({...prev, [id]: res.data?.transactions || []}));
+        const raw = res.data?.transactions;
+        const items = Array.isArray(raw) ? raw : raw?.data || [];
+        setSupplierLogs(prev => ({...prev, [id]: items}));
       }
     } catch (exception) {
       setError(exception instanceof Error ? exception.message : 'Could not load history.');
