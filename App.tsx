@@ -86,9 +86,9 @@ function App() {
           )
         ) : (
           <AuthScreen
-            onAuthenticated={(nextToken, nextUser, nextShop) => {
+            onAuthenticated={(nextToken, nextUser, nextShop, rememberMe = true) => {
               const resolvedShop = nextShop || nextUser.shops?.[0];
-              saveSession({token: nextToken, user: nextUser, shop: resolvedShop});
+              saveSession({token: nextToken, user: nextUser, shop: resolvedShop}, rememberMe);
               setToken(nextToken);
               setUser(nextUser);
               setShop(resolvedShop);

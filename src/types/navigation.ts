@@ -20,7 +20,7 @@ export type AppPage =
   | 'categories'
   | 'stockHistory';
 
-export type AuthenticatedHandler = (token: string, user: User, shop?: Shop) => void;
+export type AuthenticatedHandler = (token: string, user: User, shop?: Shop, rememberMe?: boolean) => void;
 
 export type AuthScreenProps = {
   navigate: (route: AuthRoute, params?: Record<string, string>) => void;

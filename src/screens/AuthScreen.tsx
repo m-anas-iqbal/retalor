@@ -1,6 +1,5 @@
 import React, {useState} from 'react';
-import type {Shop, User} from '../types/api';
-import type {AuthRoute} from '../types/navigation';
+import type {AuthRoute, AuthenticatedHandler} from '../types/navigation';
 import {ForgotPasswordScreen} from './auth/ForgotPasswordScreen';
 import {LoginScreen} from './auth/LoginScreen';
 import {ResetPasswordScreen} from './auth/ResetPasswordScreen';
@@ -8,7 +7,7 @@ import {ShopRegistrationScreen} from './auth/ShopRegistrationScreen';
 import {SignupScreen} from './auth/SignupScreen';
 
 type Props = {
-  onAuthenticated: (token: string, user: User, shop?: Shop) => void;
+  onAuthenticated: AuthenticatedHandler;
 };
 
 export function AuthScreen({onAuthenticated}: Props) {
