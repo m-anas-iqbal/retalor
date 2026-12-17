@@ -536,7 +536,7 @@ export function ShopRegistrationScreen({navigate, onAuthenticated}: AuthScreenPr
         </View>
       ) : null}
 
-      <AuthLinks navigate={navigate} />
+      <AuthLinks navigate={navigate} currentRoute="shopRegister" />
     </AuthLayout>
   );
 }

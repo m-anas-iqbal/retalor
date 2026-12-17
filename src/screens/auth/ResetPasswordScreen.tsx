@@ -101,7 +101,7 @@ export function ResetPasswordScreen({navigate, initialParams}: AuthScreenProps) 
         secureTextEntry={!showPassword}
       />
       <Button title={t('Reset Password', 'Khufiya Lafz Tabdeel Karein', 'پاس ورڈ تبدیل کریں')} onPress={submit} loading={loading} />
-      <AuthLinks navigate={navigate} />
+      <AuthLinks navigate={navigate} currentRoute="resetPassword" />
     </AuthLayout>
   );
 }

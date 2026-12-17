@@ -64,7 +64,7 @@ export function SignupScreen({navigate, onAuthenticated}: AuthScreenProps) {
         secureTextEntry={!showPassword}
       />
       <Button title={t('Create Account', 'Khata Banayein', 'اکاؤنٹ بنائیں')} onPress={submit} loading={loading} />
-      <AuthLinks navigate={navigate} />
+      <AuthLinks navigate={navigate} currentRoute="signup" />
     </AuthLayout>
   );
 }

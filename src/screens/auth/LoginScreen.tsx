@@ -181,7 +181,7 @@ export function LoginScreen({navigate, initialParams, onAuthenticated}: AuthScre
           }}
         />
       ) : null}
-      <AuthLinks navigate={navigate} />
+      <AuthLinks navigate={navigate} currentRoute="login" />
     </AuthLayout>
   );
 }

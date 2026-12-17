@@ -52,7 +52,7 @@ export function ForgotPasswordScreen({navigate}: AuthScreenProps) {
         keyboardType="email-address"
       />
       <Button title={t('Send Code', 'Code Bhejein', 'کوڈ بھیجیں')} onPress={submit} loading={loading} />
-      <AuthLinks navigate={navigate} />
+      <AuthLinks navigate={navigate} currentRoute="forgotPassword" />
     </AuthLayout>
   );
 }
